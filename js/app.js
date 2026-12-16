@@ -1,0 +1,963 @@
+/* Controlador: menús, HUD, IA, personalización y juego online */
+{
+  const R = window.Rules, AI = window.AI, S = window.Scene3D, RES = R.RES;
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const DEVS = ['knight', 'road', 'plenty', 'monopoly', 'vp'];
+
+  const A = { st: null, mode: null, me: 'local', mems: {}, build: null, aiTimer: null, art: {}, name: '', faction: 'gondor', rivals: 3, owner: false, intro: false, holdUntil: 0, hudTimer: null, aim: -1, set: { fast: false, low: false, balanced: false, sound: true } };
+  const SFX = (n, a) => window.Sfx && Sfx.play(n, a);
+  const crest = id => `assets/ui/crest-${id}.webp`;
+
+  /* ---------- almacenamiento (IndexedDB con respaldo en memoria) ---------- */
+  const store = (() => {
+    let dbp = null; const mem = {};
+    try {
+      dbp = new Promise((ok, ko) => { const r = indexedDB.open('tierra-media', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }).catch(() => null);
+    } catch (e) { dbp = Promise.resolve(null); }
+    const tx = async (mode, fn) => { const db = await dbp; if (!db) return null; return new Promise(ok => { try { const t = db.transaction('kv', mode), q = fn(t.objectStore('kv')); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch (e) { ok(null); } }); };
+    return {
+      get: async k => { const v = await tx('readonly', s => s.get(k)); return v == null ? mem[k] : v; },
+      set: async (k, v) => { mem[k] = v; await tx('readwrite', s => s.put(v, k)); },
+      del: async k => { delete mem[k]; await tx('readwrite', s => s.delete(k)); },
+      keys: async () => { const k = await tx('readonly', s => s.getAllKeys()); return k || Object.keys(mem); }
+    };
+  })();
+  /* ---------- partida guardada ----------
+     Se guarda sola tras cada jugada (partidas contra la máquina). Copia en la nube por usuario (capacidad db, ruta privada
+     data/users/<id>/partida) para que sobreviva aunque la app borre el almacenamiento local, y copia local de respaldo.
+     Se usa la más reciente. Una sola ranura. */
+  const Save = {
+    db: null, uid: null, ready: null, timer: null, writing: false, again: false, cur: null,
+    init() {
+      this.ready = (async () => {
+        try {
+          if (!(window.claude && window.claude.use)) return;
+          const [db, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+          if (!db || !u) return;
+          const id = await u.id(); if (!id) return;
+          this.db = db; this.uid = id;
+        } catch (e) { }
+      })();
+      return this.ready;
+    },
+    doc() { return this.db.doc('data/users/' + this.uid + '/partida'); },
+    rec(st) {
+      const me = st.players.findIndex(p => p.owner === 'local');
+      return { st: JSON.stringify(st), at: Date.now(), turn: st.turn, vp: me >= 0 ? R.vp(st, me) : 0, n: st.players.length };
+    },
+    norm(r) { // acepta también el formato antiguo { st: objeto, name }
+      if (!r || !r.st) return null;
+      try { const st = typeof r.st === 'string' ? JSON.parse(r.st) : r.st; return { st, at: r.at || 0, turn: r.turn != null ? r.turn : st.turn, vp: r.vp || 0, n: r.n || st.players.length }; } catch (e) { return null; }
+    },
+    put(st) {
+      this.cur = this.rec(st);
+      ls.set('tm-save', this.cur);
+      clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 2000);
+    },
+    async flush() {
+      clearTimeout(this.timer);
+      if (!this.cur) return true;
+      await this.ready;
+      if (!this.db) return false;
+      if (this.writing) { this.again = true; return this.writing; }
+      const r = this.cur;
+      this.writing = this.doc().set(r).then(() => true, () => false);
+      const ok = await this.writing; this.writing = false;
+      if (this.again) { this.again = false; return this.flush(); }
+      if (ok && this.cur === r) this.cur = null;
+      return ok;
+    },
+    async get() {
+      const local = this.norm(ls.get('tm-save'));
+      await Promise.race([this.ready, new Promise(r => setTimeout(r, 8000))]);
+      let remote = null;
+      if (this.db) {
+        try { const snap = await Promise.race([this.doc().get(), new Promise((_, ko) => setTimeout(() => ko(), 8000))]); if (snap && snap.exists) remote = this.norm(snap.data()); } catch (e) { }
+      }
+      if (local && remote) return local.at >= remote.at ? local : remote;
+      return local || remote;
+    },
+    async del() {
+      clearTimeout(this.timer); this.cur = null; ls.del('tm-save');
+      await this.ready;
+      if (this.db) { try { if (this.writing) await this.writing; await this.doc().delete(); } catch (e) { } }
+    }
+  };
+
+  const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, del(k) { try { localStorage.removeItem(k); } catch (e) { } } };
+
+  /* ---------- personalización ---------- */
+  const custom = { models: {}, tiles: {}, colors: {}, names: {}, cards: {} };
+  async function loadCustom() {
+    const keys = (await store.keys()) || [];
+    custom.colors = (await store.get('colors')) || {};
+    custom.names = (await store.get('names')) || {};
+    for (const k of keys) {
+      if (k.startsWith('card:')) custom.cards[k.slice(5)] = await store.get(k);
+      else if (k.startsWith('tile:')) { const t = await texFrom(await store.get(k)); if (t) custom.tiles[k.slice(5)] = t; }
+      else if (k.startsWith('model:')) { const m = await parseGLB(await store.get(k)).catch(() => null); if (m) custom.models[k.slice(6)] = m; }
+    }
+    applyNames();
+  }
+  function applyNames() {
+    S.FACTIONS.forEach(f => {
+      if (!f.orig) f.orig = { name: f.name, city: f.city, town: f.town };
+      const n = custom.names[f.id] || {};
+      f.name = n.name || f.orig.name; f.city = n.city || f.orig.city; f.town = n.town || f.orig.town;
+    });
+  }
+  function texFrom(url) {
+    return new Promise(ok => {
+      if (!url) return ok(null);
+      const img = new Image(); img.onload = () => { const t = new THREE.Texture(img); t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; ok(t); }; img.onerror = () => ok(null); img.src = url;
+    });
+  }
+  function parseGLB(buf) {
+    return new Promise((ok, ko) => { if (!buf) return ko(); try { new THREE.GLTFLoader().parse(buf, '', g => ok(g.scene), ko); } catch (e) { ko(e); } });
+  }
+  function readImage(file, w, h) {
+    return new Promise((ok, ko) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+        const s = Math.max(w / img.width, h / img.height), dw = img.width * s, dh = img.height * s;
+        g.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh); URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.88));
+      };
+      img.onerror = () => ko(new Error('Imagen no válida')); img.src = url;
+    });
+  }
+  function cardArt(t) { return custom.cards[t] || A.art[t]; }
+  const baseTiles = {};
+  function pushCustom() { S.setCustom({ models: custom.models, tiles: Object.assign({}, baseTiles, custom.tiles), colors: custom.colors }); }
+
+  /* ---------- utilidades de UI ---------- */
+  const fac = id => S.FACTIONS.find(f => f.id === id) || S.FACTIONS[0];
+  const pcol = p => { const c = S.colorOf(A.st.players[p].faction); return c === '#2b2c31' ? '#9aa3b0' : c; }; // el negro de Isengard no se lee sobre el panel oscuro
+  let toastT = null;
+  function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+  function modal(html, onClick) {
+    $('#sheet').innerHTML = html; $('#modal').classList.add('on');
+    $('#sheet').onclick = e => { const b = e.target.closest('[data-a]'); if (b && onClick) onClick(b.dataset.a, b, e); };
+  }
+  function closeModal() { $('#modal').classList.remove('on'); $('#sheet').innerHTML = ''; A.modalKind = null; }
+  const costDots = c => `<span class="cost">${Object.keys(c).map(r => Array(c[r]).fill(`<i style="background:${S.RES_COLOR[r]}"></i>`).join('')).join('')}</span>`;
+  /* fichas de la barra de acciones (arte del usuario: icono, nombre y coste ya dibujados) */
+  const TILE = { roll: 'dados', road: 'camino', settlement: 'poblado', city: 'ciudad', dev: 'carta', trade: 'comercio', end: 'fin' };
+  const tileUrl = (k, fid) => `assets/ui/act-${k === 'city' && fid === 'gondor' ? 'ciudad-gondor' : TILE[k]}.webp`;
+
+  function mySeat() { return A.st ? A.st.players.findIndex(p => p.owner === A.me) : -1; }
+
+  /* ---------- flujo de acciones ---------- */
+  function dispatch(a) {
+    const p = mySeat(); if (p < 0) return;
+    if (A.mode === 'guest') { Net.send('act', { a }); return; }
+    const err = R.apply(A.st, p, a);
+    if (err) { toast(err); render(false); return; } // render vuelve a abrir el modal obligatorio (descarte, robo…) si se cerró
+    changed();
+  }
+  function changed() {
+    if (A.mode === 'local') Save.put(A.st);
+    if (A.mode === 'host') Net.broadcast();
+    render(true);
+    scheduleAI();
+  }
+
+  function scheduleAI() {
+    if (A.mode === 'guest' || !A.st || A.st.phase === 'over') return;
+    clearTimeout(A.aiTimer);
+    const w = R.waiting(A.st).filter(p => A.st.players[p].ai);
+    if (!w.length) return;
+    const last = A.st.ev[A.st.ev.length - 1];
+    const fresh = last && last.n === A.st.evn && last.k === 'roll';
+    const p = w[0], resp = A.st.trade && p !== A.st.cur;
+    const k = A.set.fast ? 0.45 : 1, busy = Math.max(0, S.busyUntil() - performance.now(), A.holdUntil - performance.now());
+    A.aiTimer = setTimeout(aiStep, Math.max((fresh ? 900 : resp ? 650 : A.st.phase === 'setup' ? 800 : 750) * k, busy + 350 * k));
+  }
+  function aiStep() {
+    const st = A.st; if (!st || A.mode === 'guest') return;
+    if (A.intro || A.holding || S.rolling()) return scheduleAI();
+    const w = R.waiting(st).filter(p => st.players[p].ai);
+    if (!w.length) return;
+    const p = w[0];
+    const a = AI.act(st, p, A.mems[p] || (A.mems[p] = {}));
+    if (!a) return;
+    let err = R.apply(st, p, a);
+    if (err) {
+      if (a.t === 'respond') err = R.apply(st, p, { t: 'respond', accept: false });
+      else if (st.cur === p && st.phase === 'main') err = R.apply(st, p, { t: 'end' });
+      if (err) { console.warn('IA', err, a); return; }
+    }
+    if (a.t === 'respond' && st.trade === null && a.accept) toast(`${st.players[p].name} acepta el trato`);
+    changed();
+  }
+
+  /* números dorados del usuario (0-10; 11 y más se componen con dígitos) */
+  function numHtml(n, cls, alt, style) {
+    n = Math.max(0, n | 0);
+    const parts = n <= 10 ? [n] : String(n).split('');
+    return `<i class="${cls || 'num'}" ${style ? `style="${style}"` : ''} role="img" aria-label="${alt || n}">${parts.map(d => `<img src="assets/num/${d}.webp" alt="">`).join('')}</i>`;
+  }
+
+  /* ---------- render del HUD ---------- */
+  function statusText() {
+    const st = A.st, me = mySeat(), cur = st.players[st.cur];
+    if (st.phase === 'over') return st.winner === me ? '¡Gobiernas la Tierra Media!' : `${esc(st.players[st.winner].name)} gobierna la Tierra Media`;
+    if (st.phase === 'setup') {
+      const sp = st.order[st.setup.i];
+      const what = st.setup.need === 'settlement' ? 'un poblado' : 'un camino junto a él';
+      return sp === me ? `Coloca ${what}` : `${esc(st.players[sp].name)} coloca ${what}…`;
+    }
+    if (st.phase === 'discard') return st.disc[me] ? `Descarta ${st.disc[me]} cartas` : 'Esperando descartes…';
+    if (st.cur !== me) {
+      if (st.trade && st.trade.from !== me && st.trade.resp[me] === undefined) return `${esc(st.players[st.trade.from].name)} te ofrece un trato`;
+      return `Turno de ${esc(cur.name)} (${esc(fac(cur.faction).name)})…`;
+    }
+    switch (st.phase) {
+      case 'roll': return 'Tu turno: tira los dados <button class="tirar" data-x="roll" aria-label="Tirar los dados"><img src="assets/ui/btn-tirar.webp" alt=""></button>';
+      case 'robber': {
+        const h = A.aim >= 0 && st.hexes[A.aim];
+        if (!h) return 'Arrastra la luz del Ojo hasta la región que quieres vigilar';
+        const blocked = st.hexes[A.aim].n ? ` (${st.hexes[A.aim].n})` : '';
+        return `El Ojo vigila ${esc(S.TERRAIN[h.t].name)}${blocked} <button data-x="robber-ok">Enviar al Nazgûl</button>`;
+      }
+      case 'steal': return 'Elige a quién robar';
+      case 'roads': return `Coloca ${st.free} camino${st.free > 1 ? 's' : ''} gratis <button data-x="skip">Saltar</button>`;
+      case 'main':
+        if (A.build) return `Toca dónde construir ${({ road: 'el camino', settlement: 'el poblado', city: 'la ciudad' })[A.build]} <button data-x="cancel">Cancelar</button>`;
+        if (st.trade) return 'Esperando respuestas a tu oferta… <button data-x="canceltr">Retirar</button>';
+        if (A.holding || performance.now() < A.holdUntil) return 'Los dados ruedan…';
+        return `Sacaste ${st.dice ? numHtml(st.dice[0] + st.dice[1], 'num', '', 'height:30px;margin:-6px 2px') : ''}. Construye, comercia o termina`;
+    }
+    return '';
+  }
+
+  function render(animate) {
+    const st = A.st; if (!st) return;
+    S.sync(st, animate);
+    if (A.intro) return;
+    const hold = fxEvents(S.playEvents(st));
+    if (hold) A.holdUntil = Math.max(A.holdUntil, performance.now() + hold);
+    clearTimeout(A.hudTimer);
+    if (A.holding) { renderStatusOnly(); return; }
+    const wait = A.holdUntil - performance.now();
+    if (wait > 0) { renderStatusOnly(); A.hudTimer = setTimeout(() => renderHud(), wait); return; }
+    renderHud();
+  }
+  function renderStatusOnly() { if (A.st) $('#status').innerHTML = statusText(); }
+  function renderHud() {
+    const st = A.st; if (!st || A.intro) return;
+    const me = mySeat();
+    // jugadores
+    $('#chips').innerHTML = st.players.map((pl, i) => {
+      const f = fac(pl.faction), vp = R.vp(st, i, i === me);
+      const tags = [pl.ai ? 'IA' : (i === me ? 'Tú' : 'Amigo')];
+      const big = (st.lr.p === i ? '<img class="ti" src="assets/ui/tag-ruta.webp" alt="Gran Ruta Comercial">' : '') + (st.la.p === i ? '<img class="ti" src="assets/ui/tag-ejercito.webp" alt="Gran Ejército de Caballería">' : '');
+      return `<div class="chip ${i === st.cur && st.phase !== 'setup' || (st.phase === 'setup' && st.order[st.setup.i] === i) ? 'on' : ''}" style="--c:${S.colorOf(pl.faction)}" data-p="${i}">
+        <b><img src="${crest(pl.faction)}" alt=""><em>${esc(pl.name)}</em></b>${numHtml(vp, 'pv', vp + ' puntos de victoria')}<span class="fn">${esc(f.name)}</span><span class="cc"><i class="bk" style="background-image:url(${cardArt('back')})"></i>${R.cards(pl)} <i class="bk" style="background-image:url(${cardArt('back-dev')});margin-left:6px"></i>${pl.dev.length}<em class="kn"> · ${pl.knights} cab.</em></span>${tags.map(t => `<i class="tg">${t}</i>`).join('')}${big}</div>`;
+    }).join('');
+    $('#status').innerHTML = statusText();
+    // mano
+    if (me >= 0) {
+      const pl = st.players[me];
+      const res = RES.map(r => `<button class="card ${pl.res[r] ? '' : 'z'}" data-view="${r}" title="${R.RES_NAME[r]}"><img src="${cardArt(r)}" alt="${R.RES_NAME[r]}"><b>${pl.res[r]}</b></button>`).join('');
+      const spec = (st.lr.p === me ? `<button class="card" data-view="longest"><img src="${cardArt('longest')}" alt="Gran Ruta Comercial"></button>` : '') + (st.la.p === me ? `<button class="card" data-view="army"><img src="${cardArt('army')}" alt="Gran Ejército de Caballería"></button>` : '');
+      const counts = {}; const fresh = {};
+      pl.dev.forEach(d => { counts[d.k] = (counts[d.k] || 0) + 1; if (d.t >= st.turn) fresh[d.k] = (fresh[d.k] || 0) + 1; });
+      const devs = DEVS.filter(k => counts[k]).map(k => `<button class="card dev ${fresh[k] === counts[k] && k !== 'vp' ? 'new' : ''}" data-dev="${k}" title="${R.DEV_NAME[k]}"><img src="${cardArt(k)}" alt="${R.DEV_NAME[k]}"><b>${counts[k]}</b></button>`).join('');
+      $('#hand').innerHTML = res + (devs ? '<span class="sep"></span>' + devs : '') + (spec ? '<span class="sep"></span>' + spec : '');
+    }
+    // acciones
+    const my = st.cur === me && st.phase === 'main', pl = st.players[me] || { res: {} };
+    const acts = [
+      ['roll', 'Tirar los dados', st.cur === me && st.phase === 'roll', st.cur === me && st.phase === 'roll'],
+      ['road', 'Camino: madera y arcilla', my && R.afford(pl, R.COST.road) && R.legalRoads(st, me).length > 0],
+      ['settlement', 'Poblado: madera, arcilla, lana y trigo', my && R.afford(pl, R.COST.settlement) && R.legalSettlements(st, me).length > 0],
+      ['city', 'Ciudad: 2 trigo y 3 mineral', my && R.afford(pl, R.COST.city) && R.legalCities(st, me).length > 0],
+      ['dev', 'Carta de desarrollo: lana, trigo y mineral', my && R.afford(pl, R.COST.dev) && st.deck.length > 0],
+      ['trade', 'Comercio', my && !st.trade],
+      ['end', 'Terminar el turno', my && !st.trade, my && !canDoAnything(st, me)]
+    ];
+    const myFac = (st.players[me] || {}).faction;
+    $('#actions').innerHTML = acts.map(([id, label, en, hot]) =>
+      `<button class="act ${hot ? 'hot' : ''} ${A.build === id ? 'sel' : ''}" data-act="${id}" aria-label="${label}" title="${label}" style="background-image:url(${tileUrl(id, myFac)})" ${en ? '' : 'disabled'}></button>`).join('');
+    // registro
+    $('#logp').innerHTML = st.log.slice(-25).map(l => `<p>${esc(l)}</p>`).join('');
+    $('#logp').scrollTop = 1e6;
+    spots();
+    prompts();
+  }
+  /* ---------- efectos de interfaz ligados a los eventos de la partida ----------
+     Devuelve cuánto hay que esperar (ms) para actualizar la mano y los marcadores: así no cambian antes de que paren los dados y lleguen las cartas. */
+  function fxEvents(evs) {
+    const st = A.st, me = mySeat(); let hold = 0;
+    const roll = evs.find(x => x.e.k === 'roll'), land = roll ? roll.land || 0 : 0;
+    /* tras una tirada, todo lo demás espera a que los dados se paren de verdad */
+    const later = (ms, fn) => roll ? S.onLand(() => setTimeout(fn, Math.max(0, ms - land))) : setTimeout(fn, Math.max(0, ms));
+    evs.forEach(({ e, delay }) => {
+      if (e.k === 'roll') {
+        if (e.d[0] + e.d[1] === 7) later(land, () => eye());
+      } else if (e.k === 'prod') {
+        const items = e.items.filter(it => it.h !== st.robber);
+        items.forEach((it, k) => {
+          for (let q = 0; q < it.q; q++) later(delay + k * 110 + q * 140, () => flyCard(cardArt(it.r), S.hexScreen(it.h), () => target(it.p, it.r), 0, () => { SFX('coin'); bump(it.p, it.r); }));
+        });
+        if (items.length) hold = Math.max(hold, delay + items.length * 110 + 1000);
+      } else if (e.k === 'steal') {
+        const seen = e.p === me || e.from === me;
+        flyCard(cardArt(seen ? e.r : 'back'), center(chipEl(e.from)), () => target(e.p, e.r), delay + 200, () => { SFX('card'); bump(e.p, e.r); });
+        hold = Math.max(hold, delay + 1200);
+      } else if (e.k === 'dev') {
+        flyCard(cardArt('back-dev'), { x: innerWidth / 2, y: innerHeight * 0.45 }, () => e.p === me ? center(document.querySelector('#hand .card.dev:last-of-type') || document.querySelector('#hand')) : center(chipEl(e.p)), delay, () => { SFX('card'); bump(e.p); });
+      } else if (e.k === 'play' && e.card !== 'vp') {
+        showPlayed(e.card, e.p);
+      } else if (e.k === 'turn' && e.p === me && st.phase !== 'over') {
+        setTimeout(() => banner(st.players[me].faction, 'Tu turno'), Math.max(0, S.busyUntil() - performance.now()));
+      } else if (e.k === 'badge') {
+        setTimeout(() => { banner(st.players[e.p].faction, e.b === 'lr' ? 'Gran Ruta Comercial' : 'Gran Ejército', st.players[e.p].name); SFX('horn'); }, 900);
+      } else if (e.k === 'build' && e.kind === 'c') SFX('build');
+    });
+    if (roll) {
+      A.holding = true; const rest = Math.max(0, hold - land);
+      S.onLand(() => { A.holding = false; A.holdUntil = Math.max(A.holdUntil, performance.now() + rest); clearTimeout(A.hudTimer); renderStatusOnly(); A.hudTimer = setTimeout(renderHud, rest); });
+      return 0;
+    }
+    return hold;
+  }
+  function chipEl(p) { return document.querySelector(`#chips .chip[data-p="${p}"]`); }
+  function center(el) { if (!el) return { x: innerWidth / 2, y: 60 }; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  function target(p, r) {
+    if (p === mySeat() && r) { const c = document.querySelector(`#hand [data-view="${r}"]`); if (c) return center(c); }
+    return center(chipEl(p));
+  }
+  function bump(p, r) {
+    const el = p === mySeat() && r ? document.querySelector(`#hand [data-view="${r}"]`) : chipEl(p);
+    if (!el) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  }
+  function flyCard(src, from, toFn, delay, done) {
+    const fx = $('#fx'); if (!fx) return;
+    setTimeout(() => {
+      const to = toFn(), el = document.createElement('img'); el.className = 'fly'; el.src = src; el.alt = ''; fx.appendChild(el);
+      const mx = (from.x + to.x) / 2, my = Math.min(from.y, to.y) - 70;
+      const a = el.animate([
+        { transform: `translate(${from.x - 17}px,${from.y - 26}px) scale(.2) rotate(-25deg)`, opacity: 0 },
+        { transform: `translate(${from.x - 17}px,${from.y - 70}px) scale(1.05) rotate(0deg)`, opacity: 1, offset: 0.28 },
+        { transform: `translate(${mx - 17}px,${my - 26}px) scale(.95) rotate(10deg)`, opacity: 1, offset: 0.62 },
+        { transform: `translate(${to.x - 17}px,${to.y - 26}px) scale(.5) rotate(0deg)`, opacity: 0.85 }
+      ], { duration: 950, easing: 'cubic-bezier(.45,0,.3,1)', fill: 'both' });
+      a.onfinish = () => { el.remove(); if (done) done(); };
+    }, Math.max(0, delay));
+  }
+  function banner(fid, text, sub) {
+    const b = $('#banner');
+    b.innerHTML = `<div><img src="${crest(fid)}" alt="">${esc(text)}${sub ? `<small style="font:600 15px var(--serif);color:var(--ink)">${esc(sub)}</small>` : ''}</div>`;
+    b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
+    if (text === 'Tu turno') SFX('horn');
+    clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('on'), 2000);
+  }
+  function eye() {
+    const el = $('#eye'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2300);
+  }
+  function showPlayed(card, p) {
+    const fx = $('#fx'), el = document.createElement('div');
+    el.style.cssText = 'position:absolute;left:50%;top:42%;width:min(44vw,200px);transform:translate(-50%,-50%);text-align:center';
+    el.innerHTML = `<img src="${cardArt(card)}" alt="" style="width:100%;border-radius:12px;box-shadow:0 0 40px rgba(255,200,90,.6),0 10px 30px rgba(0,0,0,.7)"><div style="margin-top:8px;font:700 16px var(--serif);text-shadow:0 2px 4px #000">${esc(A.st.players[p].name)} juega ${esc(R.DEV_NAME[card])}</div>`;
+    fx.appendChild(el); SFX('card');
+    el.animate([{ transform: 'translate(-50%,-50%) perspective(600px) rotateY(90deg) scale(.6)', opacity: 0 }, { transform: 'translate(-50%,-50%) perspective(600px) rotateY(0) scale(1)', opacity: 1, offset: 0.2 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.8 }, { transform: 'translate(-50%,-60%) scale(.9)', opacity: 0 }], { duration: 1900, easing: 'ease-out', fill: 'both' }).onfinish = () => el.remove();
+  }
+  function canDoAnything(st, p) {
+    const pl = st.players[p];
+    return (R.afford(pl, R.COST.road) && R.legalRoads(st, p).length) || (R.afford(pl, R.COST.settlement) && R.legalSettlements(st, p).length) ||
+      (R.afford(pl, R.COST.city) && R.legalCities(st, p).length) || (R.afford(pl, R.COST.dev) && st.deck.length);
+  }
+
+  function spots() {
+    const st = A.st, me = mySeat();
+    if (st.phase === 'setup' && st.order[st.setup.i] === me) {
+      if (st.setup.need === 'settlement') return S.showSpots('v', R.legalSettlements(st, me));
+      return S.showSpots('e', R.legalRoads(st, me));
+    }
+    if (st.cur === me && st.phase === 'robber') { S.showSpots(null, []); S.aimEye(st.hexes.map((_, i) => i).filter(i => i !== st.robber)); return; }
+    A.aim = -1; S.aimEye(null);
+    if (st.cur === me && st.phase === 'roads') return S.showSpots('e', R.legalRoads(st, me));
+    if (st.cur === me && st.phase === 'main' && A.build) {
+      if (A.build === 'road') return S.showSpots('e', R.legalRoads(st, me));
+      if (A.build === 'settlement') return S.showSpots('v', R.legalSettlements(st, me));
+      if (A.build === 'city') return S.showSpots('c', R.legalCities(st, me));
+    }
+    S.showSpots(null, []);
+  }
+
+  function onPick(kind, id) {
+    const st = A.st; if (!st) return;
+    if (st.phase === 'setup') return dispatch({ t: 'place', kind: kind === 'v' ? 'settlement' : 'road', id });
+    if (kind === 'aim') { A.aim = id; renderStatusOnly(); return; }
+    if (kind === 'h') return dispatch({ t: 'robber', hex: id });
+    if (st.phase === 'roads') return dispatch({ t: 'build', kind: 'road', id });
+    if (A.build) { const k = A.build; A.build = null; dispatch({ t: 'build', kind: k, id }); render(false); }
+  }
+
+  /* modales que dependen del estado */
+  function prompts() {
+    const st = A.st, me = mySeat();
+    if (st.phase === 'over') { if (A.modalKind !== 'over') showOver(); return; }
+    if (st.phase === 'discard' && st.disc[me]) { if (A.modalKind !== 'discard') showDiscard(); return; }
+    if (st.phase === 'steal' && st.cur === me) { if (A.modalKind !== 'steal') showSteal(); return; }
+    if (st.trade && st.trade.from !== me && st.trade.resp[me] === undefined && me >= 0) { if (A.modalKind !== 'offer') showIncoming(); return; }
+    if (st.trade && st.trade.from === me && A.modalKind === 'trade') { A.myOffer = true; updateTradeResp(); return; }
+    if (!st.trade && A.myOffer) { A.myOffer = false; tradeResolved(); }
+    if (['discard', 'steal', 'offer'].includes(A.modalKind)) closeModal();
+  }
+
+  /* contador grande: + arriba, la carta (un toque también suma) y − abajo */
+  function stepper(prefix, max, vals) {
+    return `<div class="stp">${RES.map(r => `<div class="sr ${vals[r] ? '' : 'z'}" id="${prefix}-sr-${r}">
+      <button class="pm up" data-a="${prefix}+${r}+1" aria-label="Uno más de ${R.RES_NAME[r]}" ${max && !max[r] ? 'disabled' : ''}>+</button>
+      <button class="cp" data-a="${prefix}+${r}+1" aria-label="${R.RES_NAME[r]}"><img src="${cardArt(r)}" alt=""><b id="${prefix}-${r}">${vals[r] || 0}</b></button>
+      <small>${R.RES_NAME[r]}${max ? ' · ' + max[r] : ''}</small>
+      <button class="pm dn" data-a="${prefix}-${r}-1" aria-label="Uno menos de ${R.RES_NAME[r]}">−</button></div>`).join('')}</div>`;
+  }
+  function stepHandler(prefix, vals, max) {
+    return (a) => {
+      const m = a.match(/^(\w+)([+-])(\w+)[+-]1$/); if (!m || m[1] !== prefix) return false;
+      const r = m[3]; let v = (vals[r] || 0) + (m[2] === '+' ? 1 : -1);
+      v = Math.max(0, Math.min(max ? max[r] : 19, v)); vals[r] = v;
+      const el = document.getElementById(m[1] + '-' + r); if (el) el.textContent = v;
+      const sr = document.getElementById(m[1] + '-sr-' + r); if (sr) { sr.classList.toggle('z', !v); if (m[2] === '+') { sr.classList.remove('bump'); void sr.offsetWidth; sr.classList.add('bump'); } }
+      return true;
+    };
+  }
+
+  function showDiscard() {
+    A.modalKind = 'discard';
+    const st = A.st, me = mySeat(), need = st.disc[me], pl = st.players[me], vals = {};
+    modal(`<h2>El Nazgûl acecha</h2><p class="mut">Tienes demasiadas cartas: descarta ${need}.</p>${stepper('d', pl.res, vals)}
+      <div class="row end"><span id="dsum" class="mut">0 / ${need}</span><button class="btn" data-a="ok" disabled>Descartar</button></div>`, a => {
+      const sum = () => RES.reduce((s, r) => s + (vals[r] || 0), 0);
+      if (a.startsWith('d+') && sum() >= need) return; // no pasar del total
+      if (stepHandler('d', vals, pl.res)(a)) {
+        const n = sum(); $('#dsum').textContent = n + ' / ' + need;
+        const b = document.querySelector('[data-a="ok"]'); if (b) b.disabled = n !== need; return;
+      }
+      if (a === 'ok') { if (sum() !== need) return; closeModal(); dispatch({ t: 'discard', res: Object.assign({}, vals) }); }
+    });
+  }
+  function showSteal() {
+    A.modalKind = 'steal';
+    const st = A.st, me = mySeat();
+    modal(`<h2>Robar una carta</h2><p class="mut">Elige a quién roba el Nazgûl.</p><div class="grid">${R.stealTargets(st, me).map(p =>
+      `<button class="fac" style="--c:${pcol(p)}" data-a="${p}"><b><img src="${crest(st.players[p].faction)}" alt="">${esc(st.players[p].name)}</b><span><img src="${cardArt('back')}" alt="" style="width:26px;vertical-align:middle;margin-right:6px;border-radius:3px">${R.cards(st.players[p])} cartas</span></button>`).join('')}</div>`, a => {
+      closeModal(); dispatch({ t: 'steal', from: +a });
+    });
+  }
+  const resList = o => RES.filter(r => o[r]).map(r => `${o[r]} ${R.RES_NAME[r]}`).join(', ');
+  function showIncoming() {
+    A.modalKind = 'offer';
+    const tr = A.st.trade;
+    modal(`<h2>Oferta de ${esc(A.st.players[tr.from].name)}</h2><p class="mut">Te da <b>${resList(tr.give)}</b> a cambio de <b>${resList(tr.get)}</b>.</p>
+      <div class="row end"><button class="btn alt" data-a="no">Rechazar</button><button class="btn" data-a="yes" ${R.afford(A.st.players[mySeat()], tr.get) ? '' : 'disabled'}>Aceptar</button></div>`, a => {
+      closeModal(); dispatch({ t: 'respond', accept: a === 'yes' });
+    });
+  }
+
+  function showTrade() {
+    A.modalKind = 'trade';
+    const st = A.st, me = mySeat(), pl = st.players[me];
+    const give = {}, get = {}; let bg = null, bw = null;
+    const draw = () => `<h2>Comercio</h2>
+      <div class="tabs"><button class="on" data-a="tab-bank">Banco y puertos</button><button data-a="tab-pl">Con jugadores</button></div>
+      <div id="tb-bank"><p class="mut">Entregas el número indicado y recibes 1 carta.</p>
+      <h3 class="cz" style="font-size:14px">Entregas</h3><div class="pick">${RES.map(r => `<button data-a="bg-${r}" ${pl.res[r] >= R.rate(st, me, r) ? '' : 'disabled'} class="${bg === r ? 'on' : ''}"><img src="${cardArt(r)}" alt="">${R.rate(st, me, r)}:1</button>`).join('')}</div>
+      <h3 class="cz" style="font-size:14px;margin-top:10px">Recibes</h3><div class="pick">${RES.map(r => `<button data-a="bw-${r}" class="${bw === r ? 'on' : ''}"><img src="${cardArt(r)}" alt="">${R.RES_NAME[r]}</button>`).join('')}</div>
+      <div class="row end"><button class="btn alt" data-a="close">Cerrar</button><button class="imgbtn pl" data-a="bank" aria-label="Cambiar" ${bg && bw && bg !== bw ? '' : 'disabled'}><img src="assets/ui/btn-cambiar.webp" alt=""></button></div></div>
+      <div id="tb-pl" hidden><p class="mut">Tu oferta llega a todos; el primero que acepte cierra el trato.</p>
+      <h3 class="cz" style="font-size:14px">Das</h3>${stepper('g', pl.res, give)}
+      <h3 class="cz" style="font-size:14px">Pides</h3>${stepper('w', null, get)}
+      <div id="tresp" class="mut"></div>
+      <div class="row end"><button class="btn alt" data-a="close">Cerrar</button><button class="btn" data-a="offer">Ofrecer</button></div></div>`;
+    modal(draw(), (a) => {
+      if (a === 'tab-bank' || a === 'tab-pl') {
+        $('#tb-bank').hidden = a !== 'tab-bank'; $('#tb-pl').hidden = a !== 'tab-pl';
+        document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.a === a)); return;
+      }
+      if (stepHandler('g', give, pl.res)(a) || stepHandler('w', get, null)(a)) return;
+      if (a.startsWith('bg-') || a.startsWith('bw-')) {
+        if (a.startsWith('bg-')) bg = a.slice(3); else bw = a.slice(3);
+        document.querySelectorAll('[data-a^="bg-"],[data-a^="bw-"]').forEach(b => b.classList.toggle('on', b.dataset.a === 'bg-' + bg || b.dataset.a === 'bw-' + bw));
+        document.querySelector('[data-a="bank"]').disabled = !(bg && bw && bg !== bw); return;
+      }
+      if (a === 'bank') { dispatch({ t: 'bank', give: bg, get: bw }); closeModal(); return; }
+      if (a === 'offer') { A.offerEv = A.st.evn; dispatch({ t: 'offer', give: Object.assign({}, give), get: Object.assign({}, get) }); $('#tresp').textContent = 'Oferta enviada…'; return; }
+      if (a === 'close') { A.myOffer = false; if (A.st.trade && A.st.trade.from === me) dispatch({ t: 'cancelTrade' }); closeModal(); }
+    });
+  }
+  /* La oferta propia se cerró (alguien aceptó o todos rechazaron): antes el texto se quedaba en «pensando…» */
+  function tradeResolved() {
+    const st = A.st, me = mySeat();
+    const done = st.ev.slice().reverse().find(e => e.k === 'trade' && e.a === me && e.n > (A.offerEv || 0));
+    if (done) {
+      toast(`${st.players[done.b].name} acepta el trato`);
+      if (A.modalKind === 'trade') closeModal();
+      return;
+    }
+    const el = $('#tresp');
+    if (el && A.modalKind === 'trade') el.textContent = 'Nadie acepta tu oferta. Cámbiala o cierra.';
+    else toast('Nadie acepta tu oferta');
+  }
+  function updateTradeResp() {
+    const el = $('#tresp'); if (!el || !A.st.trade) return;
+    const tr = A.st.trade;
+    el.textContent = A.st.players.map((p, i) => i === tr.from ? '' : `${p.name}: ${tr.resp[i] === false ? 'rechaza' : 'pensando…'}`).filter(Boolean).join(' · ');
+  }
+
+  function showDev(k) {
+    const st = A.st, me = mySeat(), pl = st.players[me];
+    const ready = pl.dev.some(d => d.k === k && d.t < st.turn);
+    const can = ready && k !== 'vp' && st.cur === me && ['roll', 'main'].includes(st.phase) && !st.devPlayed;
+    const sel = []; let mono = null;
+    const desc = { knight: 'Caballero. Mueve al Nazgûl a otra región y roba una carta a un jugador de allí. Cuenta para el Gran Ejército de Caballería.', road: 'Construcción de carreteras: 2 caminos sin pagar.', plenty: 'Año de abundancia: toma del banco 2 materias primas a tu elección.', monopoly: 'Monopolio: todos te entregan sus cartas de la materia prima que elijas.', vp: 'Vale 1 punto de victoria. Permanece oculta hasta el final.' }[k];
+    const picker = k === 'plenty' || k === 'monopoly' ? `<div class="pick" style="margin-top:10px">${RES.map(r => `<button data-a="r-${r}"><img src="${cardArt(r)}" alt="">${R.RES_NAME[r]}</button>`).join('')}</div>` : '';
+    modal(`<div class="row" style="align-items:flex-start;gap:14px"><img src="${cardArt(k)}" alt="" style="width:96px;border-radius:8px"><div style="flex:1"><h2>${R.DEV_NAME[k]}</h2><p class="mut">${desc}</p>
+      ${!ready && k !== 'vp' ? '<p class="mut">Comprada este turno: podrás jugarla en el siguiente.</p>' : ''}${st.devPlayed && k !== 'vp' ? '<p class="mut">Ya jugaste una carta este turno.</p>' : ''}</div></div>${can ? picker : ''}
+      <div class="row end"><button class="btn alt" data-a="close">Cerrar</button>${can ? '<button class="btn" data-a="play" id="bplay">Jugar</button>' : ''}</div>`, a => {
+      if (a === 'close') return closeModal();
+      if (a.startsWith('r-')) {
+        const r = a.slice(2);
+        if (k === 'monopoly') mono = r; else { sel.push(r); if (sel.length > 2) sel.shift(); }
+        document.querySelectorAll('[data-a^="r-"]').forEach(b => b.classList.toggle('on', k === 'monopoly' ? b.dataset.a === 'r-' + mono : sel.includes(b.dataset.a.slice(2))));
+        return;
+      }
+      if (a === 'play') {
+        const act = { t: 'playDev', card: k };
+        if (k === 'monopoly') { if (!mono) return toast('Elige un recurso'); act.res = mono; }
+        if (k === 'plenty') { if (sel.length === 0) return toast('Elige dos recursos'); act.res = sel.length === 1 ? [sel[0], sel[0]] : sel.slice(); }
+        closeModal(); dispatch(act);
+      }
+    });
+  }
+
+  function showOver() {
+    A.modalKind = 'over';
+    const st = A.st;
+    const rows = st.players.map((p, i) => ({ p, i, v: R.vp(st, i, true) })).sort((a, b) => b.v - a.v);
+    if (A.mode === 'local') Save.del();
+    modal(`<h2>${st.winner === mySeat() ? '¡Gobiernas la Tierra Media!' : esc(st.players[st.winner].name) + ' gobierna la Tierra Media'}</h2><p class="mut">${esc(fac(st.players[st.winner].faction).name)} alcanza ${R.vp(st, st.winner, true)} puntos.</p>
+      ${rows.map(r => `<div class="score"><span style="color:${pcol(r.i)}"><img src="${crest(r.p.faction)}" alt="">${esc(r.p.name)} · ${esc(fac(r.p.faction).name)}</span><b>${r.v} PV</b></div>`).join('')}
+      <div class="row end"><button class="btn alt" data-a="board">Ver tablero</button><button class="btn" data-a="menu">Menú principal</button></div>`, a => {
+      if (a === 'board') { closeModal(); A.modalKind = 'over'; }
+      else { closeModal(); toTitle(); }
+    });
+  }
+
+  /* ---------- menús ---------- */
+  /* placas de reino del boceto del usuario (el nombre y la ciudad ya van dibujados); si el propietario renombró un reino, placa con texto */
+  function factionGrid(sel, taken) {
+    return `<div class="plqs">${S.FACTIONS.map(f => {
+      const off = taken && taken.includes(f.id) && sel !== f.id ? 'disabled' : '', ren = custom.names[f.id] && (custom.names[f.id].name || custom.names[f.id].city);
+      return ren ? `<button class="plq txt ${sel === f.id ? 'on' : ''}" data-a="f-${f.id}" style="background-image:url(assets/ui/plq-${f.id}.webp);background-blend-mode:multiply;background-color:#555" ${off}><b>${esc(f.name)}</b><span>Ciudad: ${esc(f.city)}</span></button>`
+        : `<button class="plq ${sel === f.id ? 'on' : ''}" data-a="f-${f.id}" aria-label="${esc(f.name)}, ciudad ${esc(f.city)}" style="background-image:url(assets/ui/plq-${f.id}.webp)" ${off}></button>`;
+    }).join('')}</div>`;
+  }
+  function pickFaction(id) {
+    A.faction = id;
+    document.querySelectorAll('.plq').forEach(b => { const on = b.dataset.a === 'f-' + id; b.classList.toggle('on', on); if (on) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } });
+  }
+  function showLocalSetup() {
+    const draw = () => `<h2>Partida contra la máquina</h2><p class="mut">Elige tu nombre, tu reino y cuántos rivales.</p>
+      <div class="nmf"><input id="iname" value="${esc(A.name)}" placeholder="Tu nombre" maxlength="16" aria-label="Tu nombre"></div>
+      ${factionGrid(A.faction)}
+      <div class="sqrow">Rivales IA <button class="sq ${A.rivals === 2 ? 'on' : ''}" data-a="r2">2</button><button class="sq ${A.rivals === 3 ? 'on' : ''}" data-a="r3">3</button></div>
+      ${A.saved ? '<p class="mut" style="margin:10px 0 0">Al empezar se sustituye la partida guardada.</p>' : ''}
+      <div class="row end"><button class="btn alt" data-a="close" style="min-width:110px">Volver</button><button class="imgbtn pl" data-a="go" aria-label="Empezar"><img src="assets/ui/btn-empezar.webp" alt=""></button></div>`;
+    const h = a => {
+      A.name = ($('#iname') || {}).value || A.name;
+      if (a.startsWith('f-')) { pickFaction(a.slice(2)); return; }
+      if (a === 'r2' || a === 'r3') { A.rivals = +a[1]; document.querySelectorAll('.sq').forEach(b => b.classList.toggle('on', b.dataset.a === a)); return; }
+      if (a === 'close') return closeModal();
+      if (a === 'go') { ls.set('tm-prefs', { name: A.name, faction: A.faction }); closeModal(); startLocal(); }
+    };
+    modal(draw(), h);
+  }
+  const AI_NAMES = { gondor: 'Denethor', rohan: 'Théoden', mordor: 'Boca de Sauron', elfos: 'Galadriel', isengard: 'Saruman', enanos: 'Dáin' };
+  function aiSeats(n, used) {
+    const free = S.FACTIONS.map(f => f.id).filter(f => !used.includes(f)).sort(() => Math.random() - 0.5);
+    return free.slice(0, n).map(f => ({ name: AI_NAMES[f], faction: f, ai: true }));
+  }
+  function startLocal() {
+    const me = { name: A.name || 'Tú', faction: A.faction, owner: 'local' };
+    const seats = [me].concat(aiSeats(A.rivals, [A.faction]));
+    A.mode = 'local'; A.me = 'local'; A.mems = {};
+    begin(R.newGame(seats, { balanced: A.set.balanced }));
+  }
+  /* el tablero aparece al empezar: losetas que caen y se dan la vuelta; la interfaz entra al terminar (un toque la salta) */
+  function begin(st) {
+    A.st = st; A.build = null; A.intro = true; A.holdUntil = 0; A.holding = false;
+    $('#title').hidden = true; $('#hud').classList.remove('on'); closeModal();
+    S.pause(false);
+    S.build(st, { intro: true, onDone: () => { A.intro = false; enterHud(); } });
+    if (A.mode === 'local') Save.put(st);
+  }
+  /* al terminar la entrada, la interfaz llega por partes (marcadores, barra de estado, cartas y acciones, uno tras otro) y la IA espera a que acabe */
+  function enterHud() {
+    const h = $('#hud'); clearTimeout(A.enterT);
+    h.classList.add('on', 'enter'); render(false);
+    A.enterT = setTimeout(() => { h.classList.remove('enter'); if (A.st && !A.intro) scheduleAI(); }, 1500);
+  }
+  function toTitle() {
+    clearTimeout(A.aiTimer);
+    if (A.mode === 'host' || A.mode === 'guest') Net.leave();
+    A.st = null; A.mode = null; A.aim = -1; S.showSpots(null, []); S.aimEye(null);
+    clearTimeout(A.enterT); $('#hud').classList.remove('on', 'enter'); $('#logp').classList.remove('on'); $('#title').hidden = false;
+    A.intro = false; A.holding = false; clearTimeout(A.hudTimer);
+    S.pause(true);
+    refreshResume();
+  }
+  async function refreshResume() {
+    const b = $('#bResume');
+    const r = await Save.get();
+    if (A.st) return; // ya se está jugando
+    A.saved = r;
+    b.hidden = !r;
+    if (r) {
+      const d = new Date(r.at), hoy = new Date().toDateString() === d.toDateString();
+      const cuando = r.at ? (hoy ? 'hoy ' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) + ' ') + d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : 'guardada';
+      b.querySelector('small').textContent = (r.turn ? 'turno ' + r.turn + ' · ' : '') + (r.vp ? r.vp + ' PV · ' : '') + cuando;
+    }
+  }
+
+  function showPause() {
+    const host = A.mode === 'host';
+    modal(`<h2>Menú</h2>
+      <div class="cz-list" style="margin-top:12px">
+      <button class="btn alt" data-a="cam">Centrar la cámara</button>
+      <button class="btn alt" data-a="rules">Reglas</button>
+      <button class="btn alt" data-a="settings">Ajustes</button>
+      ${host ? '<button class="btn alt" data-a="ai">Pasar a IA a los jugadores desconectados</button>' : ''}
+      ${A.mode !== 'local' && Net.code ? `<p class="mut">Sala: <b class="cz" style="color:var(--gold)">${esc(Net.code)}</b></p>` : ''}
+      ${A.mode === 'local' ? '<p class="mut" style="margin:4px 0">La partida se guarda sola después de cada jugada.</p><button class="btn alt" data-a="save">Guardar y salir</button>' : '<button class="btn alt" data-a="quit">Salir al menú principal</button>'}
+      </div><div class="row end"><button class="btn" data-a="close">Seguir jugando</button></div>`, a => {
+      if (a === 'cam') { S.recenter(); closeModal(); }
+      else if (a === 'rules') showRules();
+      else if (a === 'settings') showSettings();
+      else if (a === 'ai') { Net.aiTakeover(); closeModal(); }
+      else if (a === 'quit') { closeModal(); toTitle(); }
+      else if (a === 'save') {
+        closeModal(); Save.put(A.st);
+        Save.flush().then(ok => toast(ok ? 'Partida guardada' : 'Partida guardada en este dispositivo'));
+        toTitle();
+      }
+      else closeModal();
+    });
+  }
+
+  function viewCard(k) {
+    modal(`<div style="display:grid;place-items:center"><img src="${cardArt(k)}" alt="" style="width:min(320px,80vw);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)"></div>
+      <div class="row end"><button class="btn" data-a="close">Cerrar</button></div>`, () => closeModal());
+  }
+  function loadSettings() { const s = ls.get('tm-settings'); if (s) Object.assign(A.set, s); if (A.set.sound === undefined) A.set.sound = true; S.setQuality(A.set.low); if (window.Sfx) Sfx.set(A.set.sound); }
+  function showSettings() {
+    const opt = (k, on) => `<div class="opt"><span>${on}</span><button class="btn ${A.set[k] ? '' : 'alt'}" data-a="t-${k}">${A.set[k] ? 'Sí' : 'No'}</button></div>`;
+    modal(`<h2>Ajustes</h2>
+      ${opt('sound', 'Sonido')}${opt('fast', 'IA rápida')}${opt('low', 'Gráficos ligeros (sin sombras ni humo, para móviles lentos)')}
+      ${opt('balanced', 'Tablero equilibrado (variante): nunca hay dos losetas iguales juntas')}
+      ${A.owner ? '<h3 class="cz" style="font-size:15px;margin-top:16px;color:var(--gold)">Solo propietario</h3><p class="mut">Pruebas de diseño en este dispositivo. Los diseños definitivos se incluyen en el juego desde el chat.</p><button class="btn alt" data-a="custom">Personalizar cartas, losetas y figuras</button>' : ''}
+      <div class="row end"><button class="btn" data-a="close">Hecho</button></div>`, a => {
+      if (a.startsWith('t-')) { const k = a.slice(2); A.set[k] = !A.set[k]; ls.set('tm-settings', A.set); if (k === 'low') S.setQuality(A.set.low); if (k === 'sound' && window.Sfx) Sfx.set(A.set.sound); showSettings(); }
+      else if (a === 'custom' && A.owner) showCustom();
+      else closeModal();
+    });
+  }
+
+  function showRules() {
+    modal(`<h2>Reglas</h2><div class="rules">
+      <h3>Objetivo</h3><p>Ser el primero en alcanzar 10 puntos de victoria durante tu turno.</p>
+      <h3>Recursos</h3><ul><li>Bosques de Lothlórien → Madera</li><li>Colinas de Hierro → Arcilla</li><li>Pastos de la Comarca → Lana</li><li>Campos del Pelennor → Trigo</li><li>Minas de Erebor → Mineral</li><li>Minas Morgul → no produce; de allí sale el Nazgûl.</li></ul>
+      <h3>Preparación</h3><p>En orden y luego en orden inverso, cada jugador coloca un poblado y un camino. El segundo poblado da un recurso de cada región vecina.</p>
+      <h3>Tu turno</h3><ul><li>Tira los dados: cada región con ese número produce para los poblados (1) y ciudades (2) que la tocan.</li><li>Construye: camino (madera + arcilla), poblado (madera + arcilla + lana + trigo), ciudad (2 trigo + 3 mineral), carta de desarrollo (lana + trigo + mineral).</li><li>Comercia con el banco a 4:1, en puertos 3:1 o 2:1, o con otros jugadores.</li></ul>
+      <h3>Regla de distancia</h3><p>Ningún poblado puede estar junto a otro: siempre una intersección libre entre medias. Los poblados nuevos deben tocar un camino tuyo.</p>
+      <h3>El 7 y el Nazgûl</h3><p>Con un 7 nadie produce; quien tenga más de 7 cartas descarta la mitad. Mueves al Nazgûl a otra región (deja de producir) y robas una carta a un jugador que tenga allí construcciones.</p>
+      <h3>Cartas de desarrollo</h3><ul><li>Caballero · Montaraz del Norte (14): mueve al Nazgûl y roba.</li><li>Construcción de carreteras · Caminos de la Tierra Media (2): 2 caminos gratis.</li><li>Año de abundancia · Banquete en Rivendel (2): 2 materias primas del banco.</li><li>Monopolio · Tesoro de Erebor (2): todos te dan una materia prima.</li><li>Punto de victoria · Minas Tirith (5): 1 punto oculto.</li></ul><p>Solo una por turno y no la que acabas de comprar.</p>
+      <h3>Bonificaciones</h3><p>La Gran Ruta Comercial (camino continuo de 5 o más, el más largo) y el Gran Ejército de Caballería (3 o más caballeros jugados, el mayor) valen 2 puntos cada una. Cambian de manos si alguien te supera.</p>
+      <h3>Límites</h3><p>15 caminos, 5 poblados y 4 ciudades por jugador.</p></div>
+      <div class="row end"><button class="btn" data-a="close">Entendido</button></div>`, () => closeModal());
+  }
+
+  /* ---------- pantalla de personalización ---------- */
+  function showCustom(tab) {
+    if (!A.owner) return;
+    tab = tab || 'cards';
+    const tabs = `<div class="tabs"><button data-a="t-cards" class="${tab === 'cards' ? 'on' : ''}">Cartas</button><button data-a="t-figs" class="${tab === 'figs' ? 'on' : ''}">Figuras 3D</button><button data-a="t-tiles" class="${tab === 'tiles' ? 'on' : ''}">Losetas</button></div>`;
+    let body = '';
+    if (tab === 'cards') {
+      body = `<p class="mut">Sube una imagen para cada carta, incluido el reverso (se recorta a 13:20). Se guarda en este dispositivo.</p><div class="cz-list">${RES.concat(DEVS, ['back', 'back-dev', 'longest', 'army', 'costs']).map(k => {
+        const d = Cards.CARD_DEFS[k];
+        return `<div class="ci"><img src="${cardArt(k)}" alt=""><div class="tx"><b>${d.title}</b><span>${d.sub}</span></div><div class="bt">
+          <label class="btn" style="text-align:center">Subir<input type="file" accept="image/*" data-up="card:${k}" hidden></label>
+          ${custom.cards[k] ? `<button class="btn alt" data-a="rm-card:${k}">Original</button>` : ''}</div></div>`;
+      }).join('')}</div>`;
+    } else if (tab === 'figs') {
+      body = `<p class="mut">Sube modelos 3D en formato .glb (exporta desde Blender: Archivo → Exportar → glTF 2.0 binario). Se escalan solos al tamaño de la pieza. También puedes cambiar colores y nombres.</p><div class="cz-list">
+        ${S.FACTIONS.map(f => `<div class="ci" style="display:block"><div class="row" style="justify-content:space-between"><b class="cz">${esc(f.name)}</b>
+          <input type="color" value="${S.colorOf(f.id)}" data-col="${f.id}" style="width:54px;padding:2px"></div>
+          <div class="row" style="margin-top:8px"><input data-nm="${f.id}:name" value="${esc(f.name)}" placeholder="Reino" style="flex:1"><input data-nm="${f.id}:city" value="${esc(f.city)}" placeholder="Ciudad" style="flex:1"></div>
+          <div class="mrow">${[['s', 'Poblado'], ['c', 'Ciudad'], ['r', 'Camino']].map(([k, l]) => `<label class="${custom.models[f.id + ':' + k] ? 'has' : ''}">${l}<br><small>${custom.models[f.id + ':' + k] ? 'propio · quitar' : 'subir .glb'}</small>
+            ${custom.models[f.id + ':' + k] ? `<button data-a="rm-model:${f.id}:${k}" hidden></button>` : `<input type="file" accept=".glb,.gltf,model/gltf-binary" data-up="model:${f.id}:${k}">`}</label>`).join('')}</div></div>`).join('')}
+        <div class="ci" style="display:block"><b class="cz">El Nazgûl (ladrón)</b><div class="mrow"><label class="${custom.models.robber ? 'has' : ''}">Figura<br><small>${custom.models.robber ? 'propia · quitar' : 'subir .glb'}</small>
+          ${custom.models.robber ? '<button data-a="rm-model:robber" hidden></button>' : '<input type="file" accept=".glb,.gltf,model/gltf-binary" data-up="model:robber">'}</label></div></div></div>`;
+    } else {
+      body = `<p class="mut">Una imagen por tipo de región, centrada en un hexágono con vértices a izquierda y derecha. Sustituye a la ilustración actual.</p><div class="cz-list">${Object.keys(S.TERRAIN).map(t => `<div class="ci"><span style="width:60px;height:60px;border-radius:8px;flex:none;background:${S.TERRAIN[t].top}"></span>
+        <div class="tx"><b>${S.TERRAIN[t].name}</b><span>${custom.tiles[t] ? 'Imagen propia' : 'Ilustración del juego'}</span></div><div class="bt">
+        <label class="btn" style="text-align:center">Subir<input type="file" accept="image/*" data-up="tile:${t}" hidden></label>${custom.tiles[t] ? `<button class="btn alt" data-a="rm-tile:${t}">Original</button>` : ''}</div></div>`).join('')}</div>`;
+    }
+    modal(`<h2>Personalizar</h2>${tabs}${body}<div class="row end"><button class="btn" data-a="close">Hecho</button></div>`, async (a, el, e) => {
+      if (a.startsWith('t-')) return showCustom(a.slice(2));
+      if (a === 'close') return closeModal();
+      if (a.startsWith('rm-')) {
+        const key = a.slice(3); await store.del(key);
+        if (key.startsWith('card:')) delete custom.cards[key.slice(5)];
+        if (key.startsWith('tile:')) delete custom.tiles[key.slice(5)];
+        if (key.startsWith('model:')) delete custom.models[key.slice(6)];
+        pushCustom(); if (A.st) render(false); showCustom(tab);
+      }
+    });
+    $('#sheet').querySelectorAll('label.has').forEach(l => l.addEventListener('click', e => { e.preventDefault(); const b = l.querySelector('[data-a]'); if (b) b.click(); }));
+    $('#sheet').querySelectorAll('input[type=file]').forEach(inp => inp.addEventListener('change', async () => {
+      const f = inp.files[0], key = inp.dataset.up; if (!f) return;
+      try {
+        if (key.startsWith('card:')) { const url = await readImage(f, 360, 554); await store.set(key, url); custom.cards[key.slice(5)] = url; }
+        else if (key.startsWith('tile:')) { const url = await readImage(f, 512, 512); await store.set(key, url); custom.tiles[key.slice(5)] = await texFrom(url); }
+        else { const buf = await f.arrayBuffer(); const m = await parseGLB(buf); await store.set(key, buf); custom.models[key.slice(6)] = m; }
+        pushCustom(); if (A.st) render(false); toast('Guardado'); showCustom(tab);
+      } catch (err) { toast('No se pudo leer el archivo. Usa imagen JPG/PNG o modelo .glb.'); }
+    }));
+    $('#sheet').querySelectorAll('[data-col]').forEach(inp => inp.addEventListener('change', async () => {
+      custom.colors[inp.dataset.col] = inp.value; await store.set('colors', custom.colors); pushCustom(); if (A.st) render(false);
+    }));
+    $('#sheet').querySelectorAll('[data-nm]').forEach(inp => inp.addEventListener('change', async () => {
+      const [id, f] = inp.dataset.nm.split(':'); custom.names[id] = custom.names[id] || {}; custom.names[id][f] = inp.value.trim().slice(0, 24);
+      await store.set('names', custom.names); applyNames(); if (A.st) render(false);
+    }));
+  }
+
+  /* ---------- juego online (capacidad room) ---------- */
+  const Net = {
+    room: null, nr: null, code: null, peers: [], chunks: {}, timer: null, hostPeer: null,
+    async ready() {
+      if (this.room !== null) return this.room;
+      try { this.room = window.claude && window.claude.use ? await Promise.race([window.claude.use('room'), new Promise(r => setTimeout(() => r(null), 15000))]) : null; } catch (e) { this.room = null; }
+      return this.room;
+    },
+    async open(code, host) {
+      const room = await this.ready();
+      if (!room) throw new Error('no-room');
+      this.nr = await room.join('tm-' + code); this.code = code;
+      A.mode = host ? 'host' : 'guest';
+      const nr = this.nr;
+      nr.onPeers(ch => {
+        this.peers = ch.peers;
+        const mine = ch.peers.find(p => p.sameTab); if (mine) A.me = mine.peer;
+        if (A.mode === 'host' && A.st) {
+          ch.joined.forEach(j => {
+            const n = j.presence && j.presence.n;
+            const seat = A.st.players.findIndex(p => p.owner && !this.peers.some(q => q.peer === p.owner) && p.name === n);
+            if (seat >= 0) { A.st.players[seat].owner = j.peer; A.st.players[seat].ai = false; }
+          });
+          if (ch.joined.length) this.broadcast();
+        }
+        if (A.modalKind === 'lobby') drawLobby();
+      });
+      nr.on('st', m => {
+        if (A.mode !== 'guest') return;
+        const d = m.data || {}; if (!d.id) return;
+        const c = this.chunks[d.id] || (this.chunks[d.id] = []); c[d.i] = d.c;
+        if (c.filter(x => x !== undefined).length === d.n) {
+          delete this.chunks[d.id];
+          let st; try { st = JSON.parse(c.join('')); } catch (e) { return; }
+          this.hostPeer = m.peer; receive(st);
+        }
+      });
+      nr.on('act', m => {
+        if (A.mode !== 'host' || !A.st) return;
+        const seat = A.st.players.findIndex(p => p.owner === m.peer);
+        if (seat < 0 || !m.data || !m.data.a) return;
+        const err = R.apply(A.st, seat, m.data.a);
+        if (err) nr.emit('err', { to: m.peer, e: err }).catch(() => { });
+        else changed();
+      });
+      nr.on('req', () => { if (A.mode === 'host') this.broadcast(); });
+      nr.on('err', m => { if (m.data && m.data.to === A.me) toast(m.data.e); });
+      nr.on('bye', m => { if (A.mode === 'guest' && m.peer === this.hostPeer) { toast('El anfitrión cerró la sala'); } });
+      await nr.presence({ n: A.name || 'Viajero', f: A.faction, h: host ? 1 : 0 });
+      clearInterval(this.timer);
+      this.timer = setInterval(() => { if (A.mode === 'host' && A.st) this.broadcast(); if (A.mode === 'guest' && !A.st) this.send('req', {}); }, 4000);
+      if (!host) setTimeout(() => this.send('req', {}), 800);
+    },
+    send(topic, data) { if (this.nr) this.nr.emit(topic, data).catch(e => { if (e && e.code === 'not_permitted') toast('Necesitas permiso de Colaborador o Editor en este juego para jugar online.'); }); },
+    broadcast() {
+      if (!this.nr || A.mode !== 'host' || !A.st) return;
+      const s = JSON.stringify(A.st), id = Math.random().toString(36).slice(2, 8), size = 1400, n = Math.ceil(s.length / size);
+      for (let i = 0; i < n; i++) this.send('st', { id, i, n, c: s.slice(i * size, (i + 1) * size) });
+    },
+    aiTakeover() {
+      if (!A.st) return;
+      A.st.players.forEach(p => { if (p.owner && p.owner !== A.me && !this.peers.some(q => q.peer === p.owner)) p.ai = true; });
+      changed();
+    },
+    leave() {
+      clearInterval(this.timer);
+      if (this.nr) { if (A.mode === 'host') this.send('bye', {}); const nr = this.nr; setTimeout(() => nr.leave().catch(() => { }), 300); }
+      this.nr = null; this.code = null; this.peers = []; this.chunks = {};
+    }
+  };
+  function receive(st) {
+    const first = !A.st || A.st.gid !== st.gid;
+    if (!first && st.seq < A.st.seq) return;
+    if (first) { closeModal(); begin(st); }
+    else { A.st = st; render(true); }
+  }
+
+  async function showOnline() {
+    modal(`<h2>Jugar online</h2><p class="mut">Conectando con la sala…</p>`, () => { });
+    const room = await Net.ready();
+    if (!room) {
+      modal(`<h2>Jugar online</h2><p class="mut">El modo online necesita abrir el juego desde su página en claude.ai con sesión iniciada. Tus amigos deben tener acceso al juego como Colaborador o Editor (botón Compartir).</p>
+        <div class="row end"><button class="btn" data-a="close">Entendido</button></div>`, () => closeModal());
+      return;
+    }
+    const draw = () => `<h2>Jugar online</h2><p class="mut">Crea una sala y pasa el código a tus amigos, o únete con el suyo. Para invitarles, comparte este juego con ellos como Colaborador o Editor.</p>
+      <div class="row" style="margin-bottom:10px"><claude-share></claude-share></div>
+      <div class="nmf"><input id="iname" value="${esc(A.name)}" placeholder="Tu nombre" maxlength="16" aria-label="Tu nombre"></div>
+      ${factionGrid(A.faction)}
+      <div class="row" style="margin-top:14px"><button class="btn" data-a="create">Crear sala</button>
+      <input id="icode" placeholder="Código" maxlength="4" style="width:110px;text-transform:uppercase"><button class="btn alt" data-a="join">Unirme</button></div>
+      <div class="row end"><button class="btn alt" data-a="close">Volver</button></div>`;
+    const h = async a => {
+      A.name = ($('#iname') || {}).value || A.name;
+      if (a.startsWith('f-')) { pickFaction(a.slice(2)); return; }
+      if (a === 'close') return closeModal();
+      ls.set('tm-prefs', { name: A.name, faction: A.faction });
+      try {
+        if (a === 'create') {
+          const code = Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz'[Math.floor(Math.random() * 23)]).join('');
+          await Net.open(code, true); A.rivals = 3; drawLobby();
+        } else if (a === 'join') {
+          const code = (($('#icode') || {}).value || '').trim().toLowerCase();
+          if (!/^[a-z]{4}$/.test(code)) return toast('El código tiene 4 letras');
+          await Net.open(code, false);
+          A.modalKind = 'wait';
+          modal(`<h2>Sala ${esc(code.toUpperCase())}</h2><p class="mut">Conectado. Esperando a que el anfitrión empiece la partida…</p><div class="row end"><button class="btn alt" data-a="close">Salir</button></div>`, () => { Net.leave(); A.mode = null; closeModal(); });
+        }
+      } catch (e) { toast('No se pudo conectar a la sala'); }
+    };
+    modal(draw(), h);
+  }
+  function drawLobby() {
+    A.modalKind = 'lobby';
+    const humans = Net.peers.filter(p => p.kind === 'viewer' && p.presence && p.presence.n);
+    const total = Math.max(3, Math.min(4, humans.length + 0));
+    modal(`<h2>Sala <span class="code">${esc(Net.code.toUpperCase())}</span></h2><p class="mut">Pasa este código a tus amigos. Los huecos libres los ocupa la IA.</p>
+      ${humans.map(p => `<div class="peer"><img src="${crest(fac(p.presence.f).id)}" alt=""><span>${esc(p.presence.n)}${p.sameTab ? ' (tú)' : ''}</span><span style="color:${S.colorOf(p.presence.f)}">${esc(fac(p.presence.f).name)}</span></div>`).join('') || '<p class="mut">Conectando…</p>'}
+      <div class="sqrow">Jugadores en total <button class="sq ${A.rivals === 2 ? 'on' : ''}" data-a="n3">3</button><button class="sq ${A.rivals === 3 ? 'on' : ''}" data-a="n4">4</button></div>
+      <div class="row" style="margin-top:8px"><claude-share></claude-share></div>
+      <div class="row end"><button class="btn alt" data-a="close">Cerrar sala</button><button class="btn" data-a="start" ${humans.length ? '' : 'disabled'}>Empezar partida</button></div>`, a => {
+      if (a === 'n3' || a === 'n4') { A.rivals = a === 'n3' ? 2 : 3; drawLobby(); return; }
+      if (a === 'close') { Net.leave(); A.mode = null; closeModal(); return; }
+      if (a === 'start') startOnline(humans);
+    });
+  }
+  function startOnline(humans) {
+    const n = Math.max(A.rivals + 1, Math.min(4, humans.length));
+    const used = [], seats = [];
+    const me = humans.find(p => p.sameTab);
+    const order = me ? [me].concat(humans.filter(p => p !== me)) : humans;
+    order.slice(0, 4).forEach(p => {
+      let f = p.presence.f; if (!S.FACTIONS.some(x => x.id === f) || used.includes(f)) f = S.FACTIONS.map(x => x.id).find(x => !used.includes(x));
+      used.push(f); seats.push({ name: String(p.presence.n).slice(0, 16), faction: f, owner: p.peer });
+    });
+    const st = R.newGame(seats.concat(aiSeats(Math.max(0, n - seats.length), used)), { balanced: A.set.balanced });
+    st.gid = Math.random().toString(36).slice(2, 10);
+    A.mems = {}; closeModal(); begin(st); Net.broadcast();
+  }
+
+  /* ---------- eventos ---------- */
+  /* botones: se hunden al pulsar (clase .down), suenan y vibran un poco; rebotan al soltar */
+  function pressFx() {
+    const sel = 'button, label.btn, .press';
+    const up = () => document.querySelectorAll('.down').forEach(b => { b.classList.remove('down'); });
+    document.addEventListener('pointerdown', e => {
+      if (window.Sfx) Sfx.unlock();
+      const b = e.target.closest(sel); if (!b || b.disabled) return;
+      b.classList.add('down'); SFX('press');
+      if (navigator.vibrate) try { navigator.vibrate(6); } catch (er) { }
+    }, { passive: true });
+    ['pointerup', 'pointercancel', 'dragstart'].forEach(t => document.addEventListener(t, up, { passive: true }));
+    document.addEventListener('pointerleave', up, { passive: true });
+  }
+  function bind() {
+    pressFx();
+    $('#bLocal').onclick = showLocalSetup;
+    $('#bOnline').onclick = showOnline;
+    $('#bSettings').onclick = showSettings;
+    $('#bRules').onclick = showRules;
+    $('#bResume').onclick = () => { const s = A.saved; if (!s) return; A.mode = 'local'; A.me = 'local'; A.mems = {}; begin(s.st); };
+    $('#bMenu').onclick = showPause;
+    $('#bLog').onclick = () => $('#logp').classList.toggle('on');
+    $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !['discard', 'steal', 'offer', 'over', 'lobby', 'wait'].includes(A.modalKind)) closeModal(); });
+    $('#actions').onclick = e => {
+      const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+      const k = b.dataset.act;
+      if (k === 'roll') dispatch({ t: 'roll' });
+      else if (k === 'road' || k === 'settlement' || k === 'city') { A.build = A.build === k ? null : k; render(false); }
+      else if (k === 'dev') dispatch({ t: 'buyDev' });
+      else if (k === 'trade') showTrade();
+      else if (k === 'end') { A.build = null; dispatch({ t: 'end' }); }
+    };
+    $('#hand').onclick = e => { const b = e.target.closest('[data-dev]'); if (b) return showDev(b.dataset.dev); const v = e.target.closest('[data-view]'); if (v) viewCard(v.dataset.view); };
+    $('#bCost').onclick = () => viewCard('costs');
+    $('#status').onclick = e => {
+      const b = e.target.closest('[data-x]'); if (!b) return;
+      if (b.dataset.x === 'roll') dispatch({ t: 'roll' });
+      if (b.dataset.x === 'cancel') { A.build = null; render(false); }
+      if (b.dataset.x === 'skip') dispatch({ t: 'skip' });
+      if (b.dataset.x === 'robber-ok' && A.aim >= 0) { const h = A.aim; A.aim = -1; dispatch({ t: 'robber', hex: h }); }
+      if (b.dataset.x === 'canceltr') { A.myOffer = false; dispatch({ t: 'cancelTrade' }); }
+    };
+  }
+
+  /* ---------- arranque ---------- */
+  function progress(p) {
+    p = Math.max(0, Math.min(100, p));
+    $('#lbar').style.clipPath = `inset(0 ${100 - p}% 0 0)`; $('#lglow').style.left = p + '%';
+  }
+  const UI_ART = ['btn-maquina', 'btn-online', 'btn-gold', 'btn-dark', 'btn-empezar', 'btn-cambiar', 'btn-tirar', 'panel', 'divider', 'status', 'name-frame2', 'plaque', 'tab-on', 'tab-off', 'tag-ruta', 'tag-ejercito', matchMedia('(min-aspect-ratio:3/5)').matches ? 'title-land' : 'title-top', 'sel-on', 'sel-off', 'hud-menu', 'hud-costes', 'hud-cronica', 'ico-reglas']
+    .concat(Object.values(TILE).map(t => 'act-' + t), ['act-ciudad-gondor'], ['gondor', 'rohan', 'mordor', 'elfos', 'isengard', 'enanos'].flatMap(f => ['plq-' + f, 'crest-' + f]));
+  async function boot() {
+    let done = 0; const total = UI_ART.length + 11 + 17 + 6;
+    const tick = () => progress(8 + 80 * (++done / total));
+    progress(6);
+    const prefs = ls.get('tm-prefs'); if (prefs) { A.name = prefs.name || ''; A.faction = prefs.faction || 'gondor'; }
+    try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
+    const uiArt = Promise.all(UI_ART.map(k => 'assets/ui/' + k + '.webp').concat(Array.from({ length: 11 }, (_, i) => 'assets/num/' + i + '.webp')).map(src => new Promise(ok => { const im = new Image(); im.onload = im.onerror = () => { tick(); ok(); }; im.src = src; })));
+    await Promise.all(RES.concat(DEVS, ['back', 'back-dev', 'longest', 'army', 'costs']).map(k => new Promise(ok => {
+      const img = new Image(); img.onload = () => { A.art[k] = img.src; tick(); ok(); }; img.onerror = () => { A.art[k] = Cards.draw(k); tick(); ok(); }; img.src = 'assets/cards/' + k + '.webp';
+    })));
+    await Promise.all(Object.keys(S.TERRAIN).map(async t => { const tx = await texFrom('assets/tiles/' + t + '.jpg'); if (tx) baseTiles[t] = tx; tick(); }));
+    await uiArt;
+    S.init($('#stage'), onPick);
+    Save.init();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Save.flush(); });
+    await loadCustom().catch(() => { });
+    pushCustom();
+    progress(100);
+    bind();
+    loadSettings();
+    (async () => { try { const u = window.claude && window.claude.use ? await window.claude.use('user') : null; A.owner = !!(u && await u.isOwner()); } catch (e) { A.owner = false; } })();
+    toTitle();
+    setTimeout(() => { $('#loading').style.opacity = 0; setTimeout(() => $('#loading').remove(), 700); }, 500);
+  }
+  window.__tm = { get A() { return A; }, dispatch, render, begin, toTitle }; // depuración y pruebas automáticas
+  const lerr = m => { const p = $('#lmsg'); p.textContent = m; p.hidden = false; };
+  if (!window.THREE || !THREE.OrbitControls) lerr('No se pudo cargar el motor 3D. Revisa la conexión y recarga.');
+  else boot().catch(e => { console.error(e); lerr('Error al iniciar: ' + e.message); });
+}
