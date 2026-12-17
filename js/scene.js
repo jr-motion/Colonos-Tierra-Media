@@ -804,6 +804,8 @@
       }
     }
     if (kind !== 'r') {
+      /* tamaño real para los choques de los dados (antes eran cajas fijas más pequeñas que el modelo y los dados se metían dentro) */
+      { const sz = new T.Vector3(); new T.Box3().setFromObject(g).getSize(sz); g.userData.hit = { r, h: Math.max(0.2, sz.y) }; }
       /* aro brillante del color del reino: se ve desde lejos aunque la figura quede de espaldas */
       const rc = fid === 'isengard' && !custom.colors[fid] ? '#9aa3b0' : col;
       const ring = new T.Mesh(new T.TorusGeometry(r + 0.004, 0.014, 6, 36), mat(rc, { emissive: rc, emissiveIntensity: 0.5, roughness: 0.4, metalness: 0.4, flatShading: false }));
@@ -1121,10 +1123,19 @@
     }
     const box = (hx, hy, hz, x, y, z, ry, ud) => { const b = new C.Body({ mass: 0, material: mP }); b.addShape(new C.Box(new C.Vec3(hx, hy, hz))); b.position.set(x, y, z); if (ry) b.quaternion.setFromAxisAngle(new C.Vec3(0, 1, 0), ry); b.userData = ud; w.addBody(b); };
     if (st0) {
-      for (const v in st0.b) { const V = G.V[v], c = st0.b[v].k === 'c'; box(c ? 0.22 : 0.17, c ? 0.4 : 0.22, c ? 0.22 : 0.17, V.x, GROUND + (c ? 0.4 : 0.22), V.z, 0, { k: 'v', id: v }); }
+      /* poblados y ciudades: cilindro con el radio de la peana y la altura del modelo (eje Y; en cannon 0.6 el cilindro va en Z) */
+      for (const v in st0.b) {
+        const V = G.V[v], c = st0.b[v].k === 'c', pc = pieces.v[v], hit = pc && pc.o.userData.hit;
+        const r = hit ? hit.r : (c ? 0.24 : 0.19), h = hit ? hit.h : (c ? 0.8 : 0.44);
+        const b = new C.Body({ mass: 0, material: mP }), q = new C.Quaternion();
+        q.setFromAxisAngle(new C.Vec3(1, 0, 0), -Math.PI / 2);
+        b.addShape(new C.Cylinder(r * 0.8, r, h, 12), new C.Vec3(0, 0, 0), q);
+        b.position.set(V.x, GROUND + h / 2, V.z); b.userData = { k: 'v', id: v }; w.addBody(b);
+      }
       for (const e in st0.r) { const E = G.E[e]; box(0.3, 0.05, 0.1, E.x, GROUND + 0.05, E.z, -E.ang, { k: 'e', id: e }); }
       st0.hexes.forEach((h, i) => { if (h.n) { const H = G.H[i]; box(0.25, 0.024, 0.25, H.x, GROUND + 0.022, H.z, 0, { k: 't', id: i }); } });
-      box(0.16, 0.32, 0.16, robber.position.x, GROUND + 0.32, robber.position.z, 0, { k: 'n' });
+      { const sz = new T.Vector3(); new T.Box3().setFromObject(robber).getSize(sz); const hw = Math.min(0.3, Math.max(0.16, Math.max(sz.x, sz.z) * 0.4)), hh = Math.max(0.32, sz.y / 2);
+        box(hw, hh, hw, robber.position.x, GROUND + hh, robber.position.z, 0, { k: 'n' }); }
     }
     return { w, mD };
   }
@@ -1176,8 +1187,13 @@
     if (!dieGeo) dieGeo = roundedBox(DIE, 0.06, 8);
     dice.forEach(o => fxG.remove(o)); dice = []; diceAnim = null;
     if (!root.CANNON) return legacyRoll(d, mats);
-    let sim = null;
-    for (let k = 0; k < 10; k++) { sim = simulateThrow(k); if (sim.ok) break; }
+    /* hasta 10 intentos; si ninguno sale perfecto, el que deja más dados en el suelo */
+    let sim = null, bestBad = 9;
+    const lowY = GROUND + DIE / 2 + 0.08;
+    for (let k = 0; k < 10; k++) {
+      const s = simulateThrow(k); if (s.ok) { sim = s; break; }
+      const bad = s.ups.filter(u => u.y >= lowY).length; if (bad < bestBad) { bestBad = bad; sim = s; }
+    }
     sim.ups.forEach((u, i) => {
       const holder = new T.Group(), m = new T.Mesh(dieGeo, mats); m.castShadow = true; m.receiveShadow = true;
       /* gira el dado visual para que la cara con el resultado sea la que acabó arriba */
@@ -1189,7 +1205,9 @@
     const fin = sim.frames[sim.frames.length - 1].map((f, i) => {
       const q = new T.Quaternion(f[3], f[4], f[5], f[6]), u = sim.ups[i];
       const up = AX[u.ax].clone().applyQuaternion(q), fix = new T.Quaternion().setFromUnitVectors(up, new T.Vector3(0, 1, 0));
-      return { p: new T.Vector3(f[0], Math.max(GROUND + DIE / 2, Math.min(f[1], GROUND + DIE / 2 + 0.06)), f[2]), q: fix.multiply(q) };
+      /* en el suelo se asienta a ras; si quedó encima de una figura se queda a su altura (antes se bajaba a la fuerza y se metía dentro) */
+      const y = u.y < lowY ? Math.max(GROUND + DIE / 2, Math.min(f[1], GROUND + DIE / 2 + 0.06)) : f[1];
+      return { p: new T.Vector3(f[0], y, f[2]), q: fix.multiply(q) };
     });
     const dur = sim.frames.length / 60;
     diceAnim = { sim, t: 0, dur, fin, ev: 0, settle: sim.ok ? 0 : 0.3, labelled: false, sum: d[0] + d[1], cbs: landCbs.splice(0) };
@@ -1695,5 +1713,5 @@
   function introOn() { return !!intro; }
   function skipIntro() { if (intro) finishIntro(false); }
 
-  root.Scene3D = { warmMs: () => warm.ms, progs: () => renderer.info.programs.length, progList: () => renderer.info.programs.map(p => p.name + ' | ' + p.cacheKey), init, build, sync, playEvents, showSpots, aimEye, eyeHex: () => (aim ? aim.hex : -2), eyePos: () => eye && eye.pos.clone(), setCustom, recenter, resize, idle, pause, setQuality, busyUntil, introOn, skipIntro, hexScreen, project, onLand, rolling, diceTop, cam: () => [camera, controls], FACTIONS, TERRAIN, RES_COLOR, previewPiece, colorOf };
+  root.Scene3D = { warmMs: () => warm.ms, progs: () => renderer.info.programs.length, progList: () => renderer.info.programs.map(p => p.name + ' | ' + p.cacheKey), init, build, sync, playEvents, showSpots, aimEye, eyeHex: () => (aim ? aim.hex : -2), eyePos: () => eye && eye.pos.clone(), setCustom, recenter, resize, idle, pause, setQuality, busyUntil, introOn, skipIntro, hexScreen, project, onLand, rolling, diceTop, hitOf: v => pieces.v[v] && pieces.v[v].o.userData.hit, diceAt: () => dice.map(o => [o.position.x, o.position.y, o.position.z]), cam: () => [camera, controls], FACTIONS, TERRAIN, RES_COLOR, previewPiece, colorOf };
 })(window);
