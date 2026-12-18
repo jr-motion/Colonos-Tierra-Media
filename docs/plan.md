@@ -7,7 +7,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 1. Lee `AGENTS.md`, este archivo y `pendientes.md`.
 2. Si vas a tocar código, lee `tecnico.md`.
 3. Al terminar, en la misma PR: actualiza `pendientes.md`, la tabla de versiones de abajo y, si hay decisiones, `decisiones.md`.
-4. Una tarea por PR.
+4. Una tarea por chat y una PR por tarea. Actualiza la vista privada de pruebas de Colonos antes de fusionar y espera el visto bueno del usuario para publicar en GitHub Pages.
 
 ## Archivos (en `docs/`)
 | Archivo | Para qué |
@@ -26,13 +26,14 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 - Jugable completo contra la IA (reglas Catan base 3-4 jugadores) en GitHub Pages, con partida guardada en local.
 - El online y la partida en la nube dependían de claude.ai (`window.claude`) y **no funcionan en Pages**. Se rehará con Firebase más adelante.
 - Arte del usuario integrado: 6 losetas, 10 cartas, 2 cartas especiales, tarjeta de costes, 2 reversos, interfaz completa de Gemini y caras de los dados.
-- Figuras 3D: poblado, camino, Nazgûl, Minas Tirith, Edoras y Barad-dûr son .glb del usuario (teñidos por reino, con estandarte); faltan Caras Galadhon, Orthanc y la Montaña Solitaria.
+- Figuras 3D del usuario para los seis reinos, poblado, camino, Nazgûl y barcos de puerto.
 - Desierto = Minas Morgul. El Ojo vive en la cima de Barad-dûr, al fondo del mar, entre tinieblas.
 - Experiencia: entrada animada del tablero, dados con física, Ojo de Sauron con el 7, mirada del Ojo (foco de luz que se arrastra para mover al Nazgûl), cartas que vuelan, fuegos al ganar, sonidos sintetizados.
 
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
+| 18-12-2026 | Codex | Diez modelos sin reducción de malla, barcos compartidos y colisiones ajustadas al puente |
 | 18-12-2026 | Claude | Migración: el repo pasa a ser la única fuente de verdad; docs en `docs/` y `AGENTS.md` para Codex. Sin cambios de código |
 | 17-12-2026 v13.3 | Claude | Los dados chocan con el tamaño real de poblados, ciudades (cilindro con el radio de la peana y la altura del modelo) y Nazgûl: antes atravesaban Minas Tirith y otras figuras. Si ninguna tirada sale limpia, se elige la que deja más dados en el suelo |
 | 16-12-2026 v13.2 | Claude | Copia en GitHub Pages; los .glb van en `assets/models/<id>.glb` y `loadGlb` prueba local o `/_blob/` según el sitio |

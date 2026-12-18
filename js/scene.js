@@ -31,21 +31,16 @@
   let lastEv = 0, st0 = null, onPick = null, custom = { models: {}, tiles: {}, colors: {} };
   let spots = [], running = false, simTime = 0, busyT = 0, intro = null;
   const matCache = {};
-  /* Figuras .glb por defecto (assets del artifact, subidos con upload_asset: los .glb no se sirven como archivos). Claves como en custom.models: '<reino>:<s|c|r>', '*:<s|c|r>' para todos, 'robber'. */
+  // Claves de custom.models y un único barco compartido por los nueve puertos.
   const DEFAULT_MODELS = {
-    '*:s': '/_blob/4e65a6abea5018f09efd0bfc7aaf5501', // poblado2.glb (v10, estilo nuevo, blanco para teñir)
-    '*:r': '/_blob/314eb67822681773a25a93dc81c6930b', // calzada.glb (camino)
-    'gondor:c': '/_blob/9047bd6d111de413c0382cc1850dfe92', // minas_tirith.glb
-    'rohan:c': '/_blob/84d087dc14a0bee2b935e2b68e643867', // edoras.glb
-    'mordor:c': '/_blob/51ed15ff784fb8ba2a3817799d46e8b1', // barad-dur.glb (estilo nuevo)
-    'robber': '/_blob/07744d9a109eb508524b2b2c5cb602f9' // nazgul.glb
+    '*:s': 'casita', '*:r': 'puente',
+    'gondor:c': 'minas-tirith', 'rohan:c': 'edoras', 'mordor:c': 'barad-dur',
+    'elfos:c': 'caras-galadhon', 'isengard:c': 'orthanc', 'enanos:c': 'montana-solitaria',
+    robber: 'nazgul', boat: 'barco'
   };
   const defModels = {};
-  /* Fuera de claude.ai (GitHub Pages) los .glb van en assets/models/<id>.glb; en el artifact, en /_blob/<id>. Se prueba uno y, si falla, el otro. */
-  function loadGlb(loader, url, ok, fail) {
-    const id = url.split('/').pop(), local = 'assets/models/' + id + '.glb', blob = '/_blob/' + id;
-    const [a, b] = (window.claude && window.claude.use) ? [blob, local] : [local, blob];
-    loader.load(a, ok, undefined, () => loader.load(b, ok, undefined, fail || (() => {})));
+  function loadGlb(loader, id, ok, fail) {
+    loader.load('assets/models/' + id + '.glb', ok, undefined, fail);
   }
   function loadDefaultModels() {
     if (!T.GLTFLoader) return;
@@ -53,7 +48,10 @@
     Object.entries(DEFAULT_MODELS).forEach(([k, f]) => (files[f] = files[f] || []).push(k));
     Object.entries(files).forEach(([f, keys]) => loadGlb(loader, f, g => {
       keys.forEach(k => (defModels[k] = g.scene));
-      refreshPieces();
+      if (keys.includes('boat')) {
+        // Si ya empezó la entrada, conservar el grupo animado y su posición.
+        for (const p of pulses) if (p.boat) fitBoat(p.boat);
+      } else refreshPieces();
     }, () => console.warn('No se pudo cargar', f)));
   }
   function refreshPieces() {
@@ -588,6 +586,14 @@
   }
   function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
+  function fitBoat(boat) {
+    const model = customModel('boat', 0.41);
+    if (!model) return;
+    clear(boat);
+    model.position.y = -0.045; // sumergir la quilla incluso al subir la ola
+    boat.add(model);
+  }
+
   function makePort(pt) {
     const e = G.E[pt.e], g = new T.Group();
     const len = Math.hypot(e.x, e.z), dx = e.x / len, dz = e.z / len;
@@ -600,12 +606,15 @@
       g.add(mesh(new T.CylinderGeometry(0.022, 0.022, 0.2, 6), mat('#5b3f22'), tx, 0.04, tz));
     });
     const boat = new T.Group();
-    const hull = mesh(new T.CylinderGeometry(0.12, 0.12, 0.42, 8, 1, false, 0, Math.PI), mat('#e8e2d0'), 0, 0.06, 0);
-    hull.rotation.z = Math.PI / 2; hull.rotation.y = Math.PI / 2; hull.scale.set(1, 1, 0.6);
-    const mast = mesh(new T.CylinderGeometry(0.01, 0.01, 0.35, 4), mat('#6b4a2a'), 0, 0.22, 0);
-    const sail = mesh(new T.ConeGeometry(0.11, 0.26, 3), mat(pt.type === 'any' ? '#f5f0e0' : RES_COLOR[pt.type]), 0.05, 0.24, 0);
-    sail.scale.z = 0.15;
-    boat.add(hull, mast, sail);
+    if (defModels.boat) fitBoat(boat);
+    else {
+      const hull = mesh(new T.CylinderGeometry(0.12, 0.12, 0.42, 8, 1, false, 0, Math.PI), mat('#e8e2d0'), 0, 0.06, 0);
+      hull.rotation.z = Math.PI / 2; hull.rotation.y = Math.PI / 2; hull.scale.set(1, 1, 0.6);
+      const mast = mesh(new T.CylinderGeometry(0.01, 0.01, 0.35, 4), mat('#6b4a2a'), 0, 0.22, 0);
+      const sail = mesh(new T.ConeGeometry(0.11, 0.26, 3), mat(pt.type === 'any' ? '#f5f0e0' : RES_COLOR[pt.type]), 0.05, 0.24, 0);
+      sail.scale.z = 0.15;
+      boat.add(hull, mast, sail);
+    }
     boat.position.set(e.x + dx * 1.05, 0, e.z + dz * 1.05); boat.rotation.y = -Math.atan2(dz, dx) + Math.PI / 2;
     boat.userData.bob = Math.random() * 6; g.add(boat);
     pulses.push({ boat });
@@ -803,7 +812,10 @@
         g.traverse(m => { if (m.isMesh && !Array.isArray(m.material) && !(m.material.emissive && m.material.emissive.getHex())) m.material = tinted(m.material, fid, 0.42); }); // figuras provisionales: también con el color del reino
       }
     }
-    if (kind !== 'r') {
+    if (kind === 'r') {
+      // Medir el puente y su franja antes de girar el conjunto sobre la arista.
+      g.userData.bridgeSize = new T.Box3().setFromObject(g).getSize(new T.Vector3());
+    } else {
       /* tamaño real para los choques de los dados (antes eran cajas fijas más pequeñas que el modelo y los dados se metían dentro) */
       { const sz = new T.Vector3(); new T.Box3().setFromObject(g).getSize(sz); g.userData.hit = { r, h: Math.max(0.2, sz.y) }; }
       /* aro brillante del color del reino: se ve desde lejos aunque la figura quede de espaldas */
@@ -1132,7 +1144,11 @@
         b.addShape(new C.Cylinder(r * 0.8, r, h, 12), new C.Vec3(0, 0, 0), q);
         b.position.set(V.x, GROUND + h / 2, V.z); b.userData = { k: 'v', id: v }; w.addBody(b);
       }
-      for (const e in st0.r) { const E = G.E[e]; box(0.3, 0.05, 0.1, E.x, GROUND + 0.05, E.z, -E.ang, { k: 'e', id: e }); }
+      for (const e in st0.r) {
+        const E = G.E[e], size = pieces.e[e] && pieces.e[e].o.userData.bridgeSize;
+        const h = size ? size.y / 2 : 0.05;
+        box(size ? size.x / 2 : 0.3, h, size ? size.z / 2 : 0.1, E.x, GROUND + h, E.z, -E.ang, { k: 'e', id: e });
+      }
       st0.hexes.forEach((h, i) => { if (h.n) { const H = G.H[i]; box(0.25, 0.024, 0.25, H.x, GROUND + 0.022, H.z, 0, { k: 't', id: i }); } });
       { const sz = new T.Vector3(); new T.Box3().setFromObject(robber).getSize(sz); const hw = Math.min(0.3, Math.max(0.16, Math.max(sz.x, sz.z) * 0.4)), hh = Math.max(0.32, sz.y / 2);
         box(hw, hh, hw, robber.position.x, GROUND + hh, robber.position.z, 0, { k: 'n' }); }
@@ -1409,7 +1425,7 @@
      Haz de luz (como el foco de la película) que sale del Ojo, al fondo del tablero, y alumbra la región del Nazgûl de forma continua.
      Al mover el Nazgûl, el jugador arrastra el círculo de luz hasta la región que quiere vigilar. */
   const EYE_O = new T.Vector3(0, 6.4, -10.2);
-  const TOWER_URL = '/_blob/54d56d7e6d299437296c8cf723be1087'; // mordor.glb: la primera Barad-dûr del usuario, con el Ojo en la cima
+  const TOWER_URL = '54d56d7e6d299437296c8cf723be1087'; // mordor.glb: la primera Barad-dûr del usuario, con el Ojo en la cima
   let eye = null, aim = null;
   function poolTex() {
     const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d');

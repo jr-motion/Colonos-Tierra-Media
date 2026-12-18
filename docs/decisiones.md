@@ -1,5 +1,9 @@
 # Decisiones
 
+## Modelos del 18-12-2026
+- Para estos diez GLB se conserva toda la geometría recibida. La reducción anterior produjo roturas visibles. Esta excepción sustituye a la receta del 16-12 y a los objetivos de reducción de AGENTS.md para este lote.
+- Casita representa los poblados y el puente representa los caminos de todos los reinos. Cada puerto comparte el modelo de barco y mantiene su etiqueta comercial y balanceo. Barad-dûr corresponde a la ciudad de Mordor. La torre del fondo se conserva.
+
 ## Migración (18-12-2026)
 - **El repo de GitHub es la única fuente de verdad** (código + `AGENTS.md` + `docs/`). Se trabaja con ChatGPT (planificar, revisar) y Codex (cambios en PR). Motivo y detalles en `historial-claude.md`.
 - **Se abandona el artifact de claude.ai**; se juega en GitHub Pages.

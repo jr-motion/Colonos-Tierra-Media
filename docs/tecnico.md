@@ -17,7 +17,8 @@ Hasta el 18-12-2026 el original estaba en un artifact de claude.ai; las mencione
 | `assets/` | Arte del usuario (ver `arte.md`): `cards/`, `tiles/`, `ui/`, `dice/`, `num/`, `models/` (.glb con el nombre `<id>.glb` que usa `DEFAULT_MODELS`). |
 
 ## Modelos .glb
-- `DEFAULT_MODELS` y `TOWER_URL` en `scene.js` guardan rutas `/_blob/<id>`; `loadGlb(loader, url, ok, fail)` saca el `<id>` y prueba `assets/models/<id>.glb` (fuera de claude.ai) y luego `/_blob/<id>`. Al limpiar lo de claude.ai: rutas directas a `assets/models/` con nombres legibles si se quiere (renombrar archivo y referencia a la vez).
+- `DEFAULT_MODELS` y `TOWER_URL` guardan nombres sin extensión. `loadGlb` carga desde `assets/models/`. Para los barcos, `fitBoat` reemplaza el contenido del grupo animado si termina de cargar después de construir los puertos. Las copias comparten geometrías y texturas.
+- Cada camino guarda en `bridgeSize` las dimensiones locales del conjunto antes de girar. La caja de colisión usa esas dimensiones y el ángulo de la arista.
 - Todo .glb nuevo se carga con `loadGlb`.
 
 ## Escena (v9)
