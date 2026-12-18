@@ -591,11 +591,23 @@
     begin(R.newGame(seats, { balanced: A.set.balanced }));
   }
   /* el tablero aparece al empezar: losetas que caen y se dan la vuelta; la interfaz entra al terminar (un toque la salta) */
-  function begin(st) {
+  async function begin(st) {
+    if (A.intro) return;
     A.st = st; A.build = null; A.intro = true; A.holdUntil = 0; A.holding = false;
     $('#title').hidden = true; $('#hud').classList.remove('on'); closeModal();
-    S.pause(false);
-    S.build(st, { intro: true, onDone: () => { A.intro = false; enterHud(); } });
+    const cover = $('#preparing');
+    cover.hidden = false;
+    S.pause(true);
+    try {
+      await S.build(st, { intro: true, onDone: () => { A.intro = false; enterHud(); } });
+      if (!A.st || A.st.gid !== st.gid) return;
+      S.pause(false);
+    } catch (err) {
+      console.error(err);
+      toTitle();
+      toast('No se pudo preparar el tablero. Vuelve a intentarlo.');
+      return;
+    } finally { cover.hidden = true; }
     if (A.mode === 'local') Save.put(st);
   }
   /* al terminar la entrada, la interfaz llega por partes (marcadores, barra de estado, cartas y acciones, uno tras otro) y la IA espera a que acabe */
@@ -944,7 +956,7 @@
     })));
     await Promise.all(Object.keys(S.TERRAIN).map(async t => { const tx = await texFrom('assets/tiles/' + t + '.jpg'); if (tx) baseTiles[t] = tx; tick(); }));
     await uiArt;
-    S.init($('#stage'), onPick);
+    await S.init($('#stage'), onPick);
     Save.init();
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Save.flush(); });
     await loadCustom().catch(() => { });

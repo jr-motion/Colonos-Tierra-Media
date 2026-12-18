@@ -40,6 +40,9 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
 <style>
 #stage{position:fixed;inset:0}
 #stage canvas{display:block;touch-action:none}
+#preparing{position:fixed;inset:0;z-index:49;display:grid;place-content:center;justify-items:center;gap:18px;background:#0b0f12 url(assets/ui/loading-blur2.jpg) center/cover;color:var(--ink);font:700 17px Cinzel,serif;touch-action:none}
+#preparing::before{content:"";width:32px;height:32px;border:3px solid #d4a73a44;border-top-color:#f5d585;border-radius:50%;animation:prepareSpin 1s linear infinite}
+@keyframes prepareSpin{to{transform:rotate(360deg)}}
 #stage.off{visibility:hidden}
 .tbg{position:fixed;inset:-30px;background:#0b0f12 url(assets/ui/loading-blur2.jpg) center/cover;filter:brightness(.42) saturate(.85)}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#0b0f12;z-index:50;transition:opacity .7s;overflow:hidden}
@@ -63,6 +66,7 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
 }
 </style>
 <div id="stage" class="off"></div>
+<div id="preparing" role="status" hidden>Preparando el tablero…</div>
 <div id="loading"><div class="tbg"></div><div class="lart"><picture><source media="(min-aspect-ratio:3001/4000)" srcset="assets/ui/loading-land.webp"><img src="assets/ui/loading-bg.webp" alt=""></picture><img class="logo" src="assets/ui/logo.webp" alt="Colonos de la Tierra Media"><div class="lbar"><i id="lbar"></i><b id="lglow"></b></div><p id="lmsg" hidden></p></div></div>
 
 <style>

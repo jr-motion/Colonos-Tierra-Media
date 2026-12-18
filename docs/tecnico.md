@@ -17,7 +17,7 @@ Hasta el 18-12-2026 el original estaba en un artifact de claude.ai; las mencione
 | `assets/` | Arte del usuario (ver `arte.md`): `cards/`, `tiles/`, `ui/`, `dice/`, `num/`, `models/` (.glb con el nombre `<id>.glb` que usa `DEFAULT_MODELS`). |
 
 ## Modelos .glb
-- `DEFAULT_MODELS` y `TOWER_URL` guardan nombres sin extensión. `loadGlb` carga desde `assets/models/`. Para los barcos, `fitBoat` reemplaza el contenido del grupo animado si termina de cargar después de construir los puertos. Las copias comparten geometrías y texturas.
+- `DEFAULT_MODELS` y `TOWER_URL` guardan nombres sin extensión. `loadGlb` carga desde `assets/models/`. Los GLB se solicitan durante el inicio. La partida espera a que se resuelvan, con un límite de 15 s desde cada solicitud. Si una falla o agota el plazo, se usa la alternativa local durante esa sesión y se ignora su llegada tardía. Las copias comparten geometrías y texturas.
 - Cada camino guarda en `bridgeSize` las dimensiones locales del conjunto antes de girar. La caja de colisión usa esas dimensiones y el ángulo de la arista.
 - Todo .glb nuevo se carga con `loadGlb`.
 
@@ -38,8 +38,9 @@ Hasta el 18-12-2026 el original estaba en un artifact de claude.ai; las mencione
 - Sombras: mapa 4096 si la pantalla mide ≥ 700 px de lado corto, si no 2048; cámara de sombra ±5,6.
 - Cámara en vertical: fov 52 y `homeCam` calcula la distancia para que quepan 4,75 u a lo ancho; la niebla sigue a la distancia de la cámara.
 
-## Rendimiento (v13, scene.js)
-- `warm(st)` en `build`: pone todo visible, añade una muestra de cada efecto y una figura s/c/r de cada reino de la partida, `renderer.compile` + `initTexture` y dibuja en 1×1 px de la pantalla (no en un render target); repite sin la luz del Ojo (el nº de luces cambia el programa). Comprobación: `Scene3D.progs()` / `progList()` no deben crecer durante la entrada (41 → 41 en la prueba).
+## Rendimiento (scene.js)
+- Esperar a `init` y `build`. La costa y las ondas se calculan por tramos. En `begin`, mantener la cubierta y el bucle parado hasta que `build` termine. El primer plano se dibuja con `drawFrame(0, …)`. Una página oculta no avanza el tiempo de escena.
+- `warm(st)` incluye muestras de efectos y figuras de los reinos elegidos. `compileMaterials` replica las luces y la niebla para compilar por partes en Three r147. Las texturas se suben en tandas y se dibuja a 1×1 para preparar sombras. La luz del Ojo sigue en la escena con intensidad cero durante la entrada. Comparar `Scene3D.progs()` antes y después de la animación.
 - Efectos (polvo, anillo, humo, chispas, cohetes): **no llamar a `material.dispose()`**; three.js borra el programa al liberar el último material que lo usa.
 - `adapt(real)` en el bucle: resolución adaptativa (baja 0,25 hasta 1× si los fotogramas pasan de 25 ms durante 1,5 s).
 - Minas Morgul: objeto `morgul` (`f` destello 0→1, `u.uF`, `beams`); `morgulFlare()` desde `sync` al cambiar de región el Nazgûl y en su bajada de la entrada.
