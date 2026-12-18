@@ -1,0 +1,63 @@
+# Técnico
+
+## Dónde está el código
+Todo vive en este repo (rama `main`), servido tal cual por GitHub Pages: no hay paso de compilación. `.nojekyll` en la raíz.
+Hasta el 18-12-2026 el original estaba en un artifact de claude.ai; las menciones a `/_blob/<id>`, `upload_asset`, `publish_files` y `window.claude` son de entonces (ver `pendientes.md` para quitarlas del código).
+
+## Archivos
+| Archivo | Contenido |
+|---|---|
+| `index.html` | Estructura y CSS de todas las pantallas (carga, título, HUD, modales, capas de efectos `#fx`, `#eye`, `#banner`). Botones con `border-image` (9-slice) sobre el arte de `assets/ui/`. Carga Three.js 0.147 (UMD + OrbitControls + GLTFLoader) y cannon.js 0.6.2 desde jsdelivr (pendiente: pasarlos a `vendor/` para la PWA). Fuentes: Cinzel, Alegreya, Alegreya Sans. |
+| `js/sfx.js` | `Sfx.play(nombre, volumen)`: sonidos sintetizados con WebAudio (press, tok, clack, thud, coin, card, build, whoosh, shriek, rumble, boom, launch, horn, flip). Se desbloquea en el primer toque. |
+| `js/rules.js` | Motor de reglas puro (también corre en Node). `Rules.newGame`, `Rules.apply(st, jugador, acción)`, legalidad, Gran Ruta, Gran Ejército. |
+| `js/ai.js` | IA heurística: `AI.act(st, jugador, memoria)`. |
+| `js/scene.js` | Escena 3D: tablero, losetas, figuras por reino (FACTIONS), agua y espuma, dados, animaciones, selección por toque. Isla: `islandOutline()` (zigzag de costa) + `makeSdf()` (distancia con signo); de ella salen el lecho (malla 240², arena/fondo), el color y la transparencia del agua (RGBA por vértice) y la espuma. Ondas = normal map generado (periodo 5 u) que se desplaza en `loop`; no hay deformación por CPU. |
+| `js/cards.js` | Arte de cartas de respaldo dibujado con canvas y `CARD_DEFS` (nombres). |
+| `js/app.js` | Menús, HUD, flujo de turnos, IA programada, comercio, ajustes, personalización (IndexedDB; hoy oculta fuera de claude.ai), online (`Net`, dependía de claude.ai), efectos de interfaz (`fxEvents`: cartas que vuelan, Ojo de Sauron, carteles). `window.__tm` = gancho de depuración para las pruebas (`A`, `dispatch`, `render`, `begin`, `toTitle`). |
+| `assets/` | Arte del usuario (ver `arte.md`): `cards/`, `tiles/`, `ui/`, `dice/`, `num/`, `models/` (.glb con el nombre `<id>.glb` que usa `DEFAULT_MODELS`). |
+
+## Modelos .glb
+- `DEFAULT_MODELS` y `TOWER_URL` en `scene.js` guardan rutas `/_blob/<id>`; `loadGlb(loader, url, ok, fail)` saca el `<id>` y prueba `assets/models/<id>.glb` (fuera de claude.ai) y luego `/_blob/<id>`. Al limpiar lo de claude.ai: rutas directas a `assets/models/` con nombres legibles si se quiere (renombrar archivo y referencia a la vez).
+- Todo .glb nuevo se carga con `loadGlb`.
+
+## Escena (v9)
+- `pause(true)` en el menú: no dibuja nada. `build(st, { intro, onDone })`: con `intro` las losetas entran animadas; `onDone` muestra el HUD y arranca la IA. `finishIntro` la salta (un toque en el lienzo).
+- Temporizadores de la escena (`after`) y animaciones (`tween`) van en **tiempo de escena** (dt limitado a 0,05 s por fotograma): en un móvil lento duran más que el reloj real. Por eso la interfaz espera con `S.onLand(fn)` a que los dados paren de verdad (`A.holding` en app.js) en vez de usar `setTimeout`.
+- `playEvents(st)` devuelve `[{ e, delay, land }]` para que app.js anime la interfaz.
+- Dados: `simulateThrow` monta un mundo cannon (suelo a y=0,25, valla de 18 cajas a radio 3,75, cuerpos estáticos para poblados, ciudades, caminos, fichas y Nazgûl), simula a 120 Hz hasta 5 s guardando un fotograma de cada 2, comprueba que ambos dados quedan planos y en el suelo (o sobre una ficha) y reintenta hasta 10 veces. El dado visual es hijo del cuerpo y se gira con `setFromUnitVectors(cara del resultado, eje que quedó arriba)`. Los choques (`collide`) suenan y hacen tambalear la figura golpeada. Coste: ~16 ms por tirada.
+- Tinte por reino: `tinted(material, reino, k)` con `onBeforeCompile` tras `map_fragment`; caché por material y reino; `customProgramCacheKey` fijo. Estandartes: `PlaneGeometry` con ondas en el sombreador de vértices (`flagTime`), textura de lienzo con color + emblema; en el bucle se orientan hacia la cámara.
+
+## Mirada del Ojo (v10, scene.js)
+- `makeEyeBeam()` crea el grupo `eye`: círculo de luz aditivo en el suelo (`pool`), cono con `ShaderMaterial` aditivo desde `EYE_O`, sprite del Ojo y un `SpotLight` sin sombras (intensidad 0 con gráficos ligeros). `eyeAt(x,z)` lo coloca; `eyeToHex(i, dur)` lo lleva a una región.
+- `aimEye(ids)` (desde `spots()` de app.js en la fase `robber`) activa el modo apuntar; `aimEye(null)` lo quita. El arrastre se escucha en **fase de captura** del lienzo y pone `controls.enabled = false` antes de que OrbitControls empiece a girar. Al soltar, se ajusta a la región válida más cercana y llama a `onPick('aim', hex)`; app.js guarda `A.aim` y la barra de estado muestra «Enviar al Nazgûl» (`data-x="robber-ok"`).
+- En `sync`, si el Nazgûl cambia de región, la luz barre hasta allí (salvo que ya esté apuntada ahí).
+- Pruebas: `Scene3D.eyeHex()` (−2 fuera del modo apuntar) y `Scene3D.eyePos()`.
+- v12: el cono es una malla propia (`coneShape`) con el aro de abajo horizontal sobre el suelo y el de arriba en el Ojo. `eye.k` (0→1 en 1,4 s) baja el haz al acabar la entrada. La torre (`makeTower`/`towerStep`) carga mordor.glb, la desvanece por altura con `onBeforeCompile` (uniform `uCut`, `discard` por debajo) y la rodea de 22 sprites oscuros; se apaga si la cámara mira desde su lado.
+- Lecho de la isla: llano hasta 0,11 del borde de las losetas, luego baja (SHORE = 0,21). Si baja desde el mismo borde salen dientes de sierra.
+- Sombras: mapa 4096 si la pantalla mide ≥ 700 px de lado corto, si no 2048; cámara de sombra ±5,6.
+- Cámara en vertical: fov 52 y `homeCam` calcula la distancia para que quepan 4,75 u a lo ancho; la niebla sigue a la distancia de la cámara.
+
+## Rendimiento (v13, scene.js)
+- `warm(st)` en `build`: pone todo visible, añade una muestra de cada efecto y una figura s/c/r de cada reino de la partida, `renderer.compile` + `initTexture` y dibuja en 1×1 px de la pantalla (no en un render target); repite sin la luz del Ojo (el nº de luces cambia el programa). Comprobación: `Scene3D.progs()` / `progList()` no deben crecer durante la entrada (41 → 41 en la prueba).
+- Efectos (polvo, anillo, humo, chispas, cohetes): **no llamar a `material.dispose()`**; three.js borra el programa al liberar el último material que lo usa.
+- `adapt(real)` en el bucle: resolución adaptativa (baja 0,25 hasta 1× si los fotogramas pasan de 25 ms durante 1,5 s).
+- Minas Morgul: objeto `morgul` (`f` destello 0→1, `u.uF`, `beams`); `morgulFlare()` desde `sync` al cambiar de región el Nazgûl y en su bajada de la entrada.
+
+## Partida guardada
+Objeto `Save` en `app.js`: `put(st)` (copia local inmediata; en claude.ai también escribía en la nube a los 2 s), `flush()` (al salir, al ocultar la página), `get()` (la más reciente entre local y nube), `del()` (al terminar). En Pages solo hay copia local (localStorage). Formato del documento en la nube (antiguo): `{ st: JSON en texto, at, turn, vp, n }`. Al pasar a Firebase se puede reutilizar.
+
+## Online (histórico, claude.ai)
+Anfitrión autoritativo: aplicaba acciones (`act`) y emitía el estado completo troceado en mensajes de 1400 caracteres (`st`) tras cada cambio y cada 4 s. Los invitados pedían sincronía con `req`. Asiento = etiqueta `peer`; al recargar se recuperaba por nombre. Sirve de referencia para Firebase.
+
+## Losetas
+Las imágenes de `assets/tiles/` están normalizadas: se detectan las 6 aristas del marco (ajuste de rectas con OpenCV), se calculan los vértices como intersecciones y se deforma por 6 triángulos a un hexágono regular de 512 px con los vértices en x=0 y x=512. Así casan con `CircleGeometry(TILE_R, 6)` sin ajustes. Con ilustración, el prisma de la loseta va sin tapas (`openEnded`): con tapa, de lejos hay z-fighting.
+- Cámara: near 0,3 y far 70 para tener precisión de profundidad; no bajar el near sin motivo.
+
+## Pruebas
+- Reglas e IA: `node` con rules.js + ai.js simulando 300 partidas (comprobar suma de recursos = 19 y que no se bloquea). Pendiente de convertir en `npm test`.
+- Visual: Playwright con Chrome y `--use-angle=swiftshader --enable-unsafe-swiftshader`. Viewport 400×820. Va a 3-5 fps: la entrada del tablero tarda ~25 s de reloj; mejor saltarla con un clic. El vuelo inicial de cámara (`flyIn`) tarda ~30 s: esperar 40 s antes de mover la cámara o el tween la devuelve a su sitio.
+- Se servía el juego en un origen falso con `page.route` y jsdelivr redirigido a copias locales (`npm pack three@0.147.0 cannon@0.6.2`); con `vendor/` ya no hará falta redirigir.
+- Jugar la preparación desde la prueba: `AI.act(__tm.A.st, yo, {})` + `__tm.dispatch(a)`. Efectos: meter eventos en `st.ev` (con `n: ++st.evn`) y llamar a `__tm.render(true)`.
+- Dados: inyectar `{k:'roll', d:[a,b]}` en `Scene3D.playEvents`, esperar a `!Scene3D.rolling()` y comparar `Scene3D.diceTop()` con `d`.
+- `makePiece` guarda `userData.hit = { r, h }` y `physicsWorld` usa un `C.Cylinder(r*0.8, r, h, 12)` girado −90° en X (en cannon 0.6 el eje del cilindro es Z). El Nazgûl usa una caja medida con `Box3`. Ganchos: `Scene3D.diceAt()` y `Scene3D.hitOf(v)`. Prueba de v13.3: 0 de 24 dados dentro de una figura, resultado siempre correcto.
+- Pantalla de carga: bloquear `js/app.js` en la prueba para fotografiarla.

@@ -1,0 +1,46 @@
+# Pendientes (en orden de prioridad)
+
+## Ahora
+- [ ] **Pruebas en el repo**: `package.json` con `npm test` (rules.js + ai.js en Node, 300 partidas simuladas: suma de cada recurso = 19 y sin bloqueos) y `npm run test:visual` (Playwright a 400×820: el juego carga, se salta la entrada con un clic y empieza una partida contra la IA sin errores en consola). Workflow de GitHub Actions que pase ambas en cada PR. Ver `tecnico.md` → «Pruebas».
+- [ ] **PWA para jugar sin conexión**: copiar three.js 0.147 (`build/three.min.js`, `examples/js/controls/OrbitControls.js`, `examples/js/loaders/GLTFLoader.js`) y cannon 0.6.2 a `vendor/` en lugar de jsdelivr; las fuentes (Cinzel, Alegreya, Alegreya Sans) también locales; `manifest.webmanifest` con icono (sacarlo del logo o del emblema); service worker que cachee `index.html`, `js/`, `assets/` (incluidos los .glb) y `vendor/`, con versión en el nombre de la caché para que se actualice al publicar. Probar: cargar una vez, cortar la red (Playwright `context.set_offline(True)`) y recargar.
+- [ ] **Quitar lo que dependía de claude.ai**: `window.claude` en `js/app.js` (partida en la nube con `db`/`user`, online con `room`, `isOwner`) y `/_blob/` en `js/scene.js` (`DEFAULT_MODELS`, `TOWER_URL`, `loadGlb`: cargar siempre de `assets/models/`). El botón del online muestra «Próximamente» hasta tener Firebase. La partida se sigue guardando en local.
+- [ ] **Decidir la personalización** (ver `historial-claude.md`, punto 5): activarla con `?dev=1` o quitarla.
+- [ ] Crónica: explicar cuando un poblado corta el camino de otro jugador («el poblado de X corta tu camino: te quedas con N»). Ahora solo dice quién gana la Gran Ruta y parece un fallo.
+- [ ] **Probar en el móvil del usuario** (lo hace él; anotar aquí lo que diga):
+  - v13.3: que los dados no desaparezcan dentro de las figuras (sobre todo cerca de Minas Tirith).
+  - v13 en el iPad: menú con el mapa (apaisado y vertical); ¿tirones al montar la partida? (si sí, en qué momento: losetas, barcos, Nazgûl o al salir la interfaz); haz de Minas Morgul (¿tamaño? ¿destello excesivo?). En el iPad en vertical la pantalla de carga sigue con el arte vertical y bandas a los lados.
+  - v12: torre del Ojo con la cámara a ras; haz sin cortes; playa sin dientes; grises del Nazgûl; volteo de las losetas en la entrada (¿se hace larga?); marcadores del móvil con 4 jugadores (los nombres largos se recortan).
+  - v11: entrada (¿gusta? ¿duración?); haz del Ojo (¿fuerte al apuntar? se ajusta con `uA` en el bucle de scene.js: 0,42 apuntando / 0,3 vigilando); reversos.
+  - v10: arrastrar la luz del Ojo con el dedo sin que gire la cámara; «Enviar al Nazgûl»; agujeros en Minas Tirith y el camino (si se ven mal, hacen falta los .glb originales para reducirlos con la receta nueva).
+  - v9: entrada del tablero, dados con física, sonido, Ojo de Sauron con el 7, cartas que vuelan, fluidez.
+  - v8: Nazgûl quieto al construir, descarte, comercio rechazado/aceptado.
+  - «Continuar partida» al volver a abrir el juego (guardado local).
+- [ ] Decidir si los .glb de ciudad se tiñen menos: con 0,62 Edoras pierde sus colores y el Ojo de Barad-dûr se vuelve rojo.
+- [ ] **Legibilidad de la barra de acciones**: las fichas llevan el texto dibujado y en un móvil de 375 px el rótulo queda a ~7 px. Si cuesta leerlo, pedir a Gemini las fichas sin texto y poner el nombre con código.
+- [ ] **Figuras 3D que faltan** (ver `arte.md`): Caras Galadhon, Orthanc y la Montaña Solitaria (y camino y Minas Tirith con el estilo nuevo, si el usuario los rehace). Al recibirlas: reducir con la receta de `arte.md`, guardar en `assets/models/` y añadir a `DEFAULT_MODELS` en `js/scene.js`.
+- [ ] La subida de losetas propias en Ajustes no normaliza la imagen: aplicarle el mismo recorte a hexágono exacto (solo si se mantiene la personalización).
+- [ ] Decidir si se añade la variante opcional «Límite de mano» (ver `ideas.md`); al usuario no le gusta descartar con el 7.
+
+## Después
+- [ ] **Online con Firebase** (decidir antes el modelo: anfitrión como árbitro o servidor árbitro; ver `historial-claude.md`, punto 6). Incluye: salas con código, reglas de seguridad desde el principio, partida guardada en la nube con Firebase Auth, ocultar las manos ajenas en el estado que se envía, reconexión y aviso si el anfitrión se va. Probar con un amigo real.
+- [ ] Arte que falta (ver `arte.md`): fichas de puerto, iconos pequeños de materias primas.
+- [ ] Música ambiental con botón de silencio (los efectos de sonido ya están, sintetizados).
+- [ ] Carta especial a pantalla completa al conseguir Gran Ruta / Gran Ejército (ahora sale un cartel con el emblema).
+- [ ] La IA propone tratos al jugador (ahora solo responde).
+- [ ] Contraofertas en el comercio entre jugadores.
+
+## Hecho
+- [x] 18-12-2026: migración a GitHub como única fuente de verdad (`AGENTS.md` + `docs/`)
+- [x] GitHub Pages activo (el usuario juega en jr-motion.github.io)
+- [x] v13.3: los dados chocan con el tamaño real de las figuras
+- [x] v13: menú del iPad con el mapa; precalentado antes de la entrada, efectos sin recompilar, resolución adaptativa; haz de Minas Morgul con destello
+- [x] v12: Ojo en la cima de Barad-dûr; Minas Morgul como desierto; reverso de loseta; playa llana; sombras más finas; interfaz escalonada; móvil compacto; carga apaisada para iPad
+- [x] v11: haz del Ojo visible, reversos nuevos, entrada nueva, playa lisa, sombra de las losetas
+- [x] v10: Nazgûl, Barad-dûr, Edoras y poblado nuevo; mirada del Ojo; carga y título nuevos; números dorados; placas; comercio
+- [x] Reglas completas Catan base + IA (300 partidas simuladas sin bloqueos)
+- [x] Escena 3D, figuras por reino, animaciones, agua 3D
+- [x] Arte del usuario: losetas, cartas, especiales, costes, reversos, interfaz, dados
+- [x] v7: partida guardada, «Guardar y salir», variante «Tablero equilibrado»
+- [x] v8: arreglos del Nazgûl, descarte y comercio
+- [x] Ajustes (IA rápida, gráficos ligeros, sonido)
+- [x] v9: menú y carga con arte del usuario; botones y fichas de Gemini; entrada del tablero; figuras teñidas con estandarte; dados con física; Ojo de Sauron, humo del Nazgûl, cartas que vuelan, fuegos, sonidos

@@ -1,0 +1,52 @@
+# PLAN — Colonos de la Tierra Media (léeme primero)
+
+Juego estilo Catan en 3D con temática del Señor de los Anillos: sobre todo solo contra la IA y sin conexión; a veces online con unos pocos amigos. Uso privado.
+Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos-Tierra-Media, rama `main`).
+
+## Cómo arrancar cada tarea
+1. Lee `AGENTS.md`, este archivo y `pendientes.md`.
+2. Si vas a tocar código, lee `tecnico.md`.
+3. Al terminar, en la misma PR: actualiza `pendientes.md`, la tabla de versiones de abajo y, si hay decisiones, `decisiones.md`.
+4. Una tarea por PR.
+
+## Archivos (en `docs/`)
+| Archivo | Para qué |
+|---|---|
+| `pendientes.md` | Lista priorizada de lo que falta. La siguiente tarea es la primera sin hacer. |
+| `arte.md` | Inventario de arte (qué hay, qué falta) y especificaciones de formato. |
+| `ideas.md` | Mejoras futuras y ambientación, sin compromiso. |
+| `hoja-de-ruta.md` | Expansiones y DLC. **No lo leas al empezar**: solo si preguntan por expansiones, DLC, variantes o escenarios. |
+| `decisiones.md` | Decisiones tomadas y por qué, para no volver a discutirlas. |
+| `tecnico.md` | Arquitectura, archivos, pruebas. |
+| `brief-gemini.md` | Prompts para generar arte con Gemini. |
+| `historial-claude.md` | Contexto del usuario y de la migración desde claude.ai (18-12-2026). |
+| `chatgpt-proyecto.md` | Instrucciones del proyecto de ChatGPT. |
+
+## Estado actual (18-12-2026)
+- Jugable completo contra la IA (reglas Catan base 3-4 jugadores) en GitHub Pages, con partida guardada en local.
+- El online y la partida en la nube dependían de claude.ai (`window.claude`) y **no funcionan en Pages**. Se rehará con Firebase más adelante.
+- Arte del usuario integrado: 6 losetas, 10 cartas, 2 cartas especiales, tarjeta de costes, 2 reversos, interfaz completa de Gemini y caras de los dados.
+- Figuras 3D: poblado, camino, Nazgûl, Minas Tirith, Edoras y Barad-dûr son .glb del usuario (teñidos por reino, con estandarte); faltan Caras Galadhon, Orthanc y la Montaña Solitaria.
+- Desierto = Minas Morgul. El Ojo vive en la cima de Barad-dûr, al fondo del mar, entre tinieblas.
+- Experiencia: entrada animada del tablero, dados con física, Ojo de Sauron con el 7, mirada del Ojo (foco de luz que se arrastra para mover al Nazgûl), cartas que vuelan, fuegos al ganar, sonidos sintetizados.
+
+## Versiones
+| Fecha | Agente | Cambio |
+|---|---|---|
+| 18-12-2026 | Claude | Migración: el repo pasa a ser la única fuente de verdad; docs en `docs/` y `AGENTS.md` para Codex. Sin cambios de código |
+| 17-12-2026 v13.3 | Claude | Los dados chocan con el tamaño real de poblados, ciudades (cilindro con el radio de la peana y la altura del modelo) y Nazgûl: antes atravesaban Minas Tirith y otras figuras. Si ninguna tirada sale limpia, se elige la que deja más dados en el suelo |
+| 16-12-2026 v13.2 | Claude | Copia en GitHub Pages; los .glb van en `assets/models/<id>.glb` y `loadGlb` prueba local o `/_blob/` según el sitio |
+| 16-12-2026 v13.1 | Claude | Arreglo: en el móvil la imagen del menú salía a tamaño real |
+| 16-12-2026 v13 | Claude | Menú del iPad con el mapa a pantalla completa; precalentado de sombreadores/texturas/figuras antes de la entrada, efectos que no recompilan, resolución adaptativa; haz de Minas Morgul más grande con destello cada vez que vuela el Nazgûl |
+| 16-12-2026 v12 | Claude | Ojo en la cima de Barad-dûr entre tinieblas; haz con cono oblicuo; Minas Morgul como desierto; reverso de loseta con volteo; playa llana y sombras más finas; Nazgûl con reflejos; interfaz escalonada; móvil compacto; carga apaisada para iPad |
+| 16-12-2026 v11 | Claude | Haz del Ojo visible de verdad; reversos nuevos; entrada nueva (regiones que brotan); playa y lecho con textura; la ilustración de la loseta arroja sombra |
+| 16-12-2026 v10 | Claude | Nazgûl, Barad-dûr, Edoras y poblado nuevo (.glb sin agujeros); mirada del Ojo; carga y título nuevos; números dorados; placas de jugador; comercio con arte nuevo |
+| 16-12-2026 v9 | Claude | Interfaz con el arte de Gemini; entrada del tablero; figuras teñidas + aro + estandarte; dados con física (cannon.js); Ojo de Sauron, cartas que vuelan, fuegos, sonidos |
+| 15-12-2026 v8 | Claude | Bugs: Nazgûl quieto al construir, descarte sin bloqueo, comercio que se quedaba en «pensando…» |
+| 15-12-2026 v7 | Claude | Partida guardada (nube de claude.ai + local); «Guardar y salir»; variante «Tablero equilibrado» |
+| 15-12-2026 v6 | Claude | Sin z-fighting en las losetas de lejos; horizonte con niebla oscura y mar circular |
+| 15-12-2026 v5 | Claude | Losetas recortadas a hexágono exacto; costa en zigzag con playa; agua nueva; etiquetas de puerto siempre visibles |
+| 15-12-2026 v4 | Claude | Figuras .glb del usuario (poblado, camino, Minas Tirith, ladrón provisional) |
+| 15-12-2026 v3 | Claude | Cartas especiales, reverso de desarrollo, agua 3D con espuma, Ajustes, «calzada» pasa a «camino» |
+| 15-12-2026 v2 | Claude | Losetas y cartas del usuario; tablero con hexágonos de vértices laterales |
+| 15-12-2026 v1 | Claude | Reglas, IA, 3D, online, personalización local |
