@@ -7,7 +7,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 1. Lee `AGENTS.md`, este archivo y `pendientes.md`.
 2. Si vas a tocar código, lee `tecnico.md`.
 3. Al terminar, en la misma PR: actualiza `pendientes.md`, la tabla de versiones de abajo y, si hay decisiones, `decisiones.md`.
-4. Una tarea por PR.
+4. Una tarea por chat y una PR por tarea. Actualiza la vista privada de pruebas de Colonos antes de fusionar y espera el visto bueno del usuario para publicar en GitHub Pages.
 
 ## Archivos (en `docs/`)
 | Archivo | Para qué |
