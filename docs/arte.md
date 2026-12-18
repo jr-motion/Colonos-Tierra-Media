@@ -3,7 +3,7 @@
 Cómo llega arte nuevo: el usuario lo sube a `assets/entrada/` (desde la web de GitHub) y pide integrarlo. El agente lo procesa, lo coloca en su carpeta, actualiza esta tabla y borra la entrada.
 
 ## Ya integrado (carpeta `assets/`)
-Los .glb están en `assets/models/<id>.glb`; el `<id>` es el que aparece abajo (antes, en claude.ai, se cargaban como `/_blob/<id>`).
+Los archivos GLB están en `assets/models/`. Los diez originales de esta entrega se guardan en `assets/originales/` con el mismo nombre normalizado.
 
 | Elemento | Archivo | Origen |
 |---|---|---|
@@ -14,12 +14,16 @@ Los .glb están en `assets/models/<id>.glb`; el `<id>` es el que aparece abajo (
 | Tarjeta de costes de construcción | `assets/cards/costs.webp` (botón del martillo) | usuario |
 | Reverso verde (materias primas) | `assets/cards/back.webp` 360×554 con esquinas transparentes (mitad inferior = superior girada) | usuario, 16-12-2026 |
 | Reverso granate (desarrollo) | `assets/cards/back-dev.webp` 360×554 con esquinas transparentes | usuario, 16-12-2026 |
-| Poblado (todos los reinos), estilo nuevo | `4e65a6abea5018f09efd0bfc7aaf5501` (poblado2.glb, 8K tri, 422 KB) | usuario, 16-12-2026 |
-| Nazgûl (ladrón) | `07744d9a109eb508524b2b2c5cb602f9` (nazgul.glb, 9K tri, 350 KB) | usuario, 16-12-2026 |
-| Barad-dûr (ciudad de Mordor), estilo nuevo | `51ed15ff784fb8ba2a3817799d46e8b1` (barad-dur.glb, 10K tri, 504 KB) | usuario, 16-12-2026 |
-| Edoras (ciudad de Rohan) | `84d087dc14a0bee2b935e2b68e643867` (edoras.glb, 10K tri, 556 KB) | usuario, 16-12-2026 |
-| Camino (todos los reinos) | `314eb67822681773a25a93dc81c6930b` (calzada.glb, 3,2K tri, 320 KB) | usuario |
-| Ciudad de Gondor (Minas Tirith) | `9047bd6d111de413c0382cc1850dfe92` (minas_tirith.glb, 7,9K tri, 383 KB) | usuario |
+| Caras Galadhon (Lothlórien) | `caras-galadhon.glb` (10819 tri, 650 KB) | usuario, 18-12-2026 |
+| Edoras (Rohan) | `edoras.glb` (9497 tri, 399 KB) | usuario, 18-12-2026 |
+| La Montaña Solitaria (Erebor) | `montana-solitaria.glb` (9547 tri, 551 KB) | usuario, 18-12-2026 |
+| Orthanc (Isengard) | `orthanc.glb` (10153 tri, 438 KB) | usuario, 18-12-2026 |
+| Barad-dûr (Mordor) | `barad-dur.glb` (10280 tri, 392 KB) | usuario, 18-12-2026 |
+| Barco de los nueve puertos | `barco.glb` (10846 tri, 666 KB) | usuario, 18-12-2026 |
+| Poblado común | `casita.glb` (10188 tri, 559 KB) | usuario, 18-12-2026 |
+| Minas Tirith (Gondor) | `minas-tirith.glb` (9434 tri, 609 KB) | usuario, 18-12-2026 |
+| Nazgûl | `nazgul.glb` (10429 tri, 381 KB) | usuario, 18-12-2026 |
+| Camino común | `puente.glb` (11163 tri, 352 KB) | usuario, 18-12-2026 |
 | Torre del Ojo (solo la cima, al fondo) | `54d56d7e6d299437296c8cf723be1087` (mordor.glb, la primera Barad-dûr) | usuario |
 | Desierto = Minas Morgul | `assets/tiles/desert.jpg` | usuario, 16-12-2026 |
 | Reverso de las losetas | `assets/tiles/back.jpg` (hexágono normalizado como las losetas) | usuario, 16-12-2026 |
@@ -40,7 +44,6 @@ Los .glb están en `assets/models/<id>.glb`; el `<id>` es el que aparece abajo (
 ## Falta
 | Elemento | Prioridad | Nota |
 |---|---|---|
-| Figuras 3D: ciudades de Lothlórien, Isengard y Erebor; camino y Minas Tirith con el estilo nuevo (opcional) | Alta | las ciudades que faltan siguen siendo provisionales hechas con código. **Orthanc debe distinguirse por la silueta**: torre lisa de obsidiana con 4 cuernos arriba dentro del anillo de muralla de Isengard, sin ojo, sin fuego ni pinchos. Minas Tirith y el camino se redujeron con la receta antigua y no se tienen los originales |
 | 9 fichas de puerto (4 de 3:1 y una 2:1 por materia) | Media | ahora son etiquetas de texto |
 | Fichas de acción **sin texto** | Media | solo si el rótulo dibujado (~7 px en un móvil de 375 px) se lee mal: icono + coste, el nombre lo pondría el código |
 | Iconos pequeños de las 5 materias primas | Baja | para costes y los «+1» que flotan |
@@ -57,8 +60,8 @@ Los .glb están en `assets/models/<id>.glb`; el `<id>` es el que aparece abajo (
 - **Cartas:** vertical 13:20 (p. ej. 1300×2000 px), una carta por imagen o lámina limpia con fondo uniforme.
 - **Losetas:** hexágono con vértices a izquierda y derecha, centrado, el borde del marco tocando los lados. Normalizar como dice `tecnico.md` → «Losetas».
 - **Figuras 3D:** .glb (glTF binario) con texturas dentro, base en el suelo, eje Y arriba. Tamaño indiferente (se escala solo). El camino, alargado.
-  - El usuario genera con Tencent Hunyuan3D (mínimo 50K triángulos). **Se mandan tal cual y el agente las reduce** a ~8K triángulos y texturas de 1024 px con gltf-transform. Objetivo final: <1 MB por figura.
-  - Receta: `weld` → `simplify` con error 0,006, sin bloquear bordes, hasta 8-10K → texturas webp 1024 (calidad 82) → materiales a dos caras. **Sin `quantize` y sin error alto**: la receta antigua (error 0,03) plegaba la malla y salían agujeros. Comprobar tras reducir: 0 aristas de borde y pocas aristas no-manifold. El camino se deja en ~3K (hay hasta 60 en mesa).
+  - **Entrega del 18-12-2026**. Las diez mallas ya vienen simplificadas. Mantener sin cambios vértices, índices, UV y normales. Convertir solo las texturas a WebP de hasta 1024 px (calidad 90) y conservar los mapas PBR. Usar material a dos caras.
+  - Algunas mallas de origen tienen aristas abiertas. Comparar desde varios ángulos antes de atribuir defectos a la conversión. No soldar ni rellenar automáticamente. Medir el rendimiento en el dispositivo antes de plantear otra reducción, especialmente en el puente.
   - **Guardar los .glb originales** (fuera de Pages o en `assets/originales/`): sin ellos no se puede volver a reducir una figura.
   - El reino se distingue por la peana (poblado/ciudad) o la franja (camino) de su color, que el código ajusta al tamaño de la figura.
 - Reinos y colores: Gondor (blanco), Rohan (verde), Mordor (rojo), Lothlórien (azul), Isengard (negro), Erebor (naranja). Ciudades: Minas Tirith, Edoras, Barad-dûr, Caras Galadhon, Orthanc, la Montaña Solitaria.
