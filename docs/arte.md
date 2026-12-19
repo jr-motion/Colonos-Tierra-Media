@@ -8,7 +8,7 @@ Los archivos GLB están en `assets/models/`. Los diez originales de esta entrega
 | Elemento | Archivo | Origen |
 |---|---|---|
 | Carga e inicio | `ui/inicio/` | Mapas, Barad-dûr, título, botones e iconos. Crimson Pro y EB Garamond con licencias OFL |
-| Configuración local | `ui/partida/` | Marco sin texto y seis pares de placas. Mordor oscuro procede del JPEG de referencia, el resto del ZIP |
+| Configuración local | `ui/partida/` | Marco sin texto y seis pares de placas. Las dos placas de Mordor proceden de los JPEG individuales del usuario, el resto del ZIP |
 | 6 losetas (bosque, pastos, sembrados, colinas, montañas, desierto) | `assets/tiles/*.jpg` 512×512 | lámina del usuario, recortada |
 | 5 cartas de materia prima | `assets/cards/{wood,sheep,wheat,brick,ore}.webp` 360×554 | usuario |
 | 5 cartas de desarrollo | `assets/cards/{knight,road,plenty,monopoly,vp}.webp` | usuario |
