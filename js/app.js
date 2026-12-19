@@ -5,7 +5,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const DEVS = ['knight', 'road', 'plenty', 'monopoly', 'vp'];
 
-  const A = { st: null, mode: null, me: 'local', mems: {}, build: null, aiTimer: null, art: {}, name: '', faction: 'gondor', rivals: 3, owner: false, intro: false, holdUntil: 0, hudTimer: null, aim: -1, set: { fast: false, low: false, balanced: false, sound: true } };
+  const A = { st: null, mode: null, me: 'local', mems: {}, build: null, aiTimer: null, art: {}, name: '', faction: 'gondor', rivals: 3, owner: false, paused: false, intro: false, holdUntil: 0, hudTimer: null, aim: -1, set: { fast: false, low: false, balanced: false, sound: true } };
   const SFX = (n, a) => window.Sfx && Sfx.play(n, a);
   const crest = id => `assets/ui/crest-${id}.webp`;
 
@@ -51,15 +51,19 @@
       try { const st = typeof r.st === 'string' ? JSON.parse(r.st) : r.st; return { st, at: r.at || 0, turn: r.turn != null ? r.turn : st.turn, vp: r.vp || 0, n: r.n || st.players.length }; } catch (e) { return null; }
     },
     put(st) {
-      this.cur = this.rec(st);
-      ls.set('tm-save', this.cur);
+      return this.write(this.rec(st));
+    },
+    write(record) {
+      this.cur = record;
+      const ok = ls.set('tm-save', record);
       clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 2000);
+      return ok;
     },
     async flush() {
       clearTimeout(this.timer);
       if (!this.cur) return true;
       await this.ready;
-      if (!this.db) return false;
+      if (!this.db || !this.cur) return false;
       if (this.writing) { this.again = true; return this.writing; }
       const r = this.cur;
       this.writing = this.doc().set(r).then(() => true, () => false);
@@ -85,7 +89,7 @@
     }
   };
 
-  const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, del(k) { try { localStorage.removeItem(k); } catch (e) { } } };
+  const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) { } } };
 
   /* ---------- personalización ---------- */
   const custom = { models: {}, tiles: {}, colors: {}, names: {}, cards: {} };
@@ -140,7 +144,13 @@
     $('#sheet').innerHTML = html; $('#modal').classList.add('on');
     $('#sheet').onclick = e => { const b = e.target.closest('[data-a]'); if (b && onClick) onClick(b.dataset.a, b, e); };
   }
-  function closeModal() { $('#modal').classList.remove('on'); $('#sheet').innerHTML = ''; A.modalKind = null; }
+  function closeModal() {
+    if (A.paused) {
+      if (A.modalKind !== 'pause') return showPause();
+      resumeGame();
+    }
+    $('#modal').classList.remove('on'); $('#sheet').innerHTML = ''; A.modalKind = null;
+  }
   const costDots = c => `<span class="cost">${Object.keys(c).map(r => Array(c[r]).fill(`<i style="background:${S.RES_COLOR[r]}"></i>`).join('')).join('')}</span>`;
   /* fichas de la barra de acciones (arte del usuario: icono, nombre y coste ya dibujados) */
   const TILE = { roll: 'dados', road: 'camino', settlement: 'poblado', city: 'ciudad', dev: 'carta', trade: 'comercio', end: 'fin' };
@@ -149,7 +159,47 @@
   function mySeat() { return A.st ? A.st.players.findIndex(p => p.owner === A.me) : -1; }
 
   /* ---------- flujo de acciones ---------- */
+  // Solo se detienen los tiempos de la partida. El menú y el almacenamiento siguen disponibles.
+  const delays = new Set();
+  let pausedAt = 0, pausedAnimations = [], previousSave = null;
+  function arm(job) {
+    job.until = performance.now() + job.ms;
+    job.id = setTimeout(() => {
+      if (!A.paused && delays.delete(job)) job.fn();
+    }, job.ms);
+  }
+  function gameDelay(fn, ms) {
+    const job = { fn, ms };
+    delays.add(job);
+    if (!A.paused) arm(job);
+    return job;
+  }
+  function cancelDelay(job) {
+    if (delays.delete(job)) clearTimeout(job.id);
+  }
+  function pauseGame() {
+    if (A.paused) return;
+    A.paused = true;
+    pausedAt = performance.now();
+    S.freeze(true);
+    for (const job of delays) {
+      clearTimeout(job.id);
+      job.ms = Math.max(0, job.until - pausedAt);
+    }
+    pausedAnimations = ['#hud', '#fx', '#banner', '#eye'].flatMap(id =>
+      $(id).getAnimations({ subtree: true }).filter(a => a.playState === 'running'));
+    pausedAnimations.forEach(a => a.pause());
+  }
+  function resumeGame() {
+    A.paused = false;
+    if (A.holdUntil) A.holdUntil += performance.now() - pausedAt;
+    pausedAnimations.forEach(a => a.play());
+    pausedAnimations = [];
+    delays.forEach(arm);
+    S.freeze(false);
+  }
   function dispatch(a) {
+    if (A.paused) return;
     const p = mySeat(); if (p < 0) return;
     if (A.mode === 'guest') { Net.send('act', { a }); return; }
     const err = R.apply(A.st, p, a);
@@ -165,16 +215,17 @@
 
   function scheduleAI() {
     if (A.mode === 'guest' || !A.st || A.st.phase === 'over') return;
-    clearTimeout(A.aiTimer);
+    cancelDelay(A.aiTimer);
     const w = R.waiting(A.st).filter(p => A.st.players[p].ai);
     if (!w.length) return;
     const last = A.st.ev[A.st.ev.length - 1];
     const fresh = last && last.n === A.st.evn && last.k === 'roll';
     const p = w[0], resp = A.st.trade && p !== A.st.cur;
     const k = A.set.fast ? 0.45 : 1, busy = Math.max(0, S.busyUntil() - performance.now(), A.holdUntil - performance.now());
-    A.aiTimer = setTimeout(aiStep, Math.max((fresh ? 900 : resp ? 650 : A.st.phase === 'setup' ? 800 : 750) * k, busy + 350 * k));
+    A.aiTimer = gameDelay(aiStep, Math.max((fresh ? 900 : resp ? 650 : A.st.phase === 'setup' ? 800 : 750) * k, busy + 350 * k));
   }
   function aiStep() {
+    if (A.paused) return;
     const st = A.st; if (!st || A.mode === 'guest') return;
     if (A.intro || A.holding || S.rolling()) return scheduleAI();
     const w = R.waiting(st).filter(p => st.players[p].ai);
@@ -238,10 +289,10 @@
     if (A.intro) return;
     const hold = fxEvents(S.playEvents(st));
     if (hold) A.holdUntil = Math.max(A.holdUntil, performance.now() + hold);
-    clearTimeout(A.hudTimer);
+    cancelDelay(A.hudTimer);
     if (A.holding) { renderStatusOnly(); return; }
     const wait = A.holdUntil - performance.now();
-    if (wait > 0) { renderStatusOnly(); A.hudTimer = setTimeout(() => renderHud(), wait); return; }
+    if (wait > 0) { renderStatusOnly(); A.hudTimer = gameDelay(() => renderHud(), wait); return; }
     renderHud();
   }
   function renderStatusOnly() { if (A.st) $('#status').innerHTML = statusText(); }
@@ -293,7 +344,7 @@
     const st = A.st, me = mySeat(); let hold = 0;
     const roll = evs.find(x => x.e.k === 'roll'), land = roll ? roll.land || 0 : 0;
     /* tras una tirada, todo lo demás espera a que los dados se paren de verdad */
-    const later = (ms, fn) => roll ? S.onLand(() => setTimeout(fn, Math.max(0, ms - land))) : setTimeout(fn, Math.max(0, ms));
+    const later = (ms, fn) => roll ? S.onLand(() => gameDelay(fn, Math.max(0, ms - land))) : gameDelay(fn, Math.max(0, ms));
     evs.forEach(({ e, delay }) => {
       if (e.k === 'roll') {
         if (e.d[0] + e.d[1] === 7) later(land, () => eye());
@@ -312,14 +363,14 @@
       } else if (e.k === 'play' && e.card !== 'vp') {
         showPlayed(e.card, e.p);
       } else if (e.k === 'turn' && e.p === me && st.phase !== 'over') {
-        setTimeout(() => banner(st.players[me].faction, 'Tu turno'), Math.max(0, S.busyUntil() - performance.now()));
+        gameDelay(() => banner(st.players[me].faction, 'Tu turno'), Math.max(0, S.busyUntil() - performance.now()));
       } else if (e.k === 'badge') {
-        setTimeout(() => { banner(st.players[e.p].faction, e.b === 'lr' ? 'Gran Ruta Comercial' : 'Gran Ejército', st.players[e.p].name); SFX('horn'); }, 900);
+        gameDelay(() => { banner(st.players[e.p].faction, e.b === 'lr' ? 'Gran Ruta Comercial' : 'Gran Ejército', st.players[e.p].name); SFX('horn'); }, 900);
       } else if (e.k === 'build' && e.kind === 'c') SFX('build');
     });
     if (roll) {
       A.holding = true; const rest = Math.max(0, hold - land);
-      S.onLand(() => { A.holding = false; A.holdUntil = Math.max(A.holdUntil, performance.now() + rest); clearTimeout(A.hudTimer); renderStatusOnly(); A.hudTimer = setTimeout(renderHud, rest); });
+      S.onLand(() => { A.holding = false; A.holdUntil = Math.max(A.holdUntil, performance.now() + rest); cancelDelay(A.hudTimer); renderStatusOnly(); A.hudTimer = gameDelay(renderHud, rest); });
       return 0;
     }
     return hold;
@@ -336,7 +387,7 @@
   }
   function flyCard(src, from, toFn, delay, done) {
     const fx = $('#fx'); if (!fx) return;
-    setTimeout(() => {
+    gameDelay(() => {
       const to = toFn(), el = document.createElement('img'); el.className = 'fly'; el.src = src; el.alt = ''; fx.appendChild(el);
       const mx = (from.x + to.x) / 2, my = Math.min(from.y, to.y) - 70;
       const a = el.animate([
@@ -353,11 +404,11 @@
     b.innerHTML = `<div><img src="${crest(fid)}" alt="">${esc(text)}${sub ? `<small style="font:600 15px var(--serif);color:var(--ink)">${esc(sub)}</small>` : ''}</div>`;
     b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
     if (text === 'Tu turno') SFX('horn');
-    clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('on'), 2000);
+    cancelDelay(b._t); b._t = gameDelay(() => b.classList.remove('on'), 2000);
   }
   function eye() {
     const el = $('#eye'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
-    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2300);
+    cancelDelay(el._t); el._t = gameDelay(() => el.classList.remove('on'), 2300);
   }
   function showPlayed(card, p) {
     const fx = $('#fx'), el = document.createElement('div');
@@ -568,7 +619,7 @@
       <div class="nmf"><input id="iname" value="${esc(A.name)}" placeholder="Tu nombre" maxlength="16" aria-label="Tu nombre"></div>
       ${factionGrid(A.faction)}
       <div class="sqrow">Rivales IA <button class="sq ${A.rivals === 2 ? 'on' : ''}" data-a="r2">2</button><button class="sq ${A.rivals === 3 ? 'on' : ''}" data-a="r3">3</button></div>
-      ${A.saved ? '<p class="mut" style="margin:10px 0 0">Al empezar se sustituye la partida guardada.</p>' : ''}
+      ${A.saved ? '<p class="mut" style="margin:10px 0 0">Si sales sin guardar, recuperarás la partida anterior.</p>' : ''}
       <div class="row end"><button class="btn alt" data-a="close" style="min-width:110px">Volver</button><button class="imgbtn pl" data-a="go" aria-label="Empezar"><img src="assets/ui/btn-empezar.webp" alt=""></button></div>`;
     const h = a => {
       A.name = ($('#iname') || {}).value || A.name;
@@ -593,6 +644,8 @@
   /* el tablero aparece al empezar: losetas que caen y se dan la vuelta; la interfaz entra al terminar (un toque la salta) */
   async function begin(st) {
     if (A.intro) return;
+    // Copia independiente: al continuar, el motor modifica el estado recibido.
+    previousSave = A.mode === 'local' ? (A.saved ? { ...A.saved, st: JSON.stringify(A.saved.st) } : ls.get('tm-save')) : null;
     A.st = st; A.build = null; A.intro = true; A.holdUntil = 0; A.holding = false;
     $('#title').hidden = true; $('#hud').classList.remove('on'); closeModal();
     const cover = $('#preparing');
@@ -612,21 +665,30 @@
   }
   /* al terminar la entrada, la interfaz llega por partes (marcadores, barra de estado, cartas y acciones, uno tras otro) y la IA espera a que acabe */
   function enterHud() {
-    const h = $('#hud'); clearTimeout(A.enterT);
+    const h = $('#hud'); cancelDelay(A.enterT);
     h.classList.add('on', 'enter'); render(false);
-    A.enterT = setTimeout(() => { h.classList.remove('enter'); if (A.st && !A.intro) scheduleAI(); }, 1500);
+    A.enterT = gameDelay(() => { h.classList.remove('enter'); if (A.st && !A.intro) scheduleAI(); }, 1500);
   }
   function toTitle() {
-    clearTimeout(A.aiTimer);
+    A.paused = false;
+    previousSave = null;
+    delays.forEach(cancelDelay);
+    pausedAnimations.forEach(a => a.cancel());
+    pausedAnimations = [];
+    $('#fx').replaceChildren();
+    $('#banner').classList.remove('on');
+    $('#eye').classList.remove('on');
+    closeModal();
     if (A.mode === 'host' || A.mode === 'guest') Net.leave();
     A.st = null; A.mode = null; A.aim = -1; S.showSpots(null, []); S.aimEye(null);
-    clearTimeout(A.enterT); $('#hud').classList.remove('on', 'enter'); $('#logp').classList.remove('on'); $('#title').hidden = false;
-    A.intro = false; A.holding = false; clearTimeout(A.hudTimer);
+    $('#hud').classList.remove('on', 'enter'); $('#logp').classList.remove('on'); $('#title').hidden = false;
+    A.intro = false; A.holding = false;
     S.pause(true);
     refreshResume();
   }
   async function refreshResume() {
     const b = $('#bResume');
+    b.hidden = true; A.saved = null;
     const r = await Save.get();
     if (A.st) return; // ya se está jugando
     A.saved = r;
@@ -639,27 +701,56 @@
   }
 
   function showPause() {
-    const host = A.mode === 'host';
-    modal(`<h2>Menú</h2>
+    if (!A.st || A.intro) return;
+    const host = A.mode === 'host', local = A.mode === 'local';
+    if (local) pauseGame();
+    A.modalKind = 'pause';
+    modal(`<h2>${local ? 'Partida en pausa' : 'Menú'}</h2>
       <div class="cz-list" style="margin-top:12px">
       <button class="btn alt" data-a="cam">Centrar la cámara</button>
       <button class="btn alt" data-a="rules">Reglas</button>
       <button class="btn alt" data-a="settings">Ajustes</button>
       ${host ? '<button class="btn alt" data-a="ai">Pasar a IA a los jugadores desconectados</button>' : ''}
       ${A.mode !== 'local' && Net.code ? `<p class="mut">Sala: <b class="cz" style="color:var(--gold)">${esc(Net.code)}</b></p>` : ''}
-      ${A.mode === 'local' ? '<p class="mut" style="margin:4px 0">La partida se guarda sola después de cada jugada.</p><button class="btn alt" data-a="save">Guardar y salir</button>' : '<button class="btn alt" data-a="quit">Salir al menú principal</button>'}
+      <button class="btn alt" data-a="quit">Salir al menú principal</button>
       </div><div class="row end"><button class="btn" data-a="close">Seguir jugando</button></div>`, a => {
       if (a === 'cam') { S.recenter(); closeModal(); }
-      else if (a === 'rules') showRules();
-      else if (a === 'settings') showSettings();
+      else if (a === 'rules') { A.modalKind = 'rules'; showRules(); }
+      else if (a === 'settings') { A.modalKind = 'settings'; showSettings(); }
       else if (a === 'ai') { Net.aiTakeover(); closeModal(); }
-      else if (a === 'quit') { closeModal(); toTitle(); }
-      else if (a === 'save') {
-        closeModal(); Save.put(A.st);
-        Save.flush().then(ok => toast(ok ? 'Partida guardada' : 'Partida guardada en este dispositivo'));
-        toTitle();
+      else if (a === 'quit') {
+        if (local && A.st.phase !== 'over') confirmExit();
+        else toTitle();
       }
       else closeModal();
+    });
+  }
+
+  function confirmExit() {
+    A.modalKind = 'exit';
+    const note = previousSave ? 'Si sales sin guardar, recuperarás la partida tal como estaba antes de entrar.' : 'Si sales sin guardar, perderás esta partida.';
+    modal(`<h2>¿Guardar la partida?</h2>
+      <p class="mut">${note}</p>
+      <div class="cz-list">
+        <button class="btn" data-a="save">Guardar y salir</button>
+        <button class="btn alt" data-a="discard">Salir sin guardar</button>
+        <button class="btn alt" data-a="cancel">Cancelar</button>
+      </div>`, a => {
+      if (a === 'cancel') return showPause();
+      if (a === 'save') {
+        if (!Save.put(A.st)) return toast('No se pudo guardar la partida en este dispositivo.');
+        Save.flush();
+      } else if (a === 'discard') {
+        if (previousSave) {
+          if (!Save.write(previousSave)) return toast('No se pudo recuperar el guardado anterior.');
+          Save.flush();
+        } else {
+          Save.del();
+          if (ls.get('tm-save')) return toast('No se pudo eliminar el autoguardado.');
+        }
+      } else return;
+      toTitle();
+      if (a === 'save') toast('Partida guardada en este dispositivo');
     });
   }
 

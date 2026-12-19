@@ -45,7 +45,9 @@ Hasta el 18-12-2026 el original estaba en un artifact de claude.ai; las mencione
 - `adapt(real)` en el bucle: resolución adaptativa (baja 0,25 hasta 1× si los fotogramas pasan de 25 ms durante 1,5 s).
 - Minas Morgul: objeto `morgul` (`f` destello 0→1, `u.uF`, `beams`); `morgulFlare()` desde `sync` al cambiar de región el Nazgûl y en su bajada de la entrada.
 
-## Partida guardada
+## Pausa local y partida guardada
+- `Scene3D.freeze(true)` detiene el bucle sin ocultar el tablero. `gameDelay` conserva la espera restante de la IA, interfaz y efectos. `pauseGame` y `resumeGame` controlan también las animaciones del DOM. Los temporizadores de almacenamiento siguen activos. Al salir se cancelan los trabajos pendientes.
+- `previousSave` conserva en memoria el registro anterior con el estado serializado, ya que las jugadas modifican el objeto al continuar. La opción de descartar restaura ese registro o elimina el autoguardado si no había partida. Recargar la página inicia otra sesión desde el último autoguardado.
 Objeto `Save` en `app.js`: `put(st)` (copia local inmediata; en claude.ai también escribía en la nube a los 2 s), `flush()` (al salir, al ocultar la página), `get()` (la más reciente entre local y nube), `del()` (al terminar). En Pages solo hay copia local (localStorage). Formato del documento en la nube (antiguo): `{ st: JSON en texto, at, turn, vp, n }`. Al pasar a Firebase se puede reutilizar.
 
 ## Online (histórico, claude.ai)

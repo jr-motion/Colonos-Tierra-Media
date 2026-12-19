@@ -1,5 +1,9 @@
 # Decisiones
 
+## Pausa y salida (19-12-2026)
+- Contra la máquina, abrir el menú detiene también el turno de los rivales y la tirada en curso. Reglas, ajustes y confirmación de salida mantienen la pausa. Cancelar vuelve al menú de pausa.
+- Se conserva el autoguardado ante cierres imprevistos. «Salir sin guardar» deshace los autoguardados de la sesión y recupera la partida que había al entrar. Si no había ninguna, deja la ranura vacía. «Guardar y salir» conserva el estado actual.
+
 ## Entrada de la partida (19-12-2026)
 - La preparación se muestra antes de montar el tablero. La escena dibuja la posición inicial con tiempo cero antes de activar el bucle. Así la carga de gráficos no consume la entrada.
 - Mantener la luz del Ojo a intensidad cero durante la entrada evita duplicar programas de sombreado. Se conserva la geometría de los modelos.

@@ -1,7 +1,6 @@
 # Pendientes (en orden de prioridad)
 
 ## Ahora
-- [ ] **Validar la entrada en iPhone en la vista privada antes de fusionar.** Abrir en frío, pulsar «Empezar» y comprobar que se ve la entrada completa desde el primer fotograma. Repetir partida, saltar con un toque y colocar un poblado. Comprobar también «Continuar partida».
 - [ ] **Pruebas en el repo**: `package.json` con `npm test` (rules.js + ai.js en Node, 300 partidas simuladas: suma de cada recurso = 19 y sin bloqueos) y `npm run test:visual` (Playwright a 400×820: el juego carga, se salta la entrada con un clic y empieza una partida contra la IA sin errores en consola). Workflow de GitHub Actions que pase ambas en cada PR. Ver `tecnico.md` → «Pruebas».
 - [ ] **PWA para jugar sin conexión**: copiar three.js 0.147 (`build/three.min.js`, `examples/js/controls/OrbitControls.js`, `examples/js/loaders/GLTFLoader.js`) y cannon 0.6.2 a `vendor/` en lugar de jsdelivr; las fuentes (Cinzel, Alegreya, Alegreya Sans) también locales; `manifest.webmanifest` con icono (sacarlo del logo o del emblema); service worker que cachee `index.html`, `js/`, `assets/` (incluidos los .glb) y `vendor/`, con versión en el nombre de la caché para que se actualice al publicar. Probar: cargar una vez, cortar la red (Playwright `context.set_offline(True)`) y recargar.
 - [ ] **Quitar lo que dependía de claude.ai**: `window.claude` en `js/app.js` (partida en la nube con `db`/`user`, online con `room`, `isOwner`). El botón del online muestra «Próximamente» hasta tener Firebase. La partida se sigue guardando en local.
@@ -30,6 +29,7 @@
 - [ ] Contraofertas en el comercio entre jugadores.
 
 ## Hecho
+- [x] 19-12-2026: carga aprobada por el usuario. Pausa local y confirmación de salida probadas en Chromium a 400×820. Publicación autorizada.
 - [x] 19-12-2026: repartir la preparación del tablero, separar el reloj de la entrada de la carga y evitar saltos por arrastre o pulsación durante la preparación.
 - [x] 18-12-2026: seis ciudades GLB, poblado, puente, Nazgûl y barcos en los nueve puertos.
 - [x] 18-12-2026: migración a GitHub como única fuente de verdad (`AGENTS.md` + `docs/`)
