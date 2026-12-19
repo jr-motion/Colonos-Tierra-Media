@@ -1,6 +1,7 @@
 // node tests/reinos.js [repeticiones por combinación y posición inicial]
 require('../js/rules.js');
 require('../js/ai.js');
+if (process.env.VOCES) require('../js/voces.js');
 const R = Rules, reps = Number(process.argv[2] || 50);
 const factions = ['mordor','rohan','gondor','elfos','enanos','isengard'];
 function combinations(pool, n) {
@@ -10,6 +11,7 @@ function simulate(seats, seed, totals) {
   // Generador reproducible, solo en este proceso de prueba.
   Math.random = () => (seed = (Math.imul(seed,1664525) + 1013904223) >>> 0) / 4294967296;
   const st = R.newGame(seats.map(faction => ({name:faction,faction,ai:true})), {balanced:false});
+  const observe = process.env.VOCES && Voces.create(R,st);
   const mem = seats.map(() => ({}));
   const stats = seats.map(() => ({partidas:1, gana:0, ofertas:0, acuerdos:0, recibidas:0, ruta:0, ejercito:0, caminos:0, poblados:0, ciudades:0, cartas:0, puertos:0, banca:0, conPuerto:0, disputas:0, cortes:0, variedad:0, turnos:0}));
   while (st.winner < 0) {
@@ -29,6 +31,7 @@ function simulate(seats, seed, totals) {
       if (new Set(owners).size < owners.length) s.cortes++;
     }
     const err = R.apply(st,p,a);
+    if (observe) observe(st,0,st.seq*1000,a.t==='respond' && !a.accept ? p : undefined);
     if (err) throw Error(err+' '+JSON.stringify(a));
     if (a.t === 'place' && a.kind === 'settlement') {
       const types = new Set();

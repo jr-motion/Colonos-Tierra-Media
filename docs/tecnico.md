@@ -1,5 +1,13 @@
 # Técnico
 
+## Validación de voces (19-12-2026)
+
+`js/voces.js` observa secuencias nuevas, eventos y puntos visibles. No escribe en el estado ni consume azar. La placa dura cuatro segundos, usa el reloj de interfaz y no intercepta pulsaciones. Las respuestas rechazadas llegan desde la acción validada en local y en el anfitrión. El invitado recibe instantáneas sin la acción de rechazo.
+
+- Con Node 24 pasan `node tests/voces.js`, `node tests/decisiones-ia.js` y `node tests/diplomacia.js`.
+- Comparar `node tests/reinos.js 3 90000` con `VOCES=1 node tests/reinos.js 3 90000`. Mismas tablas completas en 360 partidas por ejecución (180 a tres y 180 a cuatro), 19 unidades por recurso y sin bloqueos. El reloj simulado avanza un segundo por acción.
+- Interfaz aislada a 400 × 820 con un intercambio simulado y cuatro marcadores. WebGL no arrancó en el navegador de pruebas. Queda validar la superposición en partida real.
+
 ## Validación de diplomacia (19-12-2026)
 
 Con Node 24 ejecutar `node tests/decisiones-ia.js`, `node tests/diplomacia.js` y `node tests/reinos.js 100 90000`. Comparar con el último comando en 4c758b4. Mismos asientos, semillas y tamaños de la fase 1. Los cambios de decisiones pueden alterar la secuencia de tiradas. En cada versión terminaron las 6.000 partidas a tres y las 6.000 a cuatro sin bloqueos ni acciones ilegales, con 19 unidades por recurso. La fase 2 comprueba también que ninguna mano quede en negativo.

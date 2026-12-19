@@ -1,6 +1,7 @@
 # Pendientes (en orden de prioridad)
 
 ## Ahora
+- [ ] Probar las voces en Safari de iPhone con el tablero 3D, sobre todo con cuatro reinos, comercio y velocidad rápida. Revisar también los rechazos como invitado online.
 - [ ] Validar en iPhone con el tablero 3D la frecuencia de ofertas y la reanudación con una oferta pendiente. Vigilar el rendimiento de los elfos a tres y de Mordor a cuatro en otras semillas.
 - [ ] Confirmar en Safari de iPhone la entrada sin parpadeo, la legibilidad del dock y las cartas a cero, y el botón del Nazgûl al mover el Ojo.
 - [ ] Validar en iPhone con el tablero 3D los marcadores de cuatro jugadores, el brillo al tirar, las ventanas comunes y ambas pestañas de comercio. El navegador de pruebas no pudo iniciar WebGL.
@@ -28,7 +29,7 @@
 - [ ] Arte que falta (ver `arte.md`): fichas de puerto, iconos pequeños de materias primas.
 - [ ] Música ambiental con botón de silencio (los efectos de sonido ya están, sintetizados).
 - [ ] Carta especial a pantalla completa al conseguir Gran Ruta / Gran Ejército (ahora sale un cartel con el emblema).
-- [ ] Fase 3 tras fusionar la fase 2. Frases y personalidad narrativa de los seis reinos.
+- [x] 19-12-2026. Fase 3 de facciones. Voces de los seis reinos, memoria contextual y límites de frecuencia.
 - [ ] Contraofertas en el comercio entre jugadores.
 
 ## Hecho

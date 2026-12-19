@@ -207,13 +207,32 @@
     if (A.mode === 'guest') { Net.send('act', { a }); return; }
     const err = R.apply(A.st, p, a);
     if (err) { toast(err); render(false); return; } // render vuelve a abrir el modal obligatorio (descarte, robo…) si se cerró
-    changed();
+    changed(a.t === 'respond' && !a.accept ? p : undefined);
   }
-  function changed() {
+  let observe, voiceTimer;
+  function narrate(rejectedBy) {
+    const line = observe(A.st, mySeat(), performance.now(), rejectedBy);
+    if (!line) return;
+    const fid = A.st.players[line.p].faction;
+    const name = fac(fid).name;
+    if (line.kind === 'refuse' && A.modalKind === 'trade' && $('#tresp')) {
+      $('#tresp').textContent = 'Nadie acepta. ' + name + ' · «' + line.phrase + '»';
+      return;
+    }
+    const box = $('#voz');
+    box.querySelector('img').src = crest(fid);
+    box.querySelector('b').textContent = name;
+    box.querySelector('span').textContent = '«' + line.phrase + '»';
+    box.hidden = false;
+    cancelDelay(voiceTimer);
+    voiceTimer = gameDelay(() => { box.hidden = true; }, 4000);
+  }
+  function changed(rejectedBy) {
     if (A.mode === 'local') Save.put(A.st);
     if (A.mode === 'host') Net.broadcast();
     render(true);
     scheduleAI();
+    narrate(rejectedBy);
   }
 
   function scheduleAI() {
@@ -236,14 +255,14 @@
     const p = w[0];
     const a = AI.act(st, p, A.mems[p] || (A.mems[p] = {}));
     if (!a) return;
+    let refused = a.t === 'respond' && !a.accept;
     let err = R.apply(st, p, a);
     if (err) {
-      if (a.t === 'respond') err = R.apply(st, p, { t: 'respond', accept: false });
+      if (a.t === 'respond') { refused = true; err = R.apply(st, p, { t: 'respond', accept: false }); }
       else if (st.cur === p && st.phase === 'main') err = R.apply(st, p, { t: 'end' });
       if (err) { console.warn('IA', err, a); return; }
     }
-    if (a.t === 'respond' && st.trade === null && a.accept) toast(`${st.players[p].name} acepta el trato`);
-    changed();
+    changed(refused ? p : undefined);
   }
 
   /* Cifras de la partida en texto */
@@ -693,6 +712,8 @@
     if (A.intro) return;
     // Copia independiente: al continuar, el motor modifica el estado recibido.
     previousSave = A.mode === 'local' ? (A.saved ? { ...A.saved, st: JSON.stringify(A.saved.st) } : ls.get('tm-save')) : null;
+    observe = Voces.create(R, st);
+    $('#voz').hidden = true;
     A.st = st; A.build = null; A.intro = true; A.holdUntil = 0; A.holding = false;
     $('#title').hidden = true; $('#hud').classList.remove('on'); closeModal();
     const cover = $('#preparing');
@@ -933,7 +954,7 @@
         if (seat < 0 || !m.data || !m.data.a) return;
         const err = R.apply(A.st, seat, m.data.a);
         if (err) nr.emit('err', { to: m.peer, e: err }).catch(() => { });
-        else changed();
+        else changed(m.data.a.t === 'respond' && !m.data.a.accept ? seat : undefined);
       });
       nr.on('req', () => { if (A.mode === 'host') this.broadcast(); });
       nr.on('err', m => { if (m.data && m.data.to === A.me) toast(m.data.e); });
@@ -964,7 +985,7 @@
     const first = !A.st || A.st.gid !== st.gid;
     if (!first && st.seq < A.st.seq) return;
     if (first) { closeModal(); begin(st); }
-    else { A.st = st; render(true); }
+    else { A.st = st; render(true); narrate(); }
   }
 
   async function showOnline() {

@@ -1,5 +1,12 @@
 # Decisiones
 
+## Voces de los reinos, fase 3 (19-12-2026)
+
+- Hablan los reinos de la IA. Gondor habla de guardia y deber, Rohan de caballos, Mordor de dominio, Lothlórien de naturaleza, Erebor de oficios y cuentas e Isengard de planificación.
+- Se da prioridad a la Gran Ruta Comercial y el Gran Ejército de Caballería, después al cruce de ocho puntos públicos, ataques y bloqueos y por último al comercio. Un rechazo colectivo puede aparecer en la propia ventana de comercio. No se penaliza a nadie.
+- La voz consulta el saldo anterior de la fase 2. Para recordar un daño concreto exige además un suceso observado entre esos asientos en las últimas cuatro rondas. Al cargar se conserva la relación y se reinicia el historial visual. Un saldo positivo permite reconocer a un socio, uno negativo por sí solo no identifica la causa.
+- Una frase ordinaria por ronda como máximo. Los títulos y el aviso de victoria permiten excepciones, con al menos 5,5 segundos entre frases. No se repiten las diez últimas ni el mismo motivo del mismo reino en dos rondas. Se descartan los mensajes que no caben para evitar retrasos.
+
 ## Diplomacia de los reinos, fase 2 (19-12-2026)
 
 - Los reinos ofrecen una carta sobrante por una que falte para su objetivo. Se mantiene el comercio humano, con las cantidades originales. Las propuestas de la máquina se consultan por orden para que otro rival no se adelante mientras se lee la oferta. Rechazar no penaliza la relación.
