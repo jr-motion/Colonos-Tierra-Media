@@ -305,10 +305,13 @@
     $('#chips').innerHTML = st.players.map((pl, i) => {
       const f = fac(pl.faction), vp = R.vp(st, i, i === me);
       const role = pl.ai ? 'IA' : (i === me ? 'Tú' : 'Amigo');
-      const big = (st.lr.p === i ? '<img class="ti" src="assets/ui/tag-ruta.webp" alt="Gran Ruta Comercial">' : '') + (st.la.p === i ? '<img class="ti" src="assets/ui/tag-ejercito.webp" alt="Gran Ejército de Caballería">' : '');
+      const awards = [
+        st.lr.p === i && '<button class="award" data-award="longest" aria-label="Gran Ruta Comercial">Gran Ruta</button>',
+        st.la.p === i && '<button class="award" data-award="army" aria-label="Gran Ejército de Caballería">Ejército</button>'
+      ].filter(Boolean).join('');
       return `<div class="chip ${i === st.cur && st.phase !== 'setup' || (st.phase === 'setup' && st.order[st.setup.i] === i) ? 'on' : ''}" style="--c:${pcol(i)}" data-p="${i}">
         <b title="${esc(pl.name)} · ${esc(f.name)} · ${role} · ${pl.knights} caballeros"><img src="${crest(pl.faction)}" alt="${esc(f.name)}"><em class="${pl.name.length > 10 ? 'long' : ''}">${esc(pl.name)}</em></b>
-        <span class="cc">${numHtml(vp, 'pv', vp + ' puntos de victoria')}<img src="${cardArt('back')}" alt="Recursos"><span>${R.cards(pl)}</span><img src="${cardArt('back-dev')}" alt="Desarrollo"><span>${pl.dev.length}</span></span><span class="awards">${big}</span></div>`;
+        <span class="cc">${numHtml(vp, 'pv', vp + ' puntos de victoria')}<img src="${cardArt('back')}" alt="Recursos"><span>${R.cards(pl)}</span><img src="${cardArt('back-dev')}" alt="Desarrollo"><span>${pl.dev.length}</span></span><span class="awards">${awards}</span></div>`;
     }).join('');
     $('#status').innerHTML = statusText();
     // mano
@@ -1043,6 +1046,10 @@
       else if (k === 'end') { A.build = null; dispatch({ t: 'end' }); }
     };
     $('#hand').onclick = e => { const b = e.target.closest('[data-dev]'); if (b) return showDev(b.dataset.dev); const v = e.target.closest('[data-view]'); if (v) viewCard(v.dataset.view); };
+    $('#chips').onclick = e => {
+      const badge = e.target.closest('[data-award]');
+      if (badge && !A.paused && !A.intro) viewCard(badge.dataset.award);
+    };
     $('#bCost').onclick = () => viewCard('costs');
     $('#status').onclick = e => {
       const b = e.target.closest('[data-x]'); if (!b) return;
@@ -1060,7 +1067,7 @@
     $('.riel').setAttribute('aria-valuenow', Math.round(p));
     $('#lbar').style.width = $('#lglow').style.left = p + '%';
   }
-  const UI_ART = ['inicio/maquina', 'inicio/online', 'inicio/ajustes', 'inicio/reglas', 'inicio/oro', 'inicio/oscuro', 'inicio/corto', 'btn-gold', 'btn-dark', 'btn-empezar', 'btn-cambiar', 'btn-tirar', 'panel', 'divider', 'status', 'name-frame2', 'plaque', 'tab-on', 'tab-off', 'tag-ruta', 'tag-ejercito', 'sel-on', 'sel-off', 'juego/menu', 'juego/costes', 'juego/cronica', 'ico-reglas']
+  const UI_ART = ['inicio/maquina', 'inicio/online', 'inicio/ajustes', 'inicio/reglas', 'inicio/oro', 'inicio/oscuro', 'inicio/corto', 'btn-gold', 'btn-dark', 'btn-empezar', 'btn-cambiar', 'btn-tirar', 'panel', 'divider', 'status', 'name-frame2', 'plaque', 'tab-on', 'tab-off', 'sel-on', 'sel-off', 'juego/menu', 'juego/costes', 'juego/cronica', 'ico-reglas']
     .concat(Object.values(TILE).map(t => 'juego/' + t), ['juego/estado','juego/turno','juego/jugador','juego/dock','juego/oro'], ['gondor', 'rohan', 'mordor', 'elfos', 'isengard', 'enanos'].flatMap(f => ['plq-' + f, 'crest-' + f]));
   async function boot() {
     let done = 0; const total = UI_ART.length + 17 + 6;

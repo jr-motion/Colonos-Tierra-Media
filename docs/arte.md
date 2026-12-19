@@ -8,6 +8,7 @@ Los archivos GLB están en `assets/models/`. Los diez originales de esta entrega
 | Elemento | Archivo | Origen |
 |---|---|---|
 | Marcadores, botones y barra de acciones | `assets/ui/juego/` (15 WebP) | usuario, 19-12-2026 |
+| Gran Ruta y Ejército dentro del marcador | `assets/ui/juego/oro.webp` con texto en Crimson | usuario, 19-12-2026 |
 | Marco compartido de partida y título de comercio | `assets/ui/comercio/` (marco, emblema y título) | usuario, 19-12-2026 |
 | Carga e inicio | `ui/inicio/` | Mapas, Barad-dûr, título, botones e iconos. Crimson Pro y EB Garamond con licencias OFL |
 | Configuración local | `ui/partida/` | Marco sin texto y seis pares de placas. Las dos placas de Mordor proceden de los JPEG individuales del usuario, el resto del ZIP |
@@ -35,7 +36,7 @@ Los archivos GLB están en `assets/models/`. Los diez originales de esta entrega
 | Pantalla de carga apaisada (iPad y pantallas ≥ 3:4) | `loading-land.webp` (2048 px, barra vaciada) + `loading-land-fill.webp` (relleno dorado 865×47) | usuario, 16-12-2026 |
 | Pantalla de carga y título | `loading-bg.webp` (fondo vertical 1449×2576 con la barra vaciada), `loading-fill.webp`, `loading-blur2.jpg`, `logo.webp`, `title-top.webp` | usuario, Gemini (16-12-2026) |
 | Números dorados 0-10 | `assets/num/0..10.webp` (alto 128; el 0 sale del 10) | usuario, 16-12-2026 |
-| Placa de jugador vacía (9-slice) + etiquetas | `plaque.webp`, `tag-ruta.webp`, `tag-ejercito.webp` | usuario, 16-12-2026 |
+| Placa y etiquetas anteriores (en desuso) | `plaque.webp`, `tag-ruta.webp`, `tag-ejercito.webp` | usuario, 16-12-2026 |
 | Marco del nombre nuevo | `name-frame2.webp` (madera con runas, texto borrado) | usuario, 16-12-2026 |
 | Pestañas del comercio | `tab-on.webp` (oro), `tab-off.webp` (madera), simétricas y sin texto | usuario, 16-12-2026 |
 | Botones con texto | `btn-maquina`, `btn-online`, `btn-empezar`, `btn-cambiar`, `btn-tirar` (.webp) | usuario, Gemini |
