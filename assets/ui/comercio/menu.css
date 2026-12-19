@@ -1,0 +1,69 @@
+.modal:has(.ventana){align-items:center;overflow:auto;background:#06151bc9;backdrop-filter:blur(2px);padding:calc(12px + var(--sa-t)) 10px calc(12px + var(--sa-b));overscroll-behavior:contain}
+.sheet:has(.ventana){padding:0;margin:auto;width:min(100%,436px);overflow:visible;max-height:none;border:0;border-image:none}
+.ventana{position:relative;background:linear-gradient(135deg,#20302f,#11191e) center/94% 84% no-repeat,url(marco.webp) center/100% 100% no-repeat;padding:25px 6.6% 25px;font:500 16px/1.12 Crimson,Georgia,serif;color:#f4e4c2;text-align:center;container-type:inline-size}
+.sheet:has(.mercado){padding-top:36px}
+.mercado{padding-top:44px}
+.mercado:before{content:'';position:absolute;top:-35px;left:50%;transform:translateX(-50%);width:68px;height:76px;background:#172328 url(emblema.webp) center/100% 100% no-repeat;clip-path:polygon(50% 0,100% 24%,100% 73%,50% 100%,0 73%,0 24%)}
+.mercado h2{height:30px;background:url(titulo.webp) center/contain no-repeat;font-size:0;margin:0 auto 13px}
+.ventana h2:after{display:none}
+.ventana .tabs{border:1px solid #977749;border-radius:6px;padding:3px;gap:4px;margin:0 0 13px}
+.ventana .tabs button,.mercado .row button{padding:0 3px;flex:1;aspect-ratio:auto;height:36px;border:1px solid #806c4b;border-radius:4px;background:linear-gradient(#2b393c,#172225);color:#f7e7c9;font:600 clamp(13px,4.7cqw,17px)/1 Crimson,Georgia,serif}
+.ventana .tabs button.on,.mercado .row button:last-child{transform:none;color:#271a0d;background:linear-gradient(115deg,#aa8041,#ebca82 45%,#af8141);border-color:#f1ce7b;box-shadow:inset 0 0 0 1px #ffefb83d;text-shadow:none}
+.ventana .mut{color:#e4d7b9;font:400 clamp(13px,4.45cqw,16px)/1.12 Crimson,serif;margin:0 0 14px}
+.ventana h3.cz{font:600 16px/1.12 EBG,serif;text-align:center;text-transform:uppercase;letter-spacing:.045em;color:#e5ba76;margin:15px 0 9px}
+.ventana .pick button{background:#121d20;padding:4px 3px;border-radius:5px;box-shadow:inset 0 0 0 1px #85704e;position:relative;font-size:14px}
+.ventana .pick button.on{box-shadow:inset 0 0 0 2px #ffd886,0 0 9px #edb04aab}
+.ventana .pick button:disabled{opacity:.55}
+.ventana .pick img{width:100%;max-width:60px;border-radius:3px}
+.ventana .pick b{display:block;width:80%;background:#172326;border:1px solid #c6a066;color:#ffe7b0;border-radius:4px;margin:-11px auto -10px;position:relative;font:600 16px/1.25 Crimson,serif}
+.ventana .pick+.cz{margin-top:24px}
+.ventana .stp{gap:4px}
+.ventana .stp .sr{gap:4px}
+.ventana .stp .pm{background:linear-gradient(#29393e,#152124);height:32px;border:1px solid #ae8a55;border-image:none;border-radius:5px;filter:none;color:#f2ce90;font:500 23px/1 Crimson,serif}
+.ventana .stp .cp{width:72%}
+.ventana .stp .cp b{bottom:50%;transform:translate(-50%,50%);background:#19262b;color:#ffe7b6;border:1px solid #cba765;min-width:24px;height:24px;font:600 16px/22px Crimson,serif}
+.ventana .stp small{font:400 clamp(10px,3.8cqw,14px)/1.1 Crimson,serif;color:#efdcbb;margin:0}
+.mercado .row{display:flex;gap:10px;margin-top:23px}
+.mercado .row button{height:40px;font-size:18px}
+.ventana button:disabled{opacity:.5}
+.mercado #tresp:empty{display:none}
+.ventana button:active:not(:disabled){filter:brightness(1.22)}
+@media(max-height:720px){.ventana{padding-block:18px}.mercado{padding-top:38px}.ventana h3.cz,.mercado .row{margin:8px 0}.ventana .mut{margin-bottom:5px}.ventana .stp .cp{width:60%}}
+
+/* Ventanas de la partida. El título ilustrado se conserva en comercio. */
+.ventana:not(.mercado) h2{
+  margin:0 0 14px;font:600 clamp(21px,8cqw,29px)/1.06 EBG,Georgia,serif;
+  font-variant:small-caps;text-transform:none;overflow-wrap:anywhere;
+  background:linear-gradient(#ffedb4,#dfb361 60%,#bb8447) text;color:transparent;
+}
+.ventana .rules,.ventana .opt,.ventana .score{text-align:left;font:500 17px/1.16 Crimson,Georgia,serif}
+.ventana .rules{max-height:52svh;overflow:auto;overscroll-behavior:contain;padding:0 8px;scrollbar-color:#997c48 transparent}
+.ventana .rules h3{font:600 19px/1.1 EBG,Georgia,serif;color:#edc681}
+.ventana .rules h3:first-child{margin-top:0}
+.ventana .rules :is(p,li){font:400 16px/1.25 Crimson,Georgia,serif}
+.ventana .opt{margin:12px 0}
+.ventana .score b{white-space:nowrap}
+.ventana .fac{border:1px solid #927849;background:#152226;border-radius:5px}
+.ventana .fac b{font:600 18px/1 EBG,Georgia,serif;overflow-wrap:anywhere}
+.ventana img{max-width:100%}
+.ventana .row.end{justify-content:center;gap:8px}
+.ventana .row.end .btn{flex:1 1 120px}
+.ventana .btn,.mercado .row button:last-child{
+  min-height:46px;height:auto;padding:2px 6px;border:12px solid transparent;
+  border-image:url(../juego/oro.webp) 44 48 fill / 14px 16px stretch;
+  background:none;border-radius:0;color:#2c1b0b;text-shadow:0 1px #ffefae80;
+  font:700 18px/1.06 Crimson,Georgia,serif;filter:drop-shadow(0 2px 2px #0006);box-shadow:none;
+}
+.ventana .btn.alt,.ventana .opt .btn{
+  padding:7px 12px;border:1px solid #94784c;border-radius:5px;background:linear-gradient(#2b393c,#172225);
+  color:#f7e7c9;text-shadow:0 1px 2px #0008;font-weight:600;filter:none;
+}
+.ventana .opt .btn:not(.alt){border-color:#e4bb70;color:#f7d793;background:#393526}
+.ventana .btn:disabled,.mercado .row button:last-child:disabled{opacity:.55;filter:saturate(.6)}
+.ventana .btn:active:not(:disabled){filter:brightness(1.16)}
+.mercado .row{align-items:stretch}
+.mercado .row button{height:auto;min-height:46px;flex:1 1 0;box-sizing:border-box}
+.ventana #dsum{margin:0 10px;font-size:19px}
+#logp{background:linear-gradient(135deg,#20302f,#11191e) center/94% 84% no-repeat,url(marco.webp) center/100% 100% no-repeat;
+  padding:20px 24px;box-shadow:none;border-radius:0;font:400 16px/1.15 Crimson,Georgia,serif;scrollbar-width:none}
+#logp p:last-child{color:#f7d793}

@@ -141,7 +141,10 @@
   let toastT = null;
   function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
   function modal(html, onClick) {
-    $('#sheet').innerHTML = html; $('#modal').classList.add('on');
+    const sheet = $('#sheet'), overlay = $('#modal');
+    sheet.innerHTML = A.st && A.modalKind !== 'trade' ? `<section class="ventana">${html}</section>` : html;
+    overlay.classList.add('on');
+    if (!sheet.querySelector('.local')) overlay.scrollTop = 0;
     $('#sheet').onclick = e => { const b = e.target.closest('[data-a]'); if (b && onClick) onClick(b.dataset.a, b, e); };
   }
   function closeModal() {
@@ -154,7 +157,7 @@
   const costDots = c => `<span class="cost">${Object.keys(c).map(r => Array(c[r]).fill(`<i style="background:${S.RES_COLOR[r]}"></i>`).join('')).join('')}</span>`;
   /* fichas de la barra de acciones (arte del usuario: icono, nombre y coste ya dibujados) */
   const TILE = { roll: 'dados', road: 'camino', settlement: 'poblado', city: 'ciudad', dev: 'carta', trade: 'comercio', end: 'fin' };
-  const tileUrl = (k, fid) => `assets/ui/act-${k === 'city' && fid === 'gondor' ? 'ciudad-gondor' : TILE[k]}.webp`;
+  const tileUrl = k => `assets/ui/juego/${TILE[k]}.webp`;
 
   function mySeat() { return A.st ? A.st.players.findIndex(p => p.owner === A.me) : -1; }
 
@@ -243,11 +246,10 @@
     changed();
   }
 
-  /* números dorados del usuario (0-10; 11 y más se componen con dígitos) */
-  function numHtml(n, cls, alt, style) {
+  /* Cifras de la partida en texto */
+  function numHtml(n, cls, alt) {
     n = Math.max(0, n | 0);
-    const parts = n <= 10 ? [n] : String(n).split('');
-    return `<i class="${cls || 'num'}" ${style ? `style="${style}"` : ''} role="img" aria-label="${alt || n}">${parts.map(d => `<img src="assets/num/${d}.webp" alt="">`).join('')}</i>`;
+    return `<i class="${cls || 'num'}" aria-label="${alt || n}">${n}</i>`;
   }
 
   /* ---------- render del HUD ---------- */
@@ -265,7 +267,7 @@
       return `Turno de ${esc(cur.name)} (${esc(fac(cur.faction).name)})…`;
     }
     switch (st.phase) {
-      case 'roll': return 'Tu turno: tira los dados <button class="tirar" data-x="roll" aria-label="Tirar los dados"><img src="assets/ui/btn-tirar.webp" alt=""></button>';
+      case 'roll': return 'Tu turno: tira los dados <button class="tirar" data-x="roll" aria-label="Tirar los dados">Tirar</button>';
       case 'robber': {
         const h = A.aim >= 0 && st.hexes[A.aim];
         if (!h) return 'Arrastra la luz del Ojo hasta la región que quieres vigilar';
@@ -278,7 +280,7 @@
         if (A.build) return `Toca dónde construir ${({ road: 'el camino', settlement: 'el poblado', city: 'la ciudad' })[A.build]} <button data-x="cancel">Cancelar</button>`;
         if (st.trade) return 'Esperando respuestas a tu oferta… <button data-x="canceltr">Retirar</button>';
         if (A.holding || performance.now() < A.holdUntil) return 'Los dados ruedan…';
-        return `Sacaste ${st.dice ? numHtml(st.dice[0] + st.dice[1], 'num', '', 'height:30px;margin:-6px 2px') : ''}. Construye, comercia o termina`;
+        return `Sacaste ${st.dice ? numHtml(st.dice[0] + st.dice[1], 'num') : ''}. Construye, comercia o termina`;
     }
     return '';
   }
@@ -302,10 +304,14 @@
     // jugadores
     $('#chips').innerHTML = st.players.map((pl, i) => {
       const f = fac(pl.faction), vp = R.vp(st, i, i === me);
-      const tags = [pl.ai ? 'IA' : (i === me ? 'Tú' : 'Amigo')];
-      const big = (st.lr.p === i ? '<img class="ti" src="assets/ui/tag-ruta.webp" alt="Gran Ruta Comercial">' : '') + (st.la.p === i ? '<img class="ti" src="assets/ui/tag-ejercito.webp" alt="Gran Ejército de Caballería">' : '');
-      return `<div class="chip ${i === st.cur && st.phase !== 'setup' || (st.phase === 'setup' && st.order[st.setup.i] === i) ? 'on' : ''}" style="--c:${S.colorOf(pl.faction)}" data-p="${i}">
-        <b><img src="${crest(pl.faction)}" alt=""><em>${esc(pl.name)}</em></b>${numHtml(vp, 'pv', vp + ' puntos de victoria')}<span class="fn">${esc(f.name)}</span><span class="cc"><i class="bk" style="background-image:url(${cardArt('back')})"></i>${R.cards(pl)} <i class="bk" style="background-image:url(${cardArt('back-dev')});margin-left:6px"></i>${pl.dev.length}<em class="kn"> · ${pl.knights} cab.</em></span>${tags.map(t => `<i class="tg">${t}</i>`).join('')}${big}</div>`;
+      const role = pl.ai ? 'IA' : (i === me ? 'Tú' : 'Amigo');
+      const awards = [
+        st.lr.p === i && '<button class="award" data-award="longest" aria-label="Gran Ruta Comercial">Gran Ruta</button>',
+        st.la.p === i && '<button class="award" data-award="army" aria-label="Gran Ejército de Caballería">Ejército</button>'
+      ].filter(Boolean).join('');
+      return `<div class="chip ${i === st.cur && st.phase !== 'setup' || (st.phase === 'setup' && st.order[st.setup.i] === i) ? 'on' : ''}" style="--c:${pcol(i)}" data-p="${i}">
+        <b title="${esc(pl.name)} · ${esc(f.name)} · ${role} · ${pl.knights} caballeros"><img src="${crest(pl.faction)}" alt="${esc(f.name)}"><em class="${pl.name.length > 10 ? 'long' : ''}">${esc(pl.name)}</em></b>
+        <span class="cc">${numHtml(vp, 'pv', vp + ' puntos de victoria')}<img src="${cardArt('back')}" alt="Recursos"><span>${R.cards(pl)}</span><img src="${cardArt('back-dev')}" alt="Desarrollo"><span>${pl.dev.length}</span></span><span class="awards">${awards}</span></div>`;
     }).join('');
     $('#status').innerHTML = statusText();
     // mano
@@ -329,9 +335,8 @@
       ['trade', 'Comercio', my && !st.trade],
       ['end', 'Terminar el turno', my && !st.trade, my && !canDoAnything(st, me)]
     ];
-    const myFac = (st.players[me] || {}).faction;
     $('#actions').innerHTML = acts.map(([id, label, en, hot]) =>
-      `<button class="act ${hot ? 'hot' : ''} ${A.build === id ? 'sel' : ''}" data-act="${id}" aria-label="${label}" title="${label}" style="background-image:url(${tileUrl(id, myFac)})" ${en ? '' : 'disabled'}></button>`).join('');
+      `<button class="act ${hot ? 'hot' : ''} ${A.build === id ? 'sel' : ''}" data-act="${id}" aria-label="${label}" title="${label}" style="background-image:url(${tileUrl(id)})" ${en ? '' : 'disabled'}></button>`).join('');
     // registro
     $('#logp').innerHTML = st.log.slice(-25).map(l => `<p>${esc(l)}</p>`).join('');
     $('#logp').scrollTop = 1e6;
@@ -516,23 +521,26 @@
     A.modalKind = 'trade';
     const st = A.st, me = mySeat(), pl = st.players[me];
     const give = {}, get = {}; let bg = null, bw = null;
-    const draw = () => `<h2>Comercio</h2>
+    const draw = () => `<section class="ventana mercado"><h2>Comercio</h2>
       <div class="tabs"><button class="on" data-a="tab-bank">Banco y puertos</button><button data-a="tab-pl">Con jugadores</button></div>
-      <div id="tb-bank"><p class="mut">Entregas el número indicado y recibes 1 carta.</p>
-      <h3 class="cz" style="font-size:14px">Entregas</h3><div class="pick">${RES.map(r => `<button data-a="bg-${r}" ${pl.res[r] >= R.rate(st, me, r) ? '' : 'disabled'} class="${bg === r ? 'on' : ''}"><img src="${cardArt(r)}" alt="">${R.rate(st, me, r)}:1</button>`).join('')}</div>
-      <h3 class="cz" style="font-size:14px;margin-top:10px">Recibes</h3><div class="pick">${RES.map(r => `<button data-a="bw-${r}" class="${bw === r ? 'on' : ''}"><img src="${cardArt(r)}" alt="">${R.RES_NAME[r]}</button>`).join('')}</div>
-      <div class="row end"><button class="btn alt" data-a="close">Cerrar</button><button class="imgbtn pl" data-a="bank" aria-label="Cambiar" ${bg && bw && bg !== bw ? '' : 'disabled'}><img src="assets/ui/btn-cambiar.webp" alt=""></button></div></div>
-      <div id="tb-pl" hidden><p class="mut">Tu oferta llega a todos; el primero que acepte cierra el trato.</p>
-      <h3 class="cz" style="font-size:14px">Das</h3>${stepper('g', pl.res, give)}
-      <h3 class="cz" style="font-size:14px">Pides</h3>${stepper('w', null, get)}
+      <div id="tb-bank"><p class="mut">Entrega la cantidad indicada y recibe una carta.</p>
+      <h3 class="cz">Entregas</h3><div class="pick">${RES.map(r => `<button data-a="bg-${r}" ${pl.res[r] >= R.rate(st, me, r) ? '' : 'disabled'} class="${bg === r ? 'on' : ''}"><img src="${cardArt(r)}" alt="${R.RES_NAME[r]}"><b>${R.rate(st, me, r)}:1</b></button>`).join('')}</div>
+      <h3 class="cz">Recibes</h3><div class="pick">${RES.map(r => `<button data-a="bw-${r}" ${st.bank[r] ? "" : "disabled"} class="${bw === r ? 'on' : ''}"><img src="${cardArt(r)}" alt="">${R.RES_NAME[r]}</button>`).join('')}</div>
+      <div class="row end"><button data-a="close">Cerrar</button><button data-a="bank" aria-label="Cambiar" ${bg && bw && bg !== bw ? '' : 'disabled'}>Cambiar</button></div></div>
+      <div id="tb-pl" hidden><p class="mut">La oferta llega a todos. El primero que acepte cierra el trato.</p>
+      <h3 class="cz">Das</h3>${stepper('g', pl.res, give)}
+      <h3 class="cz">Pides</h3>${stepper('w', null, get)}
       <div id="tresp" class="mut"></div>
-      <div class="row end"><button class="btn alt" data-a="close">Cerrar</button><button class="btn" data-a="offer">Ofrecer</button></div></div>`;
+      <div class="row end"><button data-a="close">Cerrar</button><button data-a="offer" disabled>Enviar oferta</button></div></div></section>`;
     modal(draw(), (a) => {
       if (a === 'tab-bank' || a === 'tab-pl') {
         $('#tb-bank').hidden = a !== 'tab-bank'; $('#tb-pl').hidden = a !== 'tab-pl';
         document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.a === a)); return;
       }
-      if (stepHandler('g', give, pl.res)(a) || stepHandler('w', get, null)(a)) return;
+      if (stepHandler('g', give, pl.res)(a) || stepHandler('w', get, null)(a)) {
+        $('#tb-pl [data-a="offer"]').disabled = !RES.some(r => give[r]) || !RES.some(r => get[r]);
+        return;
+      }
       if (a.startsWith('bg-') || a.startsWith('bw-')) {
         if (a.startsWith('bg-')) bg = a.slice(3); else bw = a.slice(3);
         document.querySelectorAll('[data-a^="bg-"],[data-a^="bw-"]').forEach(b => b.classList.toggle('on', b.dataset.a === 'bg-' + bg || b.dataset.a === 'bw-' + bw));
@@ -543,6 +551,7 @@
       if (a === 'close') { A.myOffer = false; if (A.st.trade && A.st.trade.from === me) dispatch({ t: 'cancelTrade' }); closeModal(); }
     });
   }
+
   /* La oferta propia se cerró (alguien aceptó o todos rechazaron): antes el texto se quedaba en «pensando…» */
   function tradeResolved() {
     const st = A.st, me = mySeat();
@@ -775,7 +784,7 @@
   }
 
   function viewCard(k) {
-    modal(`<div style="display:grid;place-items:center"><img src="${cardArt(k)}" alt="" style="width:min(320px,80vw);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)"></div>
+    modal(`<div style="display:grid;place-items:center"><img src="${cardArt(k)}" alt="" style="width:min(320px,100%,45svh);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)"></div>
       <div class="row end"><button class="btn" data-a="close">Cerrar</button></div>`, () => closeModal());
   }
   function loadSettings() { const s = ls.get('tm-settings'); if (s) Object.assign(A.set, s); if (A.set.sound === undefined) A.set.sound = true; S.setQuality(A.set.low); if (window.Sfx) Sfx.set(A.set.sound); }
@@ -1037,6 +1046,10 @@
       else if (k === 'end') { A.build = null; dispatch({ t: 'end' }); }
     };
     $('#hand').onclick = e => { const b = e.target.closest('[data-dev]'); if (b) return showDev(b.dataset.dev); const v = e.target.closest('[data-view]'); if (v) viewCard(v.dataset.view); };
+    $('#chips').onclick = e => {
+      const badge = e.target.closest('[data-award]');
+      if (badge && !A.paused && !A.intro) viewCard(badge.dataset.award);
+    };
     $('#bCost').onclick = () => viewCard('costs');
     $('#status').onclick = e => {
       const b = e.target.closest('[data-x]'); if (!b) return;
@@ -1054,15 +1067,15 @@
     $('.riel').setAttribute('aria-valuenow', Math.round(p));
     $('#lbar').style.width = $('#lglow').style.left = p + '%';
   }
-  const UI_ART = ['inicio/maquina', 'inicio/online', 'inicio/ajustes', 'inicio/reglas', 'inicio/oro', 'inicio/oscuro', 'inicio/corto', 'btn-gold', 'btn-dark', 'btn-empezar', 'btn-cambiar', 'btn-tirar', 'panel', 'divider', 'status', 'name-frame2', 'plaque', 'tab-on', 'tab-off', 'tag-ruta', 'tag-ejercito', 'sel-on', 'sel-off', 'hud-menu', 'hud-costes', 'hud-cronica', 'ico-reglas']
-    .concat(Object.values(TILE).map(t => 'act-' + t), ['act-ciudad-gondor'], ['gondor', 'rohan', 'mordor', 'elfos', 'isengard', 'enanos'].flatMap(f => ['plq-' + f, 'crest-' + f]));
+  const UI_ART = ['inicio/maquina', 'inicio/online', 'inicio/ajustes', 'inicio/reglas', 'inicio/oro', 'inicio/oscuro', 'inicio/corto', 'btn-gold', 'btn-dark', 'btn-empezar', 'btn-cambiar', 'btn-tirar', 'panel', 'divider', 'status', 'name-frame2', 'plaque', 'tab-on', 'tab-off', 'sel-on', 'sel-off', 'juego/menu', 'juego/costes', 'juego/cronica', 'ico-reglas']
+    .concat(Object.values(TILE).map(t => 'juego/' + t), ['juego/estado','juego/turno','juego/jugador','juego/dock','juego/oro'], ['gondor', 'rohan', 'mordor', 'elfos', 'isengard', 'enanos'].flatMap(f => ['plq-' + f, 'crest-' + f]));
   async function boot() {
-    let done = 0; const total = UI_ART.length + 11 + 17 + 6;
+    let done = 0; const total = UI_ART.length + 17 + 6;
     const tick = () => progress(8 + 80 * (++done / total));
     progress(6);
     const prefs = ls.get('tm-prefs'); if (prefs) { A.name = prefs.name || ''; A.faction = prefs.faction || 'gondor'; }
     try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
-    const uiArt = Promise.all(UI_ART.map(k => 'assets/ui/' + k + '.webp').concat(Array.from({ length: 11 }, (_, i) => 'assets/num/' + i + '.webp')).map(src => new Promise(ok => { const im = new Image(); im.onload = im.onerror = () => { tick(); ok(); }; im.src = src; })));
+    const uiArt = Promise.all(UI_ART.map(k => 'assets/ui/' + k + '.webp').map(src => new Promise(ok => { const im = new Image(); im.onload = im.onerror = () => { tick(); ok(); }; im.src = src; })));
     await Promise.all(RES.concat(DEVS, ['back', 'back-dev', 'longest', 'army', 'costs']).map(k => new Promise(ok => {
       const img = new Image(); img.onload = () => { A.art[k] = img.src; tick(); ok(); }; img.onerror = () => { A.art[k] = Cards.draw(k); tick(); ok(); }; img.src = 'assets/cards/' + k + '.webp';
     })));
