@@ -623,14 +623,28 @@
     A.faction = id;
     document.querySelectorAll('.plq').forEach(b => { const on = b.dataset.a === 'f-' + id; b.classList.toggle('on', on); if (on) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } });
   }
+  // Mantén el botón de texto hasta poder mostrar las dos caras sin imágenes rotas.
+  async function loadKingdomArt(button, id) {
+    const loadFace = async suffix => {
+      const url = 'assets/ui/partida/' + id + suffix + '.webp?v=2';
+      for (const retry of ['', '&retry=1']) {
+        const image = new Image();
+        image.alt = '';
+        image.src = url + retry;
+        try {
+          await image.decode();
+          if (image.naturalWidth) return image;
+        } catch { /* Si también falla el segundo intento se conserva el texto. */ }
+      }
+      return null;
+    };
+    const [normal, gold] = await Promise.all([loadFace(''), loadFace('-oro')]);
+    if (normal && gold && button.isConnected) button.replaceChildren(normal, gold);
+  }
   function showLocalSetup(designOnly = false) {
-    const kingdoms = S.FACTIONS.map(f => {
-      const renamed = custom.names[f.id]?.name || custom.names[f.id]?.city;
-      const base = 'assets/ui/partida/' + f.id;
-      const face = renamed ? `<strong>${esc(f.name)}</strong><span>Ciudad: ${esc(f.city)}</span>`
-        : `<img alt="" src="${base}.webp"><img alt="" src="${base}-oro.webp">`;
-      return `<button data-a="f-${f.id}" aria-pressed="${A.faction === f.id}" aria-label="${esc(f.name)}, ciudad ${esc(f.city)}">${face}</button>`;
-    }).join('');
+    const kingdoms = S.FACTIONS.map(f =>
+      `<button data-a="f-${f.id}" aria-pressed="${A.faction === f.id}" aria-label="${esc(f.name)}, ciudad ${esc(f.city)}"><strong>${esc(f.name)}</strong><span>Ciudad: ${esc(f.city)}</span></button>`
+    ).join('');
     modal(`<section class="local">
       <header><div class="torre"></div><h2>Partida contra la<br> máquina</h2>
       <p>Elige tu nombre, tu reino y cuántos rivales.</p></header>
@@ -655,6 +669,10 @@
       if (a.startsWith('f-')) A.faction = a.slice(2);
       else A.rivals = Number(a.slice(1));
       button.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === button));
+    });
+    document.querySelectorAll('#sheet .kingdoms button').forEach(button => {
+      const id = button.dataset.a.slice(2);
+      if (!custom.names[id]?.name && !custom.names[id]?.city) loadKingdomArt(button, id);
     });
     $('#sheet').scrollTop = 0;
     $('#iname').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); };

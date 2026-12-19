@@ -1,5 +1,8 @@
 # Decisiones
 
+## Placas de reino (19-12-2026)
+- El selector local conserva el nombre y la ciudad hasta decodificar las dos imágenes del reino. Cada imagen admite un reintento con otra URL. Si alguna falla, el botón de texto sigue permitiendo seleccionar el reino y ver su estado dorado. Se mantienen los nombres personalizados.
+
 ## Interfaz de partida y comercio (19-12-2026)
 - Las bonificaciones se muestran como botones dorados dentro del marcador. Si ambas corresponden al mismo jugador se apilan para que las dos sigan siendo legibles. Cada botón abre la carta pública correspondiente.
 - Las ventanas de partida comparten marco y tipografía. El casco identifica únicamente el comercio para dejar más espacio a cartas y títulos. El botón oro.webp se escala por zonas para conservar las esquinas. El dorado destaca la acción principal y las alternativas, incluida la salida sin guardar, usan fondo oscuro. La crónica conserva su posición lateral.
