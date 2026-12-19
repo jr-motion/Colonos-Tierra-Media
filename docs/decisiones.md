@@ -1,7 +1,9 @@
 # Decisiones
 
-## Placas de reino (19-12-2026)
-- El selector local conserva el nombre y la ciudad hasta decodificar las dos imágenes del reino. Cada imagen admite un reintento con otra URL. Si alguna falla, el botón de texto sigue permitiendo seleccionar el reino y ver su estado dorado. Se mantienen los nombres personalizados.
+## Estrategias por reino (19-12-2026)
+- La IA comparte reglas y costes. Cada reino pondera decisiones sin poderes adicionales. Mordor busca encadenar caminos, Rohan compra desarrollo y moviliza Montaraces, Gondor diversifica la producción, los elfos buscan puertos útiles, los enanos concentran mineral y trigo para ciudades e Isengard disputa cruces y dirige el Nazgûl al líder.
+- La intensidad varía según los números del tablero y el asiento para conservarla al reanudar sin cambiar los guardados. Las victorias directas mediante construcción, Gran Ruta o Gran Ejército tienen prioridad. No se exploran todas las secuencias de acciones de un turno.
+- Rohan reserva recursos para ciudades antes de comprometerse con el ejército. Se moderó el incentivo de los puertos para evitar perder producción. Las ofertas activas y la memoria quedan para la fase 2.
 
 ## Interfaz de partida y comercio (19-12-2026)
 - Las bonificaciones se muestran como botones dorados dentro del marcador. Si ambas corresponden al mismo jugador se apilan para que las dos sigan siendo legibles. Cada botón abre la carta pública correspondiente.
