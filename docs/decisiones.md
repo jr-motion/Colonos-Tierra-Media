@@ -1,5 +1,10 @@
 # Decisiones
 
+## Entrada de la partida (19-12-2026)
+- La preparación se muestra antes de montar el tablero. La escena dibuja la posición inicial con tiempo cero antes de activar el bucle. Así la carga de gráficos no consume la entrada.
+- Mantener la luz del Ojo a intensidad cero durante la entrada evita duplicar programas de sombreado. Se conserva la geometría de los modelos.
+- El salto requiere pulsar y soltar sobre la entrada visible. Un toque para saltar no puede colocar también un poblado.
+
 ## Modelos del 18-12-2026
 - Para estos diez GLB se conserva toda la geometría recibida. La reducción anterior produjo roturas visibles. Esta excepción sustituye a la receta del 16-12 y a los objetivos de reducción de AGENTS.md para este lote.
 - Casita representa los poblados y el puente representa los caminos de todos los reinos. Cada puerto comparte el modelo de barco y mantiene su etiqueta comercial y balanceo. Barad-dûr corresponde a la ciudad de Mordor. La torre del fondo se conserva.

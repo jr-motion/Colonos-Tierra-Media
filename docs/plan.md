@@ -33,6 +33,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
+| 19-12-2026 | Codex | Arranque por etapas, primer fotograma con el reloj parado y salto por toque completo. Pendiente de validar en iPhone |
 | 18-12-2026 | Codex | Diez modelos sin reducción de malla, barcos compartidos y colisiones ajustadas al puente |
 | 18-12-2026 | Claude | Migración: el repo pasa a ser la única fuente de verdad; docs en `docs/` y `AGENTS.md` para Codex. Sin cambios de código |
 | 17-12-2026 v13.3 | Claude | Los dados chocan con el tamaño real de poblados, ciudades (cilindro con el radio de la peana y la altura del modelo) y Nazgûl: antes atravesaban Minas Tirith y otras figuras. Si ninguna tirada sale limpia, se elige la que deja más dados en el suelo |

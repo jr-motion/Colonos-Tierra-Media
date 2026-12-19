@@ -39,8 +39,22 @@
     robber: 'nazgul', boat: 'barco'
   };
   const defModels = {};
+  const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
+  const models = [];
   function loadGlb(loader, id, ok, fail) {
-    loader.load('assets/models/' + id + '.glb', ok, undefined, fail);
+    // Una descarga atascada no debe bloquear el tablero ni cambiar figuras a mitad de la entrada.
+    models.push(new Promise(resolve => {
+      let pending = true;
+      const finish = gl => {
+        if (!pending) return;
+        pending = false;
+        clearTimeout(timeout);
+        try { if (gl) ok(gl); else fail(); }
+        finally { resolve(); }
+      };
+      const timeout = setTimeout(() => finish(null), 15000);
+      loader.load('assets/models/' + id + '.glb', finish, undefined, () => finish(null));
+    }));
   }
   function loadDefaultModels() {
     if (!T.GLTFLoader) return;
@@ -48,19 +62,7 @@
     Object.entries(DEFAULT_MODELS).forEach(([k, f]) => (files[f] = files[f] || []).push(k));
     Object.entries(files).forEach(([f, keys]) => loadGlb(loader, f, g => {
       keys.forEach(k => (defModels[k] = g.scene));
-      if (keys.includes('boat')) {
-        // Si ya empezó la entrada, conservar el grupo animado y su posición.
-        for (const p of pulses) if (p.boat) fitBoat(p.boat);
-      } else refreshPieces();
     }, () => console.warn('No se pudo cargar', f)));
-  }
-  function refreshPieces() {
-    if (!robber) return;
-    const vis = robber.visible, pos = robber.position.clone();
-    scene.remove(robber); robber = makeRobber(); robber.visible = vis; robber.position.copy(pos); scene.add(robber);
-    if (!st0) return;
-    clear(pieceG); pieces.v = {}; pieces.e = {};
-    sync(st0, false);
   }
 
   function mat(c, o) {
@@ -102,7 +104,7 @@
   }
 
   /* ---------- inicio ---------- */
-  function init(el, pick) {
+  async function init(el, pick) {
     container = el; onPick = pick;
     if (T.ColorManagement) T.ColorManagement.legacyMode = false;
     renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -138,14 +140,14 @@
     boardG = new T.Group(); pieceG = new T.Group(); spotG = new T.Group(); fxG = new T.Group();
     scene.add(boardG, pieceG, spotG, fxG);
     loadTextures();
-    makeWater();
+    loadDefaultModels();
+    await makeWater();
     robber = makeRobber(); robber.visible = false; scene.add(robber);
     /* sombra del Nazgûl: la región bloqueada se oscurece */
     shadowHex = new T.Mesh(new T.CircleGeometry(TILE_R * 0.99, 6), new T.MeshBasicMaterial({ color: '#05000a', transparent: true, opacity: 0.0, depthWrite: false }));
     shadowHex.rotation.x = -Math.PI / 2; shadowHex.renderOrder = 3; shadowHex.visible = false; scene.add(shadowHex);
     makeEyeBeam();
     loadNums();
-    loadDefaultModels();
     clock = new T.Clock();
     setupPick();
     window.addEventListener('resize', resize); resize();
@@ -191,9 +193,9 @@
         if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside;
         const ex = xi - xj, ez = zi - zj, wx = x - xj, wz = z - zj;
         const t = Math.max(0, Math.min(1, (wx * ex + wz * ez) / (ex * ex + ez * ez)));
-        d = Math.min(d, Math.hypot(wx - ex * t, wz - ez * t));
+        d = Math.min(d, (wx - ex * t) ** 2 + (wz - ez * t) ** 2);
       }
-      return inside ? -d : d;
+      return (inside ? -1 : 1) * Math.sqrt(d);
     };
   }
   /* desplazamiento hacia fuera con inglete (para la franja de espuma) */
@@ -212,39 +214,47 @@
   const wavy = (x, z) => 0.035 * Math.sin(x * 5.1 + z * 2.3) + 0.025 * Math.sin(z * 6.7 - x * 1.9) + 0.015 * Math.sin((x - z) * 11.3);
   const SHORE = 0.21; // anchura de playa seca desde el borde de las losetas
 
-  function waterNormalMap() {
+  async function waterNormalMap() {
     const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
     const g = c.getContext('2d'), img = g.createImageData(N, N), d = img.data;
     // suma de ondas con frecuencias enteras: textura que se repite sin costuras
     const W = [[2, 3, 0.55, 0.3], [5, -2, 0.42, 1.7], [-3, 5, 0.38, 2.9], [7, 4, 0.26, 0.8], [-6, -7, 0.22, 4.1], [9, -5, 0.18, 5.3], [3, 10, 0.16, 1.1],
       [-11, 4, 0.12, 2.2], [12, 7, 0.1, 3.6], [-8, 13, 0.09, 0.4], [15, -9, 0.07, 4.8], [-14, -12, 0.06, 1.9], [4, -17, 0.05, 5.9], [19, 3, 0.04, 3.1]];
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      let dx = 0, dy = 0;
-      W.forEach(([kx, ky, a, ph]) => { const f = Math.cos((kx * x + ky * y) / N * Math.PI * 2 + ph) * a; dx += f * kx; dy += f * ky; });
-      const s = 0.045, nx = -dx * s, ny = -dy * s, l = Math.hypot(nx, ny, 1), o = (y * N + x) * 4;
-      d[o] = (nx / l * 0.5 + 0.5) * 255; d[o + 1] = (ny / l * 0.5 + 0.5) * 255; d[o + 2] = (1 / l * 0.5 + 0.5) * 255; d[o + 3] = 255;
+    let slice = performance.now();
+    for (let y = 0; y < N; y++) {
+      if (performance.now() - slice > 7) { await nextFrame(); slice = performance.now(); }
+      for (let x = 0; x < N; x++) {
+        let dx = 0, dy = 0;
+        W.forEach(([kx, ky, a, ph]) => { const f = Math.cos((kx * x + ky * y) / N * Math.PI * 2 + ph) * a; dx += f * kx; dy += f * ky; });
+        const s = 0.045, nx = -dx * s, ny = -dy * s, l = Math.hypot(nx, ny, 1), o = (y * N + x) * 4;
+        d[o] = (nx / l * 0.5 + 0.5) * 255; d[o + 1] = (ny / l * 0.5 + 0.5) * 255; d[o + 2] = (1 / l * 0.5 + 0.5) * 255; d[o + 3] = 255;
+      }
     }
     g.putImageData(img, 0, 0);
     const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
   }
 
-  function bedTexture(shoreS) {
+  async function bedTexture(shoreS) {
     const N = 768, cv = document.createElement('canvas'); cv.width = cv.height = N;
     const g = cv.getContext('2d'), img = g.createImageData(N, N), d = img.data;
     const IN = [75, 59, 41], SAND = [232, 214, 164], WET = [201, 173, 114], MID = [63, 140, 151], DEEP = [23, 63, 92];
     const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-    for (let r = 0; r < N; r++) for (let q = 0; q < N; q++) {
-      const x = -10 + 20 * (q + 0.5) / N, z = -10 + 20 * (r + 0.5) / N;
-      let col;
-      if (Math.hypot(x, z) > 9.5) col = DEEP;
-      else {
-        const s = shoreS(x, z);
-        if (s < 0) col = mix(IN, SAND, sstep(-0.05, 0, s));
-        else if (s < SHORE) col = mix(SAND, WET, sstep(SHORE - 0.06, SHORE, s));
-        else if (s < 1.2) col = mix(WET, MID, sstep(SHORE, 1.2, s));
-        else col = mix(MID, DEEP, sstep(1.2, 3.5, s));
+    let slice = performance.now();
+    for (let r = 0; r < N; r++) {
+      if (performance.now() - slice > 7) { await nextFrame(); slice = performance.now(); }
+      for (let q = 0; q < N; q++) {
+        const x = -10 + 20 * (q + 0.5) / N, z = -10 + 20 * (r + 0.5) / N;
+        let col;
+        if (Math.hypot(x, z) > 9.5) col = DEEP;
+        else {
+          const s = shoreS(x, z);
+          if (s < 0) col = mix(IN, SAND, sstep(-0.05, 0, s));
+          else if (s < SHORE) col = mix(SAND, WET, sstep(SHORE - 0.06, SHORE, s));
+          else if (s < 1.2) col = mix(WET, MID, sstep(SHORE, 1.2, s));
+          else col = mix(MID, DEEP, sstep(1.2, 3.5, s));
+        }
+        const k = (r * N + q) * 4; d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255;
       }
-      const k = (r * N + q) * 4; d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255;
     }
     g.putImageData(img, 0, 0);
     /* huecos grabados de las regiones: se ven durante la entrada, luego las losetas los tapan (la raya oscura queda en las juntas) */
@@ -257,7 +267,7 @@
     });
     const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t;
   }
-  function makeWater() {
+  async function makeWater() {
     const pts = islandOutline(), sdf = makeSdf(pts);
     island = { pts, sdf };
     const SPAN = 20, P = 5; // P: periodo de las ondas en unidades del mundo (SPAN/2 múltiplo de P)
@@ -266,7 +276,9 @@
     const bed = new T.PlaneGeometry(SPAN, SPAN, 240, 240); bed.rotateX(-Math.PI / 2);
     const bp = bed.attributes.position, c = new T.Color();
     const shoreS = (x, z) => { const s0 = sdf(x, z); return s0 + wavy(x, z) * sstep(0.03, 0.12, s0); };
+    let slice = performance.now();
     for (let i = 0; i < bp.count; i++) {
+      if (!(i % 1024) && performance.now() - slice > 7) { await nextFrame(); slice = performance.now(); }
       const s = shoreS(bp.getX(i), bp.getZ(i));
       let y;
       /* junto a las losetas el lecho es llano (0,11): si la pendiente empezaba en el mismo borde, la pared del prisma cortaba los triángulos
@@ -278,11 +290,11 @@
     }
     bed.computeVertexNormals();
     /* el color va en una textura (un píxel = 2,6 cm de tablero): con colores por vértice la orilla salía en dientes de sierra */
-    const bedM = new T.Mesh(bed, new T.MeshStandardMaterial({ map: bedTexture(shoreS), roughness: 0.95 }));
+    const bedM = new T.Mesh(bed, new T.MeshStandardMaterial({ map: await bedTexture(shoreS), roughness: 0.95 }));
     bedM.receiveShadow = true; scene.add(bedM);
 
     /* superficie: transparente en la orilla (se ve la arena) y opaca mar adentro */
-    const nrm = waterNormalMap(), envT = skyEnv(); envTex = envT;
+    const nrm = await waterNormalMap(), envT = skyEnv(); envTex = envT;
     const wmat = (rep) => {
       const nm = nrm.clone(); nm.needsUpdate = true; nm.repeat.set(rep, rep); nm.anisotropy = 4;
       return new T.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.12, metalness: 0, normalMap: nm, normalScale: new T.Vector2(0.32, 0.32), envMap: envT, envMapIntensity: 0.9, depthWrite: false });
@@ -291,6 +303,7 @@
     const wp = wg.attributes.position, wc = [];
     const SH = new T.Color('#8fe3dc'), MI = new T.Color('#1f97bd'), DE = new T.Color('#0d4677'), FOAM = new T.Color('#f4fbff');
     for (let i = 0; i < wp.count; i++) {
+      if (!(i % 1024) && performance.now() - slice > 7) { await nextFrame(); slice = performance.now(); }
       const x = wp.getX(i), z = -wp.getY(i), s = sdf(x, z);
       let a;
       if (s < 1.0) c.copy(SH).lerp(MI, sstep(SHORE, 1.0, s)); else c.copy(MI).lerp(DE, sstep(1.0, 4, s));
@@ -360,10 +373,17 @@
   }
 
   /* ---------- tablero ---------- */
-  function build(st, opts) {
+  async function build(st, opts) {
     if (opts === false) opts = { fly: false };
     opts = opts || {};
+    if (opts.intro) {
+      await nextFrame();
+      await nextFrame();
+      await Promise.all(models);
+    }
     finishIntro(true);
+    timers.length = anims.length = 0;
+    scene.remove(robber); robber = makeRobber(); scene.add(robber);
     st0 = st;
     clear(boardG); clear(pieceG); clear(spotG); clear(fxG);
     morgul = null;
@@ -395,16 +415,41 @@
     st.ports.forEach(pt => { const g = makePort(pt); portGroups.push(g); boardG.add(g); });
     lastEv = st.evn; robberHex = -1;
     sync(st, false);
-    warm(st);
-    if (opts.intro) startIntro(opts.onDone);
-    else { if (opts.fly !== false) flyIn(); if (opts.onDone) opts.onDone(); }
+    if (opts.intro) {
+      await warm(st);
+      startIntro(opts.onDone);
+      // Preparar el primer plano con el reloj parado, incluso con GPU lenta.
+      drawFrame(0, clock.elapsedTime);
+      await nextFrame();
+      drawFrame(0, clock.elapsedTime);
+      intro.shownAt = performance.now();
+    } else { if (opts.fly !== false) flyIn(); if (opts.onDone) opts.onDone(); }
   }
   function clear(g) { while (g.children.length) g.remove(g.children[0]); }
 
-  /* v13 — precalentado: antes de la entrada se compilan TODOS los sombreadores (también los de sombra) y se suben TODAS las texturas
-     con todo visible un instante en un lienzo de 4×4 px. Sin esto, cada cosa que aparece por primera vez (loseta, ficha, polvo, anillo,
-     humo, chispas, figuras de cada reino, la torre) compilaba o subía en mitad de la animación: eso eran los tirones. */
-  function warm(st) {
+  // Three r147 compila de forma síncrona. Usar muestras con la misma niebla y
+  // luces permite ceder entre programas sin mover ni ocultar objetos del tablero.
+  async function compileMaterials() {
+    const sample = new T.Scene(), objects = [];
+    sample.fog = scene.fog;
+    scene.traverse(o => {
+      if (o.isLight) sample.add(o.clone(false));
+      if (o.material) objects.push(o);
+    });
+    let slice = performance.now();
+    for (const o of objects) {
+      const item = o.isSprite ? new T.Sprite(o.material)
+        : o.isPoints ? new T.Points(o.geometry, o.material)
+        : new T.Mesh(o.geometry, o.material);
+      sample.add(item);
+      renderer.compile(sample, camera);
+      sample.remove(item);
+      if (performance.now() - slice > 6) { await nextFrame(); slice = performance.now(); }
+    }
+  }
+
+  // El bucle está parado y la pantalla de preparación cubre los dibujos de prueba.
+  async function warm(st) {
     if (!renderer) return;
     const t0 = performance.now(), hidden = [], temp = [];
     scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
@@ -416,24 +461,33 @@
     { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(3), 3)); add(new T.Points(g, new T.PointsMaterial({ map: sparkTex, size: 0.1, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }))); }
     if (st && st.players) [...new Set(st.players.map(p => p.faction))].forEach(f => ['s', 'c', 'r'].forEach(k => { try { add(makePiece(f, k)); } catch (e) { } }));
     try {
-      renderer.compile(scene, camera);
+      await nextFrame();
+      await compileMaterials();
+      await nextFrame();
       const seen = new Set();
       scene.traverse(o => [].concat(o.material || []).forEach(m => ['map', 'emissiveMap', 'normalMap', 'alphaMap', 'envMap'].forEach(k => {
         const tx = m[k]; if (!tx || seen.has(tx) || tx.isRenderTargetTexture) return; seen.add(tx);
-        const im = tx.image; if (im && (im.width || im.complete || im.data) && renderer.initTexture) renderer.initTexture(tx);
       })));
-      /* un fotograma fuera de pantalla: compila los sombreadores del mapa de sombras */
-      /* se dibuja en 1×1 px de la propia pantalla (un render target compilaría variantes con otra codificación de color que no se usan);
-         el siguiente fotograma del bucle lo tapa antes de que se vea */
-      const vp = renderer.getViewport(new T.Vector4()), sc = renderer.getScissor(new T.Vector4()), st0s = renderer.getScissorTest();
-      renderer.setViewport(0, 0, 1, 1); renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true);
-      renderer.render(scene, camera);
-      /* el número de luces forma parte del programa: la entrada va sin la luz del Ojo y el juego con ella, así que se compilan las dos variantes */
-      if (eye && eye.light) { eye.light.visible = false; renderer.compile(scene, camera); renderer.render(scene, camera); eye.light.visible = true; }
-      renderer.setViewport(vp); renderer.setScissor(sc); renderer.setScissorTest(st0s);
+      let slice = performance.now();
+      for (const tx of seen) {
+        const im = tx.image;
+        if (im && (im.width || im.complete || im.data)) renderer.initTexture(tx);
+        if (performance.now() - slice > 6) { await nextFrame(); slice = performance.now(); }
+      }
+      await nextFrame();
+      const vp = renderer.getViewport(new T.Vector4()), sc = renderer.getScissor(new T.Vector4()), test = renderer.getScissorTest();
+      try {
+        renderer.setViewport(0, 0, 1, 1); renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true);
+        renderer.render(scene, camera);
+      } finally {
+        renderer.setViewport(vp); renderer.setScissor(sc); renderer.setScissorTest(test);
+      }
+      await nextFrame();
     } catch (e) { console.warn('precalentado', e); }
-    temp.forEach(o => fxG.remove(o));
-    hidden.forEach(o => (o.visible = false));
+    finally {
+      temp.forEach(o => fxG.remove(o));
+      hidden.forEach(o => (o.visible = false));
+    }
     warm.ms = Math.round(performance.now() - t0);
   }
   /* calidad adaptativa: si los fotogramas van lentos de forma sostenida, baja la resolución interna (nunca por debajo de 1) */
@@ -1073,7 +1127,7 @@
     robber.visible = true; robberFly = false; if (st0) placeShadow(st0.robber, true);
     controls.enabled = true; busyT = 0;
     if (!silent) { camera.position.copy(homeCam()); controls.target.set(0, 0, 0.3); }
-    if (done) done();
+    if (!silent && done) done();
   }
 
   /* ---------- dados con física (cannon.js) ----------
@@ -1469,7 +1523,8 @@
     const ring = new T.Mesh(new T.TorusGeometry(0.62, 0.035, 6, 6), new T.MeshBasicMaterial({ color: '#ffcf7a', transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
     ring.rotation.x = Math.PI / 2; ring.visible = false;
     const light = new T.SpotLight('#ffa64d', 0, 0, 0.16, 0.6, 1.2);
-    g.add(pool, cone, light, light.target); scene.add(g); scene.add(ring);
+    // Intensidad cero durante la entrada. Mantener el número de luces evita compilar dos variantes.
+    g.add(pool, cone); scene.add(g, light, light.target); scene.add(ring);
     eye = { g, pool, cone, cm, pm, eyeS, halo, ring, light, pos: new T.Vector3(0, 0.262, 0), r: 0.92, k: 0 };
     makeTower();
   }
@@ -1616,13 +1671,15 @@
       else if (st0) eyeToHex(st0.robber, 0.3);
       return true;
     };
-    el.addEventListener('pointercancel', endDrag);
-    el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; if (intro) finishIntro(false); });
+    el.addEventListener('pointercancel', e => { down = null; endDrag(e); });
+    el.addEventListener('pointerdown', e => { down = e.isPrimary && e.button === 0 && (!intro || e.timeStamp >= intro.shownAt) ? { x: e.clientX, y: e.clientY, t: performance.now(), intro } : null; });
     el.addEventListener('pointerup', e => {
       if (endDrag(e)) { down = null; return; }
       if (!down) return;
+      const started = down.intro;
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null;
       if (moved > 10 || dt > 700) return;
+      if (started || intro) { if (started && started === intro) finishIntro(false); return; }
       if (aim) { // un toque en una región también lleva allí la mirada
         const p = ground(e); if (!p) return;
         const h = nearestHex(p.x, p.z, aim.ids), H = G.H[h];
@@ -1641,8 +1698,12 @@
   /* ---------- bucle ---------- */
   const camOff = new T.Vector3();
   function loop() {
-    const real = clock.getDelta(), dt = Math.min(real, 0.05), t = clock.elapsedTime;
+    const real = clock.getDelta();
+    if (document.hidden) return;
     adapt(real);
+    drawFrame(Math.min(real, 0.05), clock.elapsedTime);
+  }
+  function drawFrame(dt, t) {
     simTime += dt;
     for (let i = timers.length - 1; i >= 0; i--) { const tm = timers[i]; if (tm && tm.t <= simTime) { timers.splice(i, 1); tm.fn(); } }
     for (let i = anims.length - 1; i >= 0; i--) {
