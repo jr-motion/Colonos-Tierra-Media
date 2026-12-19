@@ -1,0 +1,58 @@
+/* Configuración local. El diálogo online sigue usando las placas antiguas. */
+.modal:has(.local){padding:0;background:#111b20 url(assets/ui/inicio/vertical.webp) center/cover}
+.sheet:has(.local){
+  width:100%;height:100%;max-height:none;display:flex;padding:calc(var(--sa-t) + 14px) 0 calc(var(--sa-b) + 20px);
+  border:none;border-image:none;filter:none;animation:none;overscroll-behavior:contain
+}
+.local{
+  width:min(83vw,48svh,510px);margin:auto;container-type:inline-size;text-align:center;
+  font:500 18px/1.1 Crimson,Georgia,serif;color:#f5e9d4;text-shadow:0 2px 4px #000
+}
+.local .torre{width:16%;margin:0 auto 7cqw}
+.sheet .local h2{
+  padding:0;font:700 8.9cqw/1.08 Crimson,Georgia,serif;letter-spacing:0;
+  background:linear-gradient(#ffe8b4,#bc8f53 49%,#ffe8b4 53%,#bc8f53);
+  background-clip:text;-webkit-background-clip:text;text-shadow:none
+}
+.sheet .local h2::after{display:none}
+.local p{font-size:max(14px,4.55cqw);margin:5.7cqw 0 7cqw}
+.options{display:grid;gap:6.5cqw;font:600 max(18px,5.6cqw)/1 EBG,Georgia,serif}
+.local input{
+  width:102%;margin-left:-1%;aspect-ratio:6.73;padding:0 6% 0 13%;border:0;
+  background:transparent url(assets/ui/partida/nombre.webp) center/100% 100% no-repeat;
+  font:500 max(17px,5.6cqw) Crimson,Georgia,serif;filter:drop-shadow(0 3px 4px #0008)
+}
+.local input::placeholder{color:#c8bda9;opacity:1}
+.kingdoms,.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:3.2cqw}
+.local button{position:relative;box-shadow:0 4px 7px #0009;border-radius:2cqw;transition:box-shadow .16s,transform .15s}
+.local button:active{transform:scale(.97)}
+.kingdoms button,.rivals button,.actions button{
+  background:linear-gradient(120deg,#1d262c,#192126);border:1px solid #998466;
+  outline:1px solid #736956;outline-offset:-5px;min-height:44px
+}
+.local button:focus-visible{outline:2px solid #ffdb86;outline-offset:3px}
+.kingdoms button{aspect-ratio:2.48;display:grid;align-content:center;font-size:4cqw;overflow-wrap:anywhere}
+.kingdoms span{font-size:3.45cqw;margin-top:1cqw}
+.kingdoms button:has(img){background:none;border:none}
+.kingdoms button:has(img):not(:focus-visible){outline:none}
+.kingdoms img{position:absolute;inset:0;width:100%;height:100%}
+.kingdoms img+img{opacity:0;transition:opacity .15s}
+.kingdoms [aria-pressed=true] img+img{opacity:1}
+.rivals{display:flex;align-items:center;gap:3.2cqw}
+.rivals button{width:max(44px,13cqw);aspect-ratio:1;font-family:Crimson,Georgia,serif}
+.rivals button:first-child{margin-left:auto}
+.actions button{min-height:max(46px,13.5cqw)}
+.options .rivals [aria-pressed=true],.kingdoms [aria-pressed=true]:has(strong),.actions [data-a=go]{
+  background:linear-gradient(50deg,#946630,#f5d490 46%,#ac7940);
+  border-color:#f9d999;outline-color:#f5d494;color:#38210f
+}
+.options [aria-pressed=true]{box-shadow:0 0 4cqw #f7bd588c,0 3px 7px #0009}
+.local small{font:400 15px Crimson,Georgia,serif;margin:-3cqw 0}
+@media(min-aspect-ratio:6/5){
+  .sheet:has(.local){padding-block:calc(var(--sa-t) + 8px) calc(var(--sa-b) + 8px)}
+  .modal:has(.local){background-image:url(assets/ui/inicio/horizontal.webp)}
+  .local{width:min(90vw,158svh,1020px);display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;padding-inline:max(env(safe-area-inset-left),env(safe-area-inset-right))}
+  .local header,.options{container-type:inline-size}
+  .options{gap:1.75cqw;font-size:clamp(17px,2.7cqw,26px)}
+  .local p{margin-bottom:0}
+}
