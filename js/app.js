@@ -141,7 +141,10 @@
   let toastT = null;
   function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
   function modal(html, onClick) {
-    $('#sheet').innerHTML = html; $('#modal').classList.add('on');
+    const sheet = $('#sheet'), overlay = $('#modal');
+    sheet.innerHTML = A.st && A.modalKind !== 'trade' ? `<section class="ventana">${html}</section>` : html;
+    overlay.classList.add('on');
+    if (!sheet.querySelector('.local')) overlay.scrollTop = 0;
     $('#sheet').onclick = e => { const b = e.target.closest('[data-a]'); if (b && onClick) onClick(b.dataset.a, b, e); };
   }
   function closeModal() {
@@ -515,7 +518,7 @@
     A.modalKind = 'trade';
     const st = A.st, me = mySeat(), pl = st.players[me];
     const give = {}, get = {}; let bg = null, bw = null;
-    const draw = () => `<section class="mercado"><h2>Comercio</h2>
+    const draw = () => `<section class="ventana mercado"><h2>Comercio</h2>
       <div class="tabs"><button class="on" data-a="tab-bank">Banco y puertos</button><button data-a="tab-pl">Con jugadores</button></div>
       <div id="tb-bank"><p class="mut">Entrega la cantidad indicada y recibe una carta.</p>
       <h3 class="cz">Entregas</h3><div class="pick">${RES.map(r => `<button data-a="bg-${r}" ${pl.res[r] >= R.rate(st, me, r) ? '' : 'disabled'} class="${bg === r ? 'on' : ''}"><img src="${cardArt(r)}" alt="${R.RES_NAME[r]}"><b>${R.rate(st, me, r)}:1</b></button>`).join('')}</div>
@@ -778,7 +781,7 @@
   }
 
   function viewCard(k) {
-    modal(`<div style="display:grid;place-items:center"><img src="${cardArt(k)}" alt="" style="width:min(320px,80vw);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)"></div>
+    modal(`<div style="display:grid;place-items:center"><img src="${cardArt(k)}" alt="" style="width:min(320px,100%,45svh);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)"></div>
       <div class="row end"><button class="btn" data-a="close">Cerrar</button></div>`, () => closeModal());
   }
   function loadSettings() { const s = ls.get('tm-settings'); if (s) Object.assign(A.set, s); if (A.set.sound === undefined) A.set.sound = true; S.setQuality(A.set.low); if (window.Sfx) Sfx.set(A.set.sound); }
