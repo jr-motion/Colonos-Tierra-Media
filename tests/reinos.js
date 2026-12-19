@@ -11,11 +11,13 @@ function simulate(seats, seed, totals) {
   Math.random = () => (seed = (Math.imul(seed,1664525) + 1013904223) >>> 0) / 4294967296;
   const st = R.newGame(seats.map(faction => ({name:faction,faction,ai:true})), {balanced:false});
   const mem = seats.map(() => ({}));
-  const stats = seats.map(() => ({partidas:1, gana:0, ruta:0, ejercito:0, caminos:0, poblados:0, ciudades:0, cartas:0, puertos:0, banca:0, conPuerto:0, disputas:0, cortes:0, variedad:0, turnos:0}));
+  const stats = seats.map(() => ({partidas:1, gana:0, ofertas:0, acuerdos:0, recibidas:0, ruta:0, ejercito:0, caminos:0, poblados:0, ciudades:0, cartas:0, puertos:0, banca:0, conPuerto:0, disputas:0, cortes:0, variedad:0, turnos:0}));
   while (st.winner < 0) {
     const p = R.waiting(st)[0], a = AI.act(st,p,mem[p]);
     if (!a || st.seq > 5000) throw Error('Bloqueo '+seats+' '+st.phase);
     const s = stats[p];
+    if (a.t === 'offer') s.ofertas++;
+    if (a.t === 'respond' && a.accept) { stats[st.trade.from].acuerdos++; s.recibidas++; }
     if (a.t === 'bank') {
       s.banca++;
       if (R.rate(st,p,a.give)<4) s.conPuerto++;
@@ -36,7 +38,7 @@ function simulate(seats, seed, totals) {
     }
     for (const r of R.RES) {
       let sum = st.bank[r];
-      for (const pl of st.players) sum += pl.res[r];
+      for (const pl of st.players) { if (pl.res[r]<0) throw Error('Mano negativa'); sum += pl.res[r]; }
       if (sum !== 19 || st.bank[r]<0) throw Error('Recurso '+r);
     }
     if (st.lr.p>=0) stats[st.lr.p].ruta=1;
