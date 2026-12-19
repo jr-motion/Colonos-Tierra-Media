@@ -1,7 +1,7 @@
 # Decisiones
 
 ## Interfaz de partida y comercio (19-12-2026)
-- Las ventanas de partida comparten marco, emblema y tipografía. El botón oro.webp se escala por zonas para conservar las esquinas. El dorado destaca la acción principal y las alternativas, incluida la salida sin guardar, usan fondo oscuro. La crónica conserva su posición lateral.
+- Las ventanas de partida comparten marco y tipografía. El casco identifica únicamente el comercio para dejar más espacio a cartas y títulos. El botón oro.webp se escala por zonas para conservar las esquinas. El dorado destaca la acción principal y las alternativas, incluida la salida sin guardar, usan fondo oscuro. La crónica conserva su posición lateral.
 - El aro identifica la facción y el halo señala el turno. Las cifras se dibujan como texto para ajustar los cuatro marcadores al ancho disponible. Los dados brillan cuando se puede tirar y se respeta la preferencia de movimiento reducido.
 - Comercio usa el diálogo de la partida con estilos propios para evitar los separadores generales. El envío exige indicar qué se da y qué se pide. Las reglas de intercambio se mantienen.
 

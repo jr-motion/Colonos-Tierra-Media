@@ -1,7 +1,9 @@
 .modal:has(.ventana){align-items:center;overflow:auto;background:#06151bc9;backdrop-filter:blur(2px);padding:calc(12px + var(--sa-t)) 10px calc(12px + var(--sa-b));overscroll-behavior:contain}
-.sheet:has(.ventana){padding:36px 0 0;margin:auto;width:min(100%,436px);overflow:visible;max-height:none;border:0;border-image:none}
-.ventana{position:relative;background:linear-gradient(135deg,#20302f,#11191e) center/94% 84% no-repeat,url(marco.webp) center/100% 100% no-repeat;padding:44px 6.6% 25px;font:500 16px/1.12 Crimson,Georgia,serif;color:#f4e4c2;text-align:center;container-type:inline-size}
-.ventana:before{content:'';position:absolute;top:-35px;left:50%;transform:translateX(-50%);width:68px;height:76px;background:#172328 url(emblema.webp) center/100% 100% no-repeat;clip-path:polygon(50% 0,100% 24%,100% 73%,50% 100%,0 73%,0 24%)}
+.sheet:has(.ventana){padding:0;margin:auto;width:min(100%,436px);overflow:visible;max-height:none;border:0;border-image:none}
+.ventana{position:relative;background:linear-gradient(135deg,#20302f,#11191e) center/94% 84% no-repeat,url(marco.webp) center/100% 100% no-repeat;padding:25px 6.6% 25px;font:500 16px/1.12 Crimson,Georgia,serif;color:#f4e4c2;text-align:center;container-type:inline-size}
+.sheet:has(.mercado){padding-top:36px}
+.mercado{padding-top:44px}
+.mercado:before{content:'';position:absolute;top:-35px;left:50%;transform:translateX(-50%);width:68px;height:76px;background:#172328 url(emblema.webp) center/100% 100% no-repeat;clip-path:polygon(50% 0,100% 24%,100% 73%,50% 100%,0 73%,0 24%)}
 .mercado h2{height:30px;background:url(titulo.webp) center/contain no-repeat;font-size:0;margin:0 auto 13px}
 .ventana h2:after{display:none}
 .ventana .tabs{border:1px solid #977749;border-radius:6px;padding:3px;gap:4px;margin:0 0 13px}
@@ -26,7 +28,7 @@
 .ventana button:disabled{opacity:.5}
 .mercado #tresp:empty{display:none}
 .ventana button:active:not(:disabled){filter:brightness(1.22)}
-@media(max-height:720px){.ventana{padding-top:38px;padding-bottom:15px}.ventana h3.cz,.mercado .row{margin:8px 0}.ventana .mut{margin-bottom:5px}.ventana .stp .cp{width:60%}}
+@media(max-height:720px){.ventana{padding-block:18px}.mercado{padding-top:38px}.ventana h3.cz,.mercado .row{margin:8px 0}.ventana .mut{margin-bottom:5px}.ventana .stp .cp{width:60%}}
 
 /* Ventanas de la partida. El título ilustrado se conserva en comercio. */
 .ventana:not(.mercado) h2{
