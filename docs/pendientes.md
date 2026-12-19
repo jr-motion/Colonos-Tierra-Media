@@ -30,6 +30,7 @@
 - [ ] Contraofertas en el comercio entre jugadores.
 
 ## Hecho
+- [x] 19-12-2026. Selector de reino protegido ante fallos de imagen. Probadas las doce placas, el reintento y la selección de Erebor sin imagen a 400×820. Pendiente comprobar en Safari del iPhone si reaparece el fallo de carga original.
 - [x] 19-12-2026. Placas doradas de Gran Ruta y Ejército dentro del marcador. Comprobados los anchos de 320, 390 y 400 px y la apertura de ambas cartas con la escena simulada. Publicación autorizada.
 - [x] 19-12-2026. Integrados marcadores, acciones, comercio y ventanas de partida con marco común y casco solo en comercio. En 400×820 sin WebGL se probó el cambio por puerto y una oferta aceptada por la IA.
 - [x] 19-12-2026: carga, inicio y menú local. Probados los seis reinos y ambos tamaños de partida sin renderizado 3D. Vista privada aprobada y publicación autorizada tras actualizar Mordor y el logo de carga. El teclado de iPhone y la transición 3D no se pudieron verificar en el navegador de pruebas.

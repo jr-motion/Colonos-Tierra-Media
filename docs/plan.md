@@ -33,6 +33,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
+| 19-12-2026 | Codex | Selector local con reintento y placa de texto si falla el arte de un reino |
 | 19-12-2026 | Codex | Marcadores con placas doradas de Gran Ruta y Ejército, barra de acciones y ventanas con marco común, casco exclusivo de comercio y acción principal dorada |
 | 19-12-2026 | Codex | Carga, inicio y configuración contra la máquina con mapa, emblema y selección dorada de reino y rivales |
 | 19-12-2026 | Codex | Pausa local de IA, dados e interfaz y salida con opción de recuperar el guardado anterior |
