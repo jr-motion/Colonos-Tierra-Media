@@ -61,3 +61,23 @@ Object.assign(scarce.bank,{wood:0,brick:0,sheep:1,wheat:0,ore:1});
 const banquet=decide(scarce);
 assert.deepEqual(banquet.res.sort(),['ore','sheep']);
 assert.ok(!Rules.apply(scarce,0,banquet));
+
+// Con dos trigos, Rohan los reserva para la ciudad hasta tener dos Montaraces.
+const reserve=game('rohan');
+reserve.b[0]={p:0,k:'s'};
+const captain=reserve.players[0];
+Object.assign(captain.res,{wheat:2,ore:1,sheep:1});
+captain.knights=1;
+assert.equal(decide(reserve).t,'end');
+captain.knights=2;
+assert.equal(decide(reserve).t,'buyDev');
+
+// Isengard aprovecha la Gran Ruta aunque el mineral sugiera ahorrar para ciudad.
+const ambush=game('isengard');
+ambush.b[Rules.G.coast[0].a]={p:0,k:'s'};
+for (const edge of Rules.G.coast.slice(0,4)) ambush.r[edge.id]=0;
+Object.assign(ambush.players[0].res,{wood:1,brick:1,ore:2});
+const move=decide(ambush);
+assert.equal(move.kind,'road');
+assert.ok(!Rules.apply(ambush,0,move));
+assert.equal(ambush.lr.p,0);

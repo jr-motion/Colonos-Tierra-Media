@@ -1,18 +1,20 @@
 # Técnico
 
 ## Validar las estrategias de IA
-Ejecutar `node tests/decisiones-ia.js` y `node tests/reinos.js 50 50000` desde la raíz con Node 24. El segundo comando usa 50 tableros por combinación de reinos, alterna el sentido y rota los asientos. El segundo argumento desplaza las semillas. Tablero normal, 3.000 partidas por tamaño, solo IA. Comprueba recursos tras cada acción y falla ante acciones ilegales o bloqueos.
+Ejecutar `node tests/decisiones-ia.js` y `node tests/reinos.js 100 90000` con Node 24. Para comparar, repetir el segundo comando en fff6ba0. Se ajustó con 50 repeticiones y desplazamiento 50000 y se validó con 100 y desplazamiento 90000.
 
-| Reino | Victoria a 3 | Victoria a 4 | Indicador a 4 |
-|---|---:|---:|---|
-| Mordor | 32,1 % | 25,6 % | 58,2 % obtuvo la Gran Ruta |
-| Rohan | 36,4 % | 27,2 % | 21,3 % obtuvo el Gran Ejército |
-| Gondor | 34,6 % | 23,7 % | 4,58 tipos de recurso iniciales |
-| Elfos | 31,5 % | 23,2 % | 5,14 cambios con puerto |
-| Enanos | 34,4 % | 27,0 % | 2,64 ciudades finales |
-| Isengard | 31,1 % | 23,4 % | 0,31 poblados junto a caminos rivales |
+Cada versión simula 6.000 partidas por tamaño en tablero normal, solo IA. Se alterna el sentido y se rotan los asientos en cada combinación. Cada reino participa en 3.000 partidas a tres y 4.000 a cuatro. Se comprueba el total de 19 por recurso después de cada acción. Las dos versiones completaron las pruebas sin bloqueos ni acciones ilegales.
 
-Cada reino participa en 1.500 partidas a tres y 2.000 a cuatro. Los premios cuentan si se obtuvieron en cualquier momento. Las demás cifras son medias por participación. Puertos cuenta tipos distintos y conPuerto cuenta cambios a tarifa reducida. Disputas incluye cruces con un solo camino rival y cortes exige dos del mismo rival. Los cortes efectivos fueron infrecuentes. Las tasas son orientativas y no miden negociación humana.
+| Reino | Antes a 3 | Ahora a 3 | Antes a 4 | Ahora a 4 |
+|---|---:|---:|---:|---:|
+| Mordor | 34,8 % | 34,9 % | 25,5 % | 25,3 % |
+| Rohan | 35,5 % | 33,3 % | 27,1 % | 25,5 % |
+| Gondor | 34,6 % | 34,6 % | 24,8 % | 23,9 % |
+| Elfos | 31,4 % | 31,5 % | 24,4 % | 24,5 % |
+| Enanos | 33,5 % | 32,8 % | 24,2 % | 24,6 % |
+| Isengard | 30,3 % | 33,0 % | 24,0 % | 26,2 % |
+
+Los porcentajes se redondean a una décima. Los premios cuentan si se obtuvieron en cualquier momento. Puertos cuenta tipos distintos y conPuerto cuenta cambios a tarifa reducida. Disputas incluye cruces con un solo camino rival y cortes exige dos del mismo rival. Los cortes efectivos fueron infrecuentes. Las tasas son orientativas y no miden negociación humana.
 
 ## Dónde está el código
 Todo vive en este repo (rama `main`), servido tal cual por GitHub Pages: no hay paso de compilación. `.nojekyll` en la raíz.

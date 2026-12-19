@@ -26,7 +26,7 @@
 - [ ] Arte que falta (ver `arte.md`): fichas de puerto, iconos pequeños de materias primas.
 - [ ] Música ambiental con botón de silencio (los efectos de sonido ya están, sintetizados).
 - [ ] Carta especial a pantalla completa al conseguir Gran Ruta / Gran Ejército (ahora sale un cartel con el emblema).
-- [ ] Fase 2 en otro chat tras fusionar la fase 1. Ofertas de la IA y memoria temporal de relaciones. Repetir las simulaciones y revisar la ventaja de Rohan y la frecuencia de bloqueos de Isengard. Ahora la IA solo responde a ofertas de jugadores.
+- [ ] Fase 2 en otro chat tras fusionar la fase 1. Ofertas de la IA y memoria temporal de relaciones. Repetir las simulaciones y vigilar el equilibrio al introducir negociación, en especial Rohan, Isengard y los elfos. Ahora la IA solo responde a ofertas de jugadores.
 - [ ] Contraofertas en el comercio entre jugadores.
 
 ## Hecho

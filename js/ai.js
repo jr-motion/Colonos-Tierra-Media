@@ -9,7 +9,7 @@
     gondor: { diversity: .85, wheat: .08 },
     elfos: { port: 2.4, price: .82 },
     enanos: { ore: .22, wheat: .14, city: true },
-    isengard: { block: 4, ore: .08, leader: 3, price: 1.15 }
+    isengard: { block: 3, ore: .12, wheat: .06, leader: 3, price: 1.15 }
   };
   function profile(st,p) { return profiles[st.players[p].faction] || {}; }
   function intensity(st,p) {
@@ -42,7 +42,7 @@
         s += (pt.type === 'any' ? 1 : useful ? 2 : .5) + (useful ? k * (style.port || 0) : 0);
       }
     });
-    if (!early && !st.b[v] && style.block) s += k * style.block * pressure(st,p,v);
+    if (!early && !st.b[v] && style.block) s += k * style.block * pressure(st,p,v) ** 2;
     return s;
   }
   function produced(st, p) {
@@ -94,7 +94,7 @@
     const cities = R.legalCities(st, p).length, spots = R.legalSettlements(st, p).length;
     const style = profile(st,p);
     if (style.army && st.deck.length && st.la.p !== p && pl.knights < 5 &&
-        pl.res.sheep && (pl.res.ore || pl.res.wheat) && pl.res.ore < 2 && (pl.res.wheat < 2 || pl.knights >= 1)) return 'dev';
+        pl.res.sheep && (pl.res.ore || pl.res.wheat) && pl.res.ore < 2 && (pl.res.wheat < 2 || pl.knights >= 2)) return 'dev';
     if (style.city && cities && pl.res.ore && pl.res.wheat) return 'city';
     if (cities && (pl.res.ore >= 2 || pl.res.wheat >= 2)) return 'city';
     if (spots && R.count(st, p, 's') < 5) return 'settlement';
@@ -226,7 +226,7 @@
 
     if (town)
       return { t: 'build', kind: 'settlement', id: best(spots, v => vertexScore(st, p, v, false)) };
-    if (profile(st,p).route && st.lr.p !== p && R.afford(pl,R.COST.road)) {
+    if ((profile(st,p).route || profile(st,p).block) && st.lr.p !== p && R.afford(pl,R.COST.road)) {
       const id = badgeRoad(st,p);
       if (id != null) return { t:'build',kind:'road',id };
     }
