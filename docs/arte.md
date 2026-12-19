@@ -7,6 +7,8 @@ Los archivos GLB están en `assets/models/`. Los diez originales de esta entrega
 
 | Elemento | Archivo | Origen |
 |---|---|---|
+| Marcadores, botones y barra de acciones | `assets/ui/juego/` (15 WebP) | usuario, 19-12-2026 |
+| Comercio sin separadores | `assets/ui/comercio/` (marco, emblema y título) | usuario, 19-12-2026 |
 | Carga e inicio | `ui/inicio/` | Mapas, Barad-dûr, título, botones e iconos. Crimson Pro y EB Garamond con licencias OFL |
 | Configuración local | `ui/partida/` | Marco sin texto y seis pares de placas. Las dos placas de Mordor proceden de los JPEG individuales del usuario, el resto del ZIP |
 | 6 losetas (bosque, pastos, sembrados, colinas, montañas, desierto) | `assets/tiles/*.jpg` 512×512 | lámina del usuario, recortada |

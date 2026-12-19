@@ -1,6 +1,7 @@
 # Pendientes (en orden de prioridad)
 
 ## Ahora
+- [ ] Validar en iPhone con el tablero 3D los marcadores de cuatro jugadores, el brillo al tirar y ambas pestañas de comercio. El navegador de pruebas no pudo iniciar WebGL.
 - [ ] **Pruebas en el repo**: `package.json` con `npm test` (rules.js + ai.js en Node, 300 partidas simuladas: suma de cada recurso = 19 y sin bloqueos) y `npm run test:visual` (Playwright a 400×820: el juego carga, se salta la entrada con un clic y empieza una partida contra la IA sin errores en consola). Workflow de GitHub Actions que pase ambas en cada PR. Ver `tecnico.md` → «Pruebas».
 - [ ] **PWA para jugar sin conexión**: copiar three.js 0.147 (`build/three.min.js`, `examples/js/controls/OrbitControls.js`, `examples/js/loaders/GLTFLoader.js`) y cannon 0.6.2 a `vendor/` en lugar de jsdelivr; las fuentes (Cinzel, Alegreya, Alegreya Sans) también locales; `manifest.webmanifest` con icono (sacarlo del logo o del emblema); service worker que cachee `index.html`, `js/`, `assets/` (incluidos los .glb) y `vendor/`, con versión en el nombre de la caché para que se actualice al publicar. Probar: cargar una vez, cortar la red (Playwright `context.set_offline(True)`) y recargar.
 - [ ] **Quitar lo que dependía de claude.ai**: `window.claude` en `js/app.js` (partida en la nube con `db`/`user`, online con `room`, `isOwner`). El botón del online muestra «Próximamente» hasta tener Firebase. La partida se sigue guardando en local.
@@ -29,6 +30,7 @@
 - [ ] Contraofertas en el comercio entre jugadores.
 
 ## Hecho
+- [x] 19-12-2026. Integrados marcadores, acciones y comercio. En 400×820 sin WebGL se probó el cambio por puerto y una oferta aceptada por la IA.
 - [x] 19-12-2026: carga, inicio y menú local. Probados los seis reinos y ambos tamaños de partida sin renderizado 3D. Vista privada aprobada y publicación autorizada tras actualizar Mordor y el logo de carga. El teclado de iPhone y la transición 3D no se pudieron verificar en el navegador de pruebas.
 - [x] 19-12-2026: carga aprobada por el usuario. Pausa local y confirmación de salida probadas en Chromium a 400×820. Publicación autorizada.
 - [x] 19-12-2026: repartir la preparación del tablero, separar el reloj de la entrada de la carga y evitar saltos por arrastre o pulsación durante la preparación.

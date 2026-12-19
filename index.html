@@ -36,6 +36,7 @@ img{-webkit-user-drag:none;user-select:none}
 @keyframes pop{0%{transform:scale(.92)}100%{transform:scale(1)}}
 input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;-webkit-user-select:text;user-select:text}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
 </style>
 <link rel="stylesheet" href="partida.css"></head>
 <body>
@@ -296,15 +297,16 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
 <div id="hud">
   <div>
     <div id="topbar">
-      <button class="ib" id="bMenu" aria-label="Menú"><img src="assets/ui/hud-menu.webp" alt=""></button>
+      <button class="ib" id="bMenu" aria-label="Menú"><img src="assets/ui/juego/menu.webp" alt=""></button>
       <div id="chips"></div>
-      <div class="ibs"><button class="ib" id="bCost" aria-label="Costes de construcción"><img src="assets/ui/hud-costes.webp" alt=""></button>
-      <button class="ib" id="bLog" aria-label="Crónica"><img src="assets/ui/hud-cronica.webp" alt=""></button></div>
+      <div class="ibs">
+      <button class="ib" id="bLog" aria-label="Crónica"><img src="assets/ui/juego/cronica.webp" alt=""></button>
+      <button class="ib" id="bCost" aria-label="Costes de construcción"><img src="assets/ui/juego/costes.webp" alt=""></button></div>
     </div>
     <div style="display:flex;justify-content:center;padding:0 6px"><div id="status"></div></div>
   </div>
   <div id="bottom">
-    <div id="hand"></div>
+    <div id="rack"><div id="hand"></div></div>
     <div id="actions"></div>
   </div>
 </div>
@@ -404,7 +406,70 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
 .opt{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0;font-family:var(--serif)}
 .opt .btn{min-width:74px}
 claude-share,claude-people{--claude-color:#1d1508;--claude-background:#d4a73a;--claude-radius:10px}
+/* Partida */
+#hud{font-family:EBG,Georgia,serif}
+#hud>div:first-child{background:linear-gradient(#0b181fe8,transparent);pointer-events:none}
+#topbar,#status{pointer-events:auto}
+#topbar{align-items:center;padding:calc(var(--sa-t) + clamp(6px,1.5vh,16px)) 0 0;gap:clamp(4px,1.45vw,12px)}
+#topbar .ib{width:clamp(36px,9.5vw,56px);height:clamp(42px,10.5vw,58px)}
+#topbar img{object-fit:contain}
+#chips{min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:clamp(4px,1.35vw,10px);padding:0;overflow:visible;max-width:760px;margin:auto}
+#chips .chip{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:1px;min-width:0;height:clamp(46px,11.8vw,72px);border:0;border-image:none;padding:3px 6%;background:url(assets/ui/juego/jugador.webp) center/100% 100% no-repeat;container-type:inline-size}
+#chips .chip:before{display:none}
+#chips .chip.on{background-image:url(assets/ui/juego/turno.webp);filter:drop-shadow(0 2px 3px #0009)}
+#chips b{gap:3px;color:#f9edd4;font:600 clamp(12px,16cqw,22px)/1.07 EBG,Georgia,serif;letter-spacing:-.02em}
+#chips b:has(.long){font-size:clamp(10px,12.6cqw,20px)}
+#chips b img{width:clamp(13px,19cqw,27px);height:auto;aspect-ratio:1}
+#chips .cc{display:flex;align-items:center;gap:3cqw;font:500 clamp(11px,14.5cqw,19px)/1 Crimson,Georgia,serif;color:#f7ecd5;white-space:nowrap;overflow:visible}
+#chips .pv{position:static;display:inline;margin:0 3cqw 0 1cqw;height:auto;font:700 clamp(15px,20cqw,25px)/1 Crimson,Georgia,serif;color:#ffda8a;filter:none}
+#chips .cc img{width:clamp(7px,11cqw,14px);border-radius:1px;transform:rotate(-9deg);box-shadow:1px 1px 2px #0009}
+#chips .cc img+span{margin-right:3cqw;color:inherit}
+#chips .awards{position:absolute;top:97%;left:0;display:flex}
+#chips .ti{height:13px;margin:0 1px;max-width:48%;object-fit:contain}
+#status{margin-top:clamp(16px,3vh,32px);border:0;min-height:clamp(38px,10vw,54px);min-width:min(51vw,290px);padding:7px 21px;max-width:min(94vw,540px);background:url(assets/ui/juego/estado.webp) center/100% 100% no-repeat;font:600 clamp(16px,4.55vw,24px)/1.12 EBG,Georgia,serif;color:#f5e1b5}
+#status .tirar{background:url(assets/ui/juego/oro.webp) center/100% 100% no-repeat;margin:0;padding:5px 13px;color:#241907;font:700 17px/1.1 EBG,Georgia,serif}
+#status .num{font:700 22px/1 Crimson,serif;color:#ffde90;filter:none}
+#bottom{padding:0 3px calc(var(--sa-b) + 4px);gap:1px;background:linear-gradient(transparent,#07151cba);pointer-events:none}
+#bottom button{pointer-events:auto}
+#rack{display:flex;align-items:end;width:100%;margin:auto;max-width:610px}
+#hand{flex:1;pointer-events:auto;gap:clamp(7px,1.8vw,11px);padding:10px 8px 6px}
+#hand .card,#hand .card img{width:clamp(42px,13vw,76px);height:auto;aspect-ratio:13/20;border-radius:5px}
+#hand .z{opacity:1}
+#hand .card b{border-radius:4px;min-width:17px;height:20px;right:-4px;top:-4px;border:1px solid #6a4828;box-shadow:inset 0 0 0 1px #ffecab,0 1px 3px #000b;padding:0 3px;font:600 16px/1 Crimson,Georgia,serif;background:linear-gradient(120deg,#ffedac,#daa552)}
+
+#topbar .ibs{position:relative;display:block}
+#topbar #bCost{position:absolute;right:0;top:calc(100% + 3px)}
+#topbar #bCost img{object-position:right center}
+#chips b img{border-radius:50%;box-shadow:0 0 0 1px var(--c),0 0 0 2px #10181b}
+#chips b{gap:4px;padding-left:1px}
+#chips .chip.on b img{box-shadow:0 0 0 1px var(--c),0 0 5px var(--c)}
+#chips .chip.on{border-radius:5px;box-shadow:0 0 3px 1px var(--c),0 0 13px 2px color-mix(in srgb,var(--c) 72%,transparent)}
+#hud #status{max-width:min(76vw,540px)}
+#rack,#hand{min-width:0}
+#hand:has(.dev) .card,#hand:has(.dev) .card img{width:clamp(39px,12vw,70px)}
+#hand:has(.dev) .sep{margin:0 1px;flex:none}
+#hand:has(.dev){gap:clamp(5px,1.55vw,9px)}
+#hand:has(.dev:nth-of-type(7)) .card,#hand:has(.dev:nth-of-type(7)) .card img{width:clamp(35px,11.45vw,69px)}
+#actions .act[data-act="roll"]:disabled{filter:brightness(.91) saturate(.8) drop-shadow(0 0 3px #ffd27677)}
+#hud:not(.enter) #actions .act[data-act="roll"].hot{filter:brightness(1.13) drop-shadow(0 0 5px #ffbd38);animation:diceLight 1.8s ease-in-out infinite}
+@keyframes diceLight{
+  0%,100%{filter:brightness(1.04) drop-shadow(0 0 4px #ffb638bf)}
+  50%{filter:brightness(1.22) drop-shadow(0 0 3px #fff3a1) drop-shadow(0 0 10px #ffad23)}
+}
+@media(prefers-reduced-motion:reduce){#hud:not(.enter) #actions .act[data-act="roll"].hot{animation:none}}
+@media(max-height:500px){#topbar .ib{width:36px;height:34px}#hud #status{max-width:76vw}}
+
+#actions{background:url(assets/ui/juego/dock.webp) center/100% 100% no-repeat;max-width:610px;gap:1%;padding:clamp(7px,2.1vw,13px) min(2.4vw,14px)}
+#actions .act{background-size:100% 100%}
+#actions .act:disabled{filter:saturate(.72) brightness(.86);opacity:.96}
+@container (max-width:79px){
+  #chips b .long{white-space:normal;line-height:.96;text-wrap:balance;max-height:1.92em}
+  #chips .cc{gap:2.4cqw}
+}
+@media(max-width:365px){#chips:has(:nth-child(4)) .cc{gap:2cqw}#chips:has(:nth-child(4)) .cc img+span{margin:0}#chips:has(:nth-child(4)) .pv{margin:0;font-size:13px}}
+@media(max-height:500px){#chips .chip{height:42px}#status{margin-top:6px;min-height:30px;font-size:15px}#rack #hand .card,#rack #hand .card img{width:32px}#actions,#rack{max-width:335px}#actions{padding:6px 9px}#chips b{font-size:14px}#chips b img{width:15px}#chips .cc,#chips .pv{font-size:13px}#chips .cc img{width:8px}}
 </style>
+<link rel="stylesheet" href="assets/ui/comercio/menu.css">
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>

@@ -1,0 +1,29 @@
+.modal:has(.mercado){align-items:center;overflow:auto;background:#06151bc9;backdrop-filter:blur(2px);padding:12px 10px}
+.sheet:has(.mercado){padding:36px 0 0;margin:auto;width:min(100%,436px);overflow:visible;max-height:none;border:0;border-image:none}
+.mercado{position:relative;background:linear-gradient(135deg,#20302f,#11191e) center/94% 84% no-repeat,url(marco.webp) center/100% 100% no-repeat;padding:44px 6.6% 25px;font:500 16px/1.12 Crimson,Georgia,serif;color:#f4e4c2;text-align:center;container-type:inline-size}
+.mercado:before{content:'';position:absolute;top:-35px;left:50%;transform:translateX(-50%);width:68px;height:76px;background:#172328 url(emblema.webp) center/100% 100% no-repeat;clip-path:polygon(50% 0,100% 24%,100% 73%,50% 100%,0 73%,0 24%)}
+.mercado h2{height:30px;background:url(titulo.webp) center/contain no-repeat;font-size:0;margin:0 auto 13px}
+.mercado h2:after{display:none}
+.mercado .tabs{border:1px solid #977749;border-radius:6px;padding:3px;gap:4px;margin:0 0 13px}
+.mercado .tabs button,.mercado .row button{padding:0 3px;flex:1;aspect-ratio:auto;height:36px;border:1px solid #806c4b;border-radius:4px;background:linear-gradient(#2b393c,#172225);color:#f7e7c9;font:600 clamp(13px,4.7cqw,17px)/1 Crimson,Georgia,serif}
+.mercado .tabs button.on,.mercado .row button:last-child{transform:none;color:#271a0d;background:linear-gradient(115deg,#aa8041,#ebca82 45%,#af8141);border-color:#f1ce7b;box-shadow:inset 0 0 0 1px #ffefb83d;text-shadow:none}
+.mercado .mut{color:#e4d7b9;font:400 clamp(13px,4.45cqw,16px)/1.12 Crimson,serif;margin:0 0 14px}
+.mercado h3.cz{font:600 16px/1.12 EBG,serif;text-align:center;text-transform:uppercase;letter-spacing:.045em;color:#e5ba76;margin:15px 0 9px}
+.mercado .pick button{background:#121d20;padding:4px 3px;border-radius:5px;box-shadow:inset 0 0 0 1px #85704e;position:relative;font-size:14px}
+.mercado .pick button.on{box-shadow:inset 0 0 0 2px #ffd886,0 0 9px #edb04aab}
+.mercado .pick button:disabled{opacity:.55}
+.mercado .pick img{width:100%;max-width:60px;border-radius:3px}
+.mercado .pick b{display:block;width:80%;background:#172326;border:1px solid #c6a066;color:#ffe7b0;border-radius:4px;margin:-11px auto -10px;position:relative;font:600 16px/1.25 Crimson,serif}
+.mercado .pick+.cz{margin-top:24px}
+.mercado .stp{gap:4px}
+.mercado .stp .sr{gap:4px}
+.mercado .stp .pm{background:linear-gradient(#29393e,#152124);height:32px;border:1px solid #ae8a55;border-image:none;border-radius:5px;filter:none;color:#f2ce90;font:500 23px/1 Crimson,serif}
+.mercado .stp .cp{width:72%}
+.mercado .stp .cp b{bottom:50%;transform:translate(-50%,50%);background:#19262b;color:#ffe7b6;border:1px solid #cba765;min-width:24px;height:24px;font:600 16px/22px Crimson,serif}
+.mercado .stp small{font:400 clamp(10px,3.8cqw,14px)/1.1 Crimson,serif;color:#efdcbb;margin:0}
+.mercado .row{display:flex;gap:10px;margin-top:23px}
+.mercado .row button{height:40px;font-size:18px}
+.mercado button:disabled{opacity:.5}
+.mercado #tresp:empty{display:none}
+.mercado button:active:not(:disabled){filter:brightness(1.22)}
+@media(max-height:720px){.mercado{padding-top:38px;padding-bottom:15px}.mercado h3.cz,.mercado .row{margin:8px 0}.mercado .mut{margin-bottom:5px}.mercado .stp .cp{width:60%}}

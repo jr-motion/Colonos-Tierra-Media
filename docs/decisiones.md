@@ -1,5 +1,9 @@
 # Decisiones
 
+## Interfaz de partida y comercio (19-12-2026)
+- El aro identifica la facción y el halo señala el turno. Las cifras se dibujan como texto para ajustar los cuatro marcadores al ancho disponible. Los dados brillan cuando se puede tirar y se respeta la preferencia de movimiento reducido.
+- Comercio usa el diálogo de la partida con estilos propios para evitar los separadores generales. El envío exige indicar qué se da y qué se pide. Las reglas de intercambio se mantienen.
+
 ## Menús de inicio y partida local (19-12-2026)
 - El emblema y el título se precargan con prioridad alta y se muestran también al preparar el tablero. La espera de decodificación tiene un límite de 1,5 s para evitar bloquear el inicio si falla una imagen.
 - La carga, el inicio y la configuración comparten el mapa y el emblema animado de Barad-dûr. Al elegir una acción del inicio, el dorado se mueve a esa acción.
