@@ -1,5 +1,37 @@
 # Técnico
 
+## Validación de diplomacia (19-12-2026)
+
+Con Node 24 ejecutar `node tests/decisiones-ia.js`, `node tests/diplomacia.js` y `node tests/reinos.js 100 90000`. Comparar con el último comando en 4c758b4. Mismos asientos, semillas y tamaños de la fase 1. Los cambios de decisiones pueden alterar la secuencia de tiradas. En cada versión terminaron las 6.000 partidas a tres y las 6.000 a cuatro sin bloqueos ni acciones ilegales, con 19 unidades por recurso. La fase 2 comprueba también que ninguna mano quede en negativo.
+
+| Reino | Fase 1 a 3 | Fase 2 a 3 | Fase 1 a 4 | Fase 2 a 4 | Acuerdos iniciados a 3 / a 4 por partida |
+|---|---:|---:|---:|---:|---:|
+| Mordor | 34,9 % | 34,1 % | 25,3 % | 23,4 % | 0,88 / 1,09 |
+| Rohan | 33,3 % | 32,9 % | 25,5 % | 26,2 % | 0,98 / 1,25 |
+| Gondor | 34,6 % | 34,2 % | 23,9 % | 25,4 % | 1,14 / 1,45 |
+| Elfos | 31,5 % | 31,4 % | 24,5 % | 23,8 % | 2,02 / 2,45 |
+| Enanos | 32,8 % | 34,1 % | 24,6 % | 25,4 % | 1,07 / 1,42 |
+| Isengard | 33,0 % | 33,4 % | 26,2 % | 25,9 % | 0,83 / 1,05 |
+
+El simulador cuenta en ofertas todos los intentos, incluidos los que nadie puede pagar. Acuerdos cuenta los cerrados por el proponente y recibidas los aceptados por el destinatario. Los elfos inician más acuerdos y quedan por debajo de la media. A cuatro, Mordor baja 1,9 puntos porcentuales y la distancia entre extremos pasa de 2,3 a 2,8. Las semillas de referencia también se usaron durante el ajuste. Los resultados son descriptivos.
+
+### Comprobación con otras semillas
+
+Con `node tests/reinos.js 100 180000` se completaron otras 12.000 partidas por versión, con los mismos controles. En esta tanda independiente de los ajustes se obtuvieron estos porcentajes de victoria.
+
+| Reino | Fase 1 a 3 | Fase 2 a 3 | Fase 1 a 4 | Fase 2 a 4 |
+|---|---:|---:|---:|---:|
+| Mordor | 34,8 % | 33,8 % | 25,2 % | 23,9 % |
+| Rohan | 34,0 % | 33,9 % | 25,4 % | 25,3 % |
+| Gondor | 33,2 % | 33,3 % | 23,8 % | 25,0 % |
+| Elfos | 31,0 % | 31,1 % | 24,3 % | 23,9 % |
+| Enanos | 33,1 % | 34,7 % | 25,3 % | 26,5 % |
+| Isengard | 34,0 % | 33,2 % | 26,0 % | 25,5 % |
+
+La caída de Mordor a cuatro se repite, esta vez de 1,3 puntos. El primer puesto a cuatro cambia de Rohan a los enanos. Los elfos ya partían por debajo de la media a tres. Conviene seguir observando estos dos últimos puestos en partidas humanas antes de retocar estrategias.
+
+El motor guarda las relaciones en `relations`, los plazos en `offers` e `invited` y los destinatarios pendientes en `trade.queue`. Consultar `Rules.waiting` para saber quién responde. Prueba de interfaz en Chromium a 400×820 con escena simulada e IA rápida. Galadriel ofreció lana por mineral. Tras aceptar y tras rechazar, el turno regresó al humano con la mano esperada. Falta validar en Safari con WebGL.
+
 ## Validar las estrategias de IA
 Ejecutar `node tests/decisiones-ia.js` y `node tests/reinos.js 100 90000` con Node 24. Para comparar, repetir el segundo comando en fff6ba0. Se ajustó con 50 repeticiones y desplazamiento 50000 y se validó con 100 y desplazamiento 90000.
 

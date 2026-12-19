@@ -4,12 +4,12 @@
 
   // La intensidad depende del tablero inmutable, también al reanudar.
   const profiles = {
-    mordor: { wood: .12, brick: .12, route: 2.4, price: 1.25 },
-    rohan: { sheep: .10, wheat: .08, ore: .08, army: true },
-    gondor: { diversity: .85, wheat: .08 },
-    elfos: { port: 2.4, price: .82 },
-    enanos: { ore: .22, wheat: .14, city: true },
-    isengard: { block: 3, ore: .12, wheat: .06, leader: 3, price: 1.15 }
+    mordor: { pace: 3, trust: .16, wood: .12, brick: .12, route: 2.4, price: 1.25 },
+    rohan: { pace: 2, trust: .28, sheep: .10, wheat: .08, ore: .08, army: true },
+    gondor: { pace: 2, trust: .36, diversity: .85, wheat: .08 },
+    elfos: { pace: 2, trust: .42, port: 2.4, price: .82 },
+    enanos: { pace: 2, trust: .22, ore: .22, wheat: .14, city: true },
+    isengard: { pace: 3, trust: .32, block: 3, ore: .12, wheat: .06, leader: 3, price: 1.15 }
   };
   function profile(st,p) { return profiles[st.players[p].faction] || {}; }
   function intensity(st,p) {
@@ -129,7 +129,7 @@
       return { t: 'discard', res };
     }
 
-    if (st.trade && st.trade.from !== p && st.trade.resp[p] === undefined) {
+    if (st.trade && R.waiting(st).includes(p)) {
       return { t: 'respond', accept: wantsTrade(st, p, st.trade) };
     }
 
@@ -159,7 +159,7 @@
         return { t: 'roll' };
       }
       case 'robber': return { t: 'robber', hex: robberHex(st, p) };
-      case 'steal': return { t: 'steal', from: best(R.stealTargets(st, p), q => R.vp(st, q) * 2 + R.cards(st.players[q])) };
+      case 'steal': return { t: 'steal', from: best(R.stealTargets(st, p), q => R.vp(st, q) * 2 + R.cards(st.players[q]) - affinity(st,p,q)) };
       case 'roads': {
         const e = badgeRoad(st,p) ?? roadTarget(st, p);
         const rs = R.legalRoads(st, p);
@@ -173,7 +173,7 @@
 
   function mainMove(st, p, mem) {
     const pl = st.players[p];
-    if (st.trade && st.trade.from === p) return { t: 'cancelTrade' };
+    if (st.trade) return null;
     if (mem.turn !== st.turn) { mem.turn = st.turn; mem.trades = 0; }
     const usable = k => !st.devPlayed && pl.dev.some(d => d.k === k && d.t < st.turn);
 
@@ -238,6 +238,9 @@
     if (st.deck.length && R.afford(pl, R.COST.dev) && (g === 'dev' || (g !== 'city' && R.cards(pl) >= 5)))
       return { t: 'buyDev' };
 
+    const offer = proposal(st,p,g);
+    if (offer) return offer;
+
     // comercio con el banco
     if (mem.trades < 4) {
       const n = needs(st, p, g);
@@ -257,6 +260,46 @@
     return { t: 'end' };
   }
 
+  function affinity(st,p,q) {
+    return (profile(st,p).trust || .25) * R.relation(st,p,q);
+  }
+
+  function proposal(st,p,g) {
+    const pl = st.players[p], style = profile(st,p), size = st.players.length;
+    const past = st.offers?.[p] || {};
+    if (R.vp(st,p) >= 8 || st.turn - past.last < size * (style.pace || 2)) return null;
+    const n = needs(st,p,g), cost = R.COST[g];
+    const missing = RES.filter(r => n[r]);
+    if (!missing.length || (!style.port && Object.values(n).reduce((a,b)=>a+b,0)>1)) return null;
+    if (style.army && g !== 'dev' && st.turn - past.last < 3 * size) return null;
+    const spare = RES.filter(r => pl.res[r] > (cost[r] || 0) && (!style[r] || pl.res[r] >= 2));
+    if (!spare.length) return null;
+    // Solo producción y marcadores públicos. El motor filtra manos incompatibles.
+    const partners = st.players.flatMap((other,q) => {
+      if (p === q || !R.cards(other) || R.vp(st,q) >= 8 ||
+          (!other.ai && st.turn - st.invited?.[q]?.last < size * 2)) return [];
+      const risk = style.leader ? .16 : .08;
+      return [{q, types:produced(st,q), score:affinity(st,p,q) - risk * R.vp(st,q)}];
+    });
+    if (!partners.length) return null;
+    let action = null, top = -Infinity;
+    for (const give of spare) for (const get of missing) {
+      const key = give + '-' + get;
+      if (st.turn - past[key] < 4 * size) continue;
+      const rank = x => x.score + (x.types.has(get) ? .6 : 0) + (!x.types.has(give) ? .4 : 0);
+      const eligible = partners.filter(({q}) => st.players[q].ai ||
+        !(st.turn - st.invited?.[q]?.[key] < size * 5));
+      if (!eligible.length) continue;
+      eligible.sort((a,b) => rank(b) - rank(a));
+      const score = rank(eligible[0]) + .2 * pl.res[give] + (style[get] || 0) - (style[give] || 0);
+      if (score > top) {
+        top = score;
+        action = {t:'offer', give:{[give]:1}, get:{[get]:1}, key, order:eligible.map(x=>x.q)};
+      }
+    }
+    return action;
+  }
+
   function robberHex(st, p) {
     const leader = st.players.map((_, i) => i).filter(i => i !== p).sort((a, b) => R.vp(st, b) - R.vp(st, a))[0];
     return best(st.hexes.map((_, i) => i).filter(i => i !== st.robber), hi => {
@@ -264,6 +307,7 @@
       G.H[hi].v.forEach(v => {
         const b = st.b[v]; if (!b) return;
         const w = (b.k === 'c' ? 2 : 1) * R.PIPS(st.hexes[hi].n);
+        if (b.p !== p) s -= affinity(st,p,b.p) / 4;
         if (b.p === p) s -= w * 3; else s += w * (b.p === leader ? (profile(st,p).leader || 1.6) : 1) + (R.cards(st.players[b.p]) > 0 ? 1 : 0);
       });
       return s + Math.random() * 0.1;
@@ -274,7 +318,10 @@
     const pl = st.players[p];
     if (!R.afford(pl, tr.get)) return false;
     if (R.vp(st, tr.from) >= 8) return false;
-    const n = needs(st, p, goal(st, p));
+    const plan = goal(st,p);
+    const n = needs(st, p, plan);
+    // No cambiar una carta imprescindible por otra si el plan no avanza.
+    if (tr.queue && RES.some(r => tr.get[r] && pl.res[r] <= (R.COST[plan][r] || 0))) return false;
     let gain = 0, loss = 0;
     RES.forEach(r => {
       const g = tr.give[r] || 0, l = tr.get[r] || 0;
@@ -283,7 +330,16 @@
     });
     const style = profile(st,p);
     if (style.city && tr.get.ore) loss += .8 * tr.get.ore;
-    return gain > loss * (style.price || 1);
+    const margin = gain - loss * (style.price || 1);
+    // Solo inclina decisiones ajustadas. No ceder una construcción ganadora.
+    if (R.vp(st,p,true) >= 8) {
+      const after = {res:{}};
+      for (const r of RES) after.res[r] = pl.res[r] + (tr.give[r] || 0) - (tr.get[r] || 0);
+      for (const kind of ['city','settlement','road']) {
+        if (R.afford(pl,R.COST[kind]) && !R.afford(after,R.COST[kind])) return false;
+      }
+    }
+    return margin + affinity(st,p,tr.from) > 0;
   }
 
   root.AI = { act, vertexScore };

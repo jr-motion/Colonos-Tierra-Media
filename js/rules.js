@@ -245,12 +245,33 @@
     G.H[st.robber].v.forEach(v => { const b = st.b[v]; if (b && b.p !== p && cards(st.players[b.p]) > 0) s.add(b.p); });
     return [...s];
   }
+  // Memoria dirigida. Un único saldo por pareja, con semivida de dos rondas.
+  function relation(st, p, q) {
+    const m = st.relations?.[p]?.[q];
+    return m ? m.value * 2 ** ((m.turn - st.turn) / (2 * st.players.length)) : 0;
+  }
+  function remember(st, p, q, delta) {
+    if (p === q) return;
+    const row = (st.relations ||= {})[p] ||= {};
+    row[q] = { turn: st.turn, value: Math.max(-1, Math.min(1, relation(st,p,q) + delta)) };
+  }
+  function benefit(pl, give, get) {
+    const net = r => (get[r] || 0) - (give[r] || 0);
+    if (RES.reduce((n,r) => n + net(r), 0) > 0) return true;
+    // Acerca al menos una compra sin contar cambios de la misma carta.
+    return Object.values(COST).some(cost => RES.reduce((sum,r) => {
+      const missing = (cost[r] || 0) - pl.res[r];
+      return sum + Math.max(0, missing) - Math.max(0, missing - net(r));
+    }, 0) > 0);
+  }
+
   function stealFrom(st, p, from) {
     const pool = []; RES.forEach(r => { for (let i = 0; i < st.players[from].res[r]; i++) pool.push(r); });
     if (!pool.length) return;
     const r = pool[Math.floor(Math.random() * pool.length)];
     st.players[from].res[r]--; st.players[p].res[r]++;
     log(st, `${pname(st, p)} roba una carta a ${pname(st, from)}.`);
+    remember(st, from, p, -.55);
     ev(st, { k: 'steal', p, from, r });
   }
   function afterRobber(st, p) {
@@ -295,14 +316,18 @@
     }
     if (a.t === 'respond') {
       const tr = st.trade; if (!tr || tr.from === p) return 'No hay oferta.';
+      if (tr.queue && tr.queue[0] !== p) return 'Espera tu turno para responder.';
       if (!a.accept) {
         tr.resp[p] = false;
+        if (tr.queue) { tr.queue.shift(); inviteNext(st); return null; }
         if (st.players.every((_, i) => i === tr.from || tr.resp[i] === false)) { st.trade = null; log(st, 'Nadie acepta el trato.'); }
         return null;
       }
       const from = st.players[tr.from];
       if (!afford(pl, tr.get)) return 'No tienes lo que piden.';
       if (!afford(from, tr.give)) { st.trade = null; log(st, 'El trato se cancela: el oferente ya no tiene esas cartas.'); return null; }
+      if (benefit(from, tr.give, tr.get)) remember(st, tr.from, p, .45);
+      if (benefit(pl, tr.get, tr.give)) remember(st, p, tr.from, .45);
       RES.forEach(r => {
         from.res[r] += (tr.get[r] || 0) - (tr.give[r] || 0);
         pl.res[r] += (tr.give[r] || 0) - (tr.get[r] || 0);
@@ -368,6 +393,10 @@
         if (a.t !== 'robber') return 'Mueve al Nazgûl.';
         if (a.hex === st.robber || !st.hexes[a.hex]) return 'Elige otra región.';
         st.robber = a.hex;
+        if (TRES[st.hexes[a.hex].t]) {
+          const blocked = new Set(G.H[a.hex].v.map(v => st.b[v]?.p));
+          for (const q of blocked) if (q != null) remember(st, q, p, -.35);
+        }
         ev(st, { k: 'robber', hex: a.hex });
         log(st, `${pl.name} envía al Nazgûl a otra región.`);
         afterRobber(st, p);
@@ -392,6 +421,19 @@
     return 'Acción no válida.';
   }
 
+  // Una oferta de la máquina se consulta en orden. El humano puede decidir sin reloj.
+  function inviteNext(st) {
+    const tr = st.trade, q = tr.queue[0];
+    if (q == null) {
+      st.trade = null;
+      log(st, 'Nadie acepta el trato.');
+    } else {
+      const history = (st.invited ||= {})[q] ||= {};
+      history.last = st.turn;
+      history[tr.key] = st.turn;
+    }
+  }
+
   function mainAction(st, p, a) {
     const pl = st.players[p];
     switch (a.t) {
@@ -407,6 +449,8 @@
         } else if (kind === 'settlement') {
           if (!afford(pl, COST.settlement)) return 'Faltan recursos para el poblado.';
           if (!legalSettlements(st, p).includes(a.id)) return 'Ahí no se puede fundar.';
+          const rivals = new Set(G.V[a.id].edges.map(e => st.r[e]));
+          for (const q of rivals) if (q != null) remember(st, q, p, -.5);
           pay(st, p, COST.settlement); st.b[a.id] = { p, k: 's' };
           ev(st, { k: 'build', kind: 's', id: a.id, p });
           log(st, `${pl.name} funda un poblado.`);
@@ -445,7 +489,17 @@
         if (!g || !w) return 'Oferta vacía.';
         if (!afford(pl, g)) return 'No tienes esas cartas.';
         st.trade = { from: p, give: g, get: w, resp: {} };
+        if (pl.ai && Array.isArray(a.order)) {
+          const history = (st.offers ||= {})[p] ||= {};
+          history.last = st.turn;
+          st.trade.key = a.key;
+          history[a.key] = st.turn;
+          st.trade.queue = [...new Set(a.order)].filter(q =>
+            Number.isInteger(q) && q !== p && st.players[q] && afford(st.players[q], w));
+          if (!st.trade.queue.length) { st.trade = null; return null; }
+        }
         log(st, `${pl.name} ofrece un trato.`);
+        if (st.trade.queue) inviteNext(st);
         return null;
       }
       case 'cancelTrade': st.trade = null; return null;
@@ -508,13 +562,14 @@
     if (st.phase === 'over') return [];
     if (st.phase === 'setup') return [st.order[st.setup.i]];
     if (st.phase === 'discard') return Object.keys(st.disc).map(Number);
-    const w = [st.cur];
+    if (st.trade?.queue) return [st.trade.queue[0]];
+    const w = st.trade ? [] : [st.cur];
     if (st.trade) st.players.forEach((_, i) => { if (i !== st.trade.from && st.trade.resp[i] === undefined) w.push(i); });
     return w;
   }
 
   root.Rules = {
     RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
-    legalSettlements, legalRoads, legalCities, stealTargets, longest, waiting, count, roadsOf, freeVertex
+    relation, legalSettlements, legalRoads, legalCities, stealTargets, longest, waiting, count, roadsOf, freeVertex
   };
 })(typeof window !== 'undefined' ? window : globalThis);

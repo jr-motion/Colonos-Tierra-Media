@@ -1,5 +1,13 @@
 # Decisiones
 
+## Diplomacia de los reinos, fase 2 (19-12-2026)
+
+- Los reinos ofrecen una carta sobrante por una que falte para su objetivo. Se mantiene el comercio humano, con las cantidades originales. Las propuestas de la máquina se consultan por orden para que otro rival no se adelante mientras se lee la oferta. Rechazar no penaliza la relación.
+- Mordor protege madera y arcilla. Rohan negocia más a menudo para comprar desarrollo. Gondor da más peso a sus socios habituales que Rohan. Los elfos negocian aunque les falte más de una carta. Los enanos reservan mineral y trigo. Isengard evita especialmente a rivales adelantados.
+- Se consideran la producción visible, el tamaño de la mano y los puntos públicos. El motor omite a quien no pueda pagar. La IA deja de proponer y evita comerciar con el oferente cuando este alcanza ocho puntos visibles. Antes de proponer busca victorias directas y construcciones. La relación solo ajusta la valoración de un trato, el orden de consulta y la elección del Nazgûl entre objetivos cercanos.
+- El saldo de cada jugador hacia cada rival va de −1 a 1 y se reduce a la mitad cada dos rondas. Suma 0,45 si el trato aumenta la mano o acerca una compra. Resta 0,5 por ocupar un cruce con camino rival, 0,35 por bloquear producción y 0,55 por el robo. Una misma región cuenta una vez por afectado. El guardado conserva el saldo y los plazos desde el turno del suceso. Las partidas antiguas parten de relaciones neutras.
+- Entre intentos de un reino pasan dos o tres rondas y se esperan cuatro para repetir el mismo cambio. Un humano recibe como máximo una consulta cada dos rondas y el mismo cambio cada cinco, incluso si lo ofrece otro reino. Así se reducen las interrupciones sin añadir un temporizador.
+
 ## Estados de la interfaz de partida (19-12-2026)
 - La entrada anima cada componente. El contenedor permanece visible al quitar `.enter` para evitar que se reinicie el fundido.
 - El botón del Nazgûl usa la placa dorada bajo el destino en pantallas estrechas para que el nombre de la región no comprima la acción.
@@ -8,7 +16,7 @@
 ## Estrategias por reino (19-12-2026)
 - La IA comparte reglas y costes. Cada reino pondera decisiones sin poderes adicionales. Mordor busca encadenar caminos, Rohan compra desarrollo y moviliza Montaraces, Gondor diversifica la producción, los elfos buscan puertos útiles, los enanos concentran mineral y trigo para ciudades e Isengard disputa cruces y dirige el Nazgûl al líder.
 - La intensidad varía según los números del tablero y el asiento para conservarla al reanudar sin cambiar los guardados. Las victorias directas mediante construcción, Gran Ruta o Gran Ejército tienen prioridad. No se exploran todas las secuencias de acciones de un turno.
-- Si ya tiene dos trigos, Rohan espera a haber jugado dos Montaraces antes de priorizar el desarrollo frente a la ciudad. Isengard valora más la producción de mineral y trigo y puede tomar la Gran Ruta con un solo camino disponible. Pesa más cortar dos caminos que ocupar un cruce junto a uno solo. Así se reduce la diferencia de victorias sin alterar los dados ni los costes. Se moderó el incentivo de los puertos para evitar perder producción. Las ofertas activas y la memoria quedan para la fase 2.
+- Si ya tiene dos trigos, Rohan espera a haber jugado dos Montaraces antes de priorizar el desarrollo frente a la ciudad. Isengard valora más la producción de mineral y trigo y puede tomar la Gran Ruta con un solo camino disponible. Pesa más cortar dos caminos que ocupar un cruce junto a uno solo. Así se reduce la diferencia de victorias sin alterar los dados ni los costes. Se moderó el incentivo de los puertos para evitar perder producción.
 
 ## Interfaz de partida y comercio (19-12-2026)
 - Las bonificaciones se muestran como botones dorados dentro del marcador. Si ambas corresponden al mismo jugador se apilan para que las dos sigan siendo legibles. Cada botón abre la carta pública correspondiente.

@@ -263,7 +263,7 @@
     }
     if (st.phase === 'discard') return st.disc[me] ? `Descarta ${st.disc[me]} cartas` : 'Esperando descartes…';
     if (st.cur !== me) {
-      if (st.trade && st.trade.from !== me && st.trade.resp[me] === undefined) return `${esc(st.players[st.trade.from].name)} te ofrece un trato`;
+      if (st.trade && st.trade.from !== me && R.waiting(st).includes(me)) return `${esc(st.players[st.trade.from].name)} te ofrece un trato`;
       return `Turno de ${esc(cur.name)} (${esc(fac(cur.faction).name)})…`;
     }
     switch (st.phase) {
@@ -460,7 +460,7 @@
     if (st.phase === 'over') { if (A.modalKind !== 'over') showOver(); return; }
     if (st.phase === 'discard' && st.disc[me]) { if (A.modalKind !== 'discard') showDiscard(); return; }
     if (st.phase === 'steal' && st.cur === me) { if (A.modalKind !== 'steal') showSteal(); return; }
-    if (st.trade && st.trade.from !== me && st.trade.resp[me] === undefined && me >= 0) { if (A.modalKind !== 'offer') showIncoming(); return; }
+    if (st.trade && st.trade.from !== me && R.waiting(st).includes(me) && me >= 0) { if (A.modalKind !== 'offer') showIncoming(); return; }
     if (st.trade && st.trade.from === me && A.modalKind === 'trade') { A.myOffer = true; updateTradeResp(); return; }
     if (!st.trade && A.myOffer) { A.myOffer = false; tradeResolved(); }
     if (['discard', 'steal', 'offer'].includes(A.modalKind)) closeModal();

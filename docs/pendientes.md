@@ -1,6 +1,7 @@
 # Pendientes (en orden de prioridad)
 
 ## Ahora
+- [ ] Validar en iPhone con el tablero 3D la frecuencia de ofertas y la reanudación con una oferta pendiente. Vigilar el rendimiento de los elfos a tres y de Mordor a cuatro en otras semillas.
 - [ ] Confirmar en Safari de iPhone la entrada sin parpadeo, la legibilidad del dock y las cartas a cero, y el botón del Nazgûl al mover el Ojo.
 - [ ] Validar en iPhone con el tablero 3D los marcadores de cuatro jugadores, el brillo al tirar, las ventanas comunes y ambas pestañas de comercio. El navegador de pruebas no pudo iniciar WebGL.
 - [ ] **Pruebas en el repo**: `package.json` con `npm test` (rules.js + ai.js en Node, 300 partidas simuladas: suma de cada recurso = 19 y sin bloqueos) y `npm run test:visual` (Playwright a 400×820: el juego carga, se salta la entrada con un clic y empieza una partida contra la IA sin errores en consola). Workflow de GitHub Actions que pase ambas en cada PR. Ver `tecnico.md` → «Pruebas».
@@ -27,10 +28,11 @@
 - [ ] Arte que falta (ver `arte.md`): fichas de puerto, iconos pequeños de materias primas.
 - [ ] Música ambiental con botón de silencio (los efectos de sonido ya están, sintetizados).
 - [ ] Carta especial a pantalla completa al conseguir Gran Ruta / Gran Ejército (ahora sale un cartel con el emblema).
-- [ ] Fase 2 en otro chat tras fusionar la fase 1. Ofertas de la IA y memoria temporal de relaciones. Repetir las simulaciones y vigilar el equilibrio al introducir negociación, en especial Rohan, Isengard y los elfos. Ahora la IA solo responde a ofertas de jugadores.
+- [ ] Fase 3 tras fusionar la fase 2. Frases y personalidad narrativa de los seis reinos.
 - [ ] Contraofertas en el comercio entre jugadores.
 
 ## Hecho
+- [x] 19-12-2026. Fase 2 de facciones. Comercio activo, diplomacia y memoria temporal. Simulaciones y pruebas en técnico.
 - [x] 19-12-2026. Corregidos el desbordamiento de Enviar al Nazgûl y el doble fundido de la interfaz. Diferenciadas acciones disponibles y cartas sin existencias. Probado en Chromium a 400×820 y 300 partidas en Node.
 - [x] Estrategias de los seis reinos y simulaciones de equilibrio. Ver decisiones y técnico.
 - [x] 19-12-2026. Placas doradas de Gran Ruta y Ejército dentro del marcador. Comprobados los anchos de 320, 390 y 400 px y la apertura de ambas cartas con la escena simulada. Publicación autorizada.
