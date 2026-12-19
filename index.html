@@ -181,7 +181,8 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
 
 <style>
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none;flex-direction:column;justify-content:space-between}
-#hud.on{display:flex;animation:fadein .5s both}
+/* La entrada se anima por componentes. Al retirar .enter el HUD sigue visible. */
+#hud.on{display:flex}
 #hud>*{pointer-events:auto}
 #topbar{display:flex;gap:6px;align-items:flex-start;padding:calc(6px + var(--sa-t)) 6px 0}
 .ib{width:46px;height:46px;flex:none;display:grid;place-items:center;filter:drop-shadow(0 3px 0 rgba(0,0,0,.7)) drop-shadow(0 4px 6px rgba(0,0,0,.4))}
@@ -213,7 +214,6 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
 .card{flex:none;width:56px;position:relative;border-radius:8px}
 .card img{width:56px;height:86px;border-radius:7px;display:block;box-shadow:0 3px 10px rgba(0,0,0,.5);object-fit:cover;pointer-events:none}
 .card b{position:absolute;right:-4px;top:-6px;min-width:22px;height:22px;border-radius:11px;background:linear-gradient(#f0cf6a,#b88a26);color:#1d1508;font-size:13px;display:grid;place-items:center;padding:0 5px;box-shadow:0 1px 3px rgba(0,0,0,.6)}
-.card.z{opacity:.35}
 .card.new img{filter:grayscale(.7) brightness(.8)}
 .card.bump{animation:cbump .45s}
 @keyframes cbump{35%{transform:translateY(-10px) scale(1.08)}}
@@ -260,7 +260,6 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
   .card,.card img{width:52px}.card img{height:80px}
 }
 /* ---- entrada de la interfaz tras montar el tablero: cada pieza llega con su retraso ---- */
-#hud.enter{animation:none}
 #hud.enter #bMenu,#hud.enter .chip,#hud.enter .ibs .ib{animation:hudDown .5s cubic-bezier(.2,1.3,.4,1) both}
 #hud.enter #bMenu{animation-delay:.05s}
 #hud.enter .chip:nth-child(1){animation-delay:.12s}#hud.enter .chip:nth-child(2){animation-delay:.2s}#hud.enter .chip:nth-child(3){animation-delay:.28s}#hud.enter .chip:nth-child(4){animation-delay:.36s}
@@ -441,7 +440,8 @@ claude-share,claude-people{--claude-color:#1d1508;--claude-background:#d4a73a;--
 #rack{display:flex;align-items:end;width:100%;margin:auto;max-width:610px}
 #hand{flex:1;pointer-events:auto;gap:clamp(7px,1.8vw,11px);padding:10px 8px 6px}
 #hand .card,#hand .card img{width:clamp(42px,13vw,76px);height:auto;aspect-ratio:13/20;border-radius:5px}
-#hand .z{opacity:1}
+#hand .z img{filter:saturate(.28) brightness(.46)}
+#hand .card.z b{background:#242423;color:#e3d8bf;border-color:#93836a;box-shadow:0 1px 3px #000b}
 #hand .card b{border-radius:4px;min-width:17px;height:20px;right:-4px;top:-4px;border:1px solid #6a4828;box-shadow:inset 0 0 0 1px #ffecab,0 1px 3px #000b;padding:0 3px;font:600 16px/1 Crimson,Georgia,serif;background:linear-gradient(120deg,#ffedac,#daa552)}
 
 #topbar .ibs{position:relative;display:block}
@@ -457,7 +457,6 @@ claude-share,claude-people{--claude-color:#1d1508;--claude-background:#d4a73a;--
 #hand:has(.dev) .sep{margin:0 1px;flex:none}
 #hand:has(.dev){gap:clamp(5px,1.55vw,9px)}
 #hand:has(.dev:nth-of-type(7)) .card,#hand:has(.dev:nth-of-type(7)) .card img{width:clamp(35px,11.45vw,69px)}
-#actions .act[data-act="roll"]:disabled{filter:brightness(.91) saturate(.8) drop-shadow(0 0 3px #ffd27677)}
 #hud:not(.enter) #actions .act[data-act="roll"].hot{filter:brightness(1.13) drop-shadow(0 0 5px #ffbd38);animation:diceLight 1.8s ease-in-out infinite}
 @keyframes diceLight{
   0%,100%{filter:brightness(1.04) drop-shadow(0 0 4px #ffb638bf)}
@@ -468,7 +467,26 @@ claude-share,claude-people{--claude-color:#1d1508;--claude-background:#d4a73a;--
 
 #actions{background:url(assets/ui/juego/dock.webp) center/100% 100% no-repeat;max-width:610px;gap:1%;padding:clamp(7px,2.1vw,13px) min(2.4vw,14px)}
 #actions .act{background-size:100% 100%}
-#actions .act:disabled{filter:saturate(.72) brightness(.86);opacity:.96}
+#actions .act:disabled{filter:grayscale(.95) brightness(.62)}
+#actions .act:enabled:not(.sel):not(.down):not(.hot){
+  filter:brightness(1.22) saturate(1.35) drop-shadow(0 0 3px #ffc14d99)
+}
+#actions .act:enabled:not([data-act="roll"]):not(.down){
+  border-radius:15%;box-shadow:inset 0 0 0 1px #ffda83,inset 0 0 8px #f7ae3544
+}
+#actions .act.sel:enabled{box-shadow:inset 0 0 0 2px #fff3bf,inset 0 0 14px #ffb63899}
+#hud #status:has([data-x="robber-ok"]){
+  flex-direction:column;gap:4px;padding:10px 16px;max-width:min(94vw,540px);text-wrap:balance
+}
+#status [data-x="robber-ok"]{
+  flex:none;max-width:100%;min-height:44px;padding:6px 20px;white-space:normal;
+  background:url(assets/ui/juego/oro.webp) center/100% 100% no-repeat;
+  color:#261b0c;font:700 clamp(16px,4.4vw,20px)/1.1 EBG,Georgia,serif;
+  text-shadow:none;box-shadow:none;border-radius:0
+}
+@media(min-width:620px){
+  #hud #status:has([data-x="robber-ok"]){flex-direction:row;gap:12px}
+}
 @container (max-width:79px){
   #chips b .long{white-space:normal;line-height:.96;text-wrap:balance;max-height:1.92em}
   #chips .cc{gap:2.4cqw}

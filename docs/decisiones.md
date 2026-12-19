@@ -1,5 +1,10 @@
 # Decisiones
 
+## Estados de la interfaz de partida (19-12-2026)
+- La entrada anima cada componente. El contenedor permanece visible al quitar `.enter` para evitar que se reinicie el fundido.
+- El botón del Nazgûl usa la placa dorada bajo el destino en pantallas estrechas para que el nombre de la región no comprima la acción.
+- El marco dorado señala las acciones habilitadas. Las bloqueadas pierden brillo y color según el atributo disabled. Se oscurece la ilustración a cero y se mantiene legible el contador. Se conservan las reglas y los controles originales.
+
 ## Estrategias por reino (19-12-2026)
 - La IA comparte reglas y costes. Cada reino pondera decisiones sin poderes adicionales. Mordor busca encadenar caminos, Rohan compra desarrollo y moviliza Montaraces, Gondor diversifica la producción, los elfos buscan puertos útiles, los enanos concentran mineral y trigo para ciudades e Isengard disputa cruces y dirige el Nazgûl al líder.
 - La intensidad varía según los números del tablero y el asiento para conservarla al reanudar sin cambiar los guardados. Las victorias directas mediante construcción, Gran Ruta o Gran Ejército tienen prioridad. No se exploran todas las secuencias de acciones de un turno.

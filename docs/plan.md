@@ -33,6 +33,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
+| 19-12-2026 | Codex | Confirmación del Nazgûl adaptable, acciones disponibles en dorado, recursos a cero oscurecidos y entrada sin segundo fundido |
 | 19-12-2026 | Codex | Estrategias de IA por reino, prioridad de victoria directa y ajuste de Rohan e Isengard con simulaciones reproducibles |
 | 19-12-2026 | Codex | Marcadores con placas doradas de Gran Ruta y Ejército, barra de acciones y ventanas con marco común, casco exclusivo de comercio y acción principal dorada |
 | 19-12-2026 | Codex | Carga, inicio y configuración contra la máquina con mapa, emblema y selección dorada de reino y rivales |

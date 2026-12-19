@@ -1,6 +1,7 @@
 # Pendientes (en orden de prioridad)
 
 ## Ahora
+- [ ] Confirmar en Safari de iPhone la entrada sin parpadeo, la legibilidad del dock y las cartas a cero, y el botón del Nazgûl al mover el Ojo.
 - [ ] Validar en iPhone con el tablero 3D los marcadores de cuatro jugadores, el brillo al tirar, las ventanas comunes y ambas pestañas de comercio. El navegador de pruebas no pudo iniciar WebGL.
 - [ ] **Pruebas en el repo**: `package.json` con `npm test` (rules.js + ai.js en Node, 300 partidas simuladas: suma de cada recurso = 19 y sin bloqueos) y `npm run test:visual` (Playwright a 400×820: el juego carga, se salta la entrada con un clic y empieza una partida contra la IA sin errores en consola). Workflow de GitHub Actions que pase ambas en cada PR. Ver `tecnico.md` → «Pruebas».
 - [ ] **PWA para jugar sin conexión**: copiar three.js 0.147 (`build/three.min.js`, `examples/js/controls/OrbitControls.js`, `examples/js/loaders/GLTFLoader.js`) y cannon 0.6.2 a `vendor/` en lugar de jsdelivr; las fuentes (Cinzel, Alegreya, Alegreya Sans) también locales; `manifest.webmanifest` con icono (sacarlo del logo o del emblema); service worker que cachee `index.html`, `js/`, `assets/` (incluidos los .glb) y `vendor/`, con versión en el nombre de la caché para que se actualice al publicar. Probar: cargar una vez, cortar la red (Playwright `context.set_offline(True)`) y recargar.
@@ -30,6 +31,7 @@
 - [ ] Contraofertas en el comercio entre jugadores.
 
 ## Hecho
+- [x] 19-12-2026. Corregidos el desbordamiento de Enviar al Nazgûl y el doble fundido de la interfaz. Diferenciadas acciones disponibles y cartas sin existencias. Probado en Chromium a 400×820 y 300 partidas en Node.
 - [x] Estrategias de los seis reinos y simulaciones de equilibrio. Ver decisiones y técnico.
 - [x] 19-12-2026. Placas doradas de Gran Ruta y Ejército dentro del marcador. Comprobados los anchos de 320, 390 y 400 px y la apertura de ambas cartas con la escena simulada. Publicación autorizada.
 - [x] 19-12-2026. Integrados marcadores, acciones, comercio y ventanas de partida con marco común y casco solo en comercio. En 400×820 sin WebGL se probó el cambio por puerto y una oferta aceptada por la IA.
