@@ -29,6 +29,7 @@
 - [ ] Contraofertas en el comercio entre jugadores.
 
 ## Hecho
+- [x] 19-12-2026: carga, inicio y menú local. Probados los seis reinos y ambos tamaños de partida sin renderizado 3D. Pendiente de validar en iPhone el teclado y el paso al tablero antes de fusionar.
 - [x] 19-12-2026: carga aprobada por el usuario. Pausa local y confirmación de salida probadas en Chromium a 400×820. Publicación autorizada.
 - [x] 19-12-2026: repartir la preparación del tablero, separar el reloj de la entrada de la carga y evitar saltos por arrastre o pulsación durante la preparación.
 - [x] 18-12-2026: seis ciudades GLB, poblado, puente, Nazgûl y barcos en los nueve puertos.

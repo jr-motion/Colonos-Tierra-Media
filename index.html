@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Colonos de la Tierra Media</title>
 <meta name="claude:search" content="Juego de mesa 3D al estilo Catan ambientado en la Tierra Media: comercia madera, arcilla, lana, trigo y mineral, funda poblados y alza ciudades como Minas Tirith, Edoras o Barad-dûr. Se juega contra la IA o en línea con amigos, con dados con física, estandartes de cada reino y el Ojo de Sauron cuando sale un 7.">
+
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Alegreya:wght@500;700;800&family=Alegreya+Sans:wght@400;500;700&display=swap">
-<link rel="preload" as="image" href="assets/ui/loading-bg.webp" media="(max-aspect-ratio:3/4)"><link rel="preload" as="image" href="assets/ui/loading-land.webp" media="(min-aspect-ratio:3001/4000)"><link rel="preload" as="image" href="assets/ui/logo.webp">
+<link rel="preload" as="image" href="assets/ui/inicio/titulo.webp">
 <style>
 :root{color-scheme:dark;--bg:#0f1316;--slate:#1e2427;--panel:rgba(18,22,26,.9);--line:rgba(212,167,58,.35);--ink:#f1e8d2;--mut:#b9ad92;--gold:#d4a73a;--gold2:#f3d27a;--red:#c0392b;--sa-t:env(safe-area-inset-top,0px);--sa-b:env(safe-area-inset-bottom,0px);--serif:Alegreya,Georgia,serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -34,79 +36,141 @@ img{-webkit-user-drag:none;user-select:none}
 input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;-webkit-user-select:text;user-select:text}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-</head>
+<link rel="stylesheet" href="partida.css"></head>
 <body>
 
 <style>
 #stage{position:fixed;inset:0}
 #stage canvas{display:block;touch-action:none}
-#preparing{position:fixed;inset:0;z-index:49;display:grid;place-content:center;justify-items:center;gap:18px;background:#0b0f12 url(assets/ui/loading-blur2.jpg) center/cover;color:var(--ink);font:700 17px Cinzel,serif;touch-action:none}
+#preparing{position:fixed;inset:0;z-index:49;display:grid;place-content:center;justify-items:center;gap:18px;color:var(--ink);font:700 17px Cinzel,serif;touch-action:none}
 #preparing::before{content:"";width:32px;height:32px;border:3px solid #d4a73a44;border-top-color:#f5d585;border-radius:50%;animation:prepareSpin 1s linear infinite}
 @keyframes prepareSpin{to{transform:rotate(360deg)}}
 #stage.off{visibility:hidden}
-.tbg{position:fixed;inset:-30px;background:#0b0f12 url(assets/ui/loading-blur2.jpg) center/cover;filter:brightness(.42) saturate(.85)}
-#loading{position:fixed;inset:0;display:grid;place-items:center;background:#0b0f12;z-index:50;transition:opacity .7s;overflow:hidden}
-/* fondo vertical del usuario: en móvil cubre la pantalla (se recortan los lados), en pantallas anchas cabe entero */
-.lart{position:relative;height:100vh;height:100dvh;aspect-ratio:1449/2576;animation:fadein .6s both}
-@media (max-aspect-ratio:3/5){.lart{height:max(100dvh,177.8vw)}}
-.lart picture,.lart picture img{display:block;width:100%;height:100%}
-.lart .logo{position:absolute;left:50%;top:19%;width:min(90%,94vw);height:auto;transform:translateX(-50%);filter:drop-shadow(0 6px 14px rgba(0,0,0,.6));animation:logoin 1.2s cubic-bezier(.2,1,.3,1) both}
-@keyframes logoin{from{opacity:0;transform:translateX(-50%) scale(.92)}to{opacity:1;transform:translateX(-50%) scale(1)}}
-.lbar{position:absolute;left:14.907%;top:49.146%;width:70.807%;height:1.8634%}
-.lbar i{position:absolute;inset:0;background:url(assets/ui/loading-fill.webp) left center/100% 100% no-repeat;clip-path:inset(0 100% 0 0);transition:clip-path .45s ease}
-.lbar b{position:absolute;top:-60%;bottom:-60%;width:10%;left:0;margin-left:-5%;background:radial-gradient(closest-side,rgba(255,226,140,.95),rgba(255,190,60,.35) 55%,transparent);transition:left .45s ease;mix-blend-mode:screen}
-#lmsg{position:absolute;left:10%;right:10%;top:58%;margin:0;padding:10px 14px;border-radius:10px;background:rgba(10,12,15,.92);color:var(--ink);text-align:center;font:500 15px var(--serif)}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
-/* iPad y pantallas anchas: el mapa apaisado del usuario cubre la pantalla; la barra y el logo se recolocan */
-@media (min-aspect-ratio:3001/4000){
-  .lart{height:max(100vh,75vw);height:max(100dvh,75vw);aspect-ratio:2336/1752}
-  .lart .logo{top:auto;bottom:57%;width:min(46%,90vw)}
-  .lbar{left:31.378%;top:48.687%;width:37.029%;height:2.683%}
-  .lbar i{background-image:url(assets/ui/loading-land-fill.webp)}
+@font-face{font-family:EBG;src:url(assets/ui/inicio/ebgaramond.woff);font-weight:400 800;font-display:swap}
+@font-face{font-family:Crimson;src:url(assets/ui/inicio/crimsonpro.woff);font-weight:200 900;font-display:swap}
+.inicio,#preparing{background:#121819 url(assets/ui/inicio/vertical.webp) center top/cover no-repeat}
+.inicio{
+  position:fixed;inset:0;z-index:20;color:#efece4;text-align:center;overflow:auto;
+  --ancho:min(84vw,530px,65vh);
+  display:grid;justify-items:center;grid-template-rows:1.55fr auto 1fr auto 1.15fr auto;
+  padding:max(14px,var(--sa-t)) 0 max(3.6vh,var(--sa-b));row-gap:min(2.5vh,24px);
+  font:400 16px Crimson,Georgia,serif
+}
+#loading{z-index:50;transition:opacity .55s;grid-template-rows:1.55fr auto 2.92fr auto 1.15fr auto}
+.marca{grid-row:2;width:var(--ancho);display:grid;justify-items:center;gap:min(3.9vw,2.1vh,24px);align-self:center}
+.torre{width:31%;aspect-ratio:1644/1900;position:relative;background:radial-gradient(ellipse at 50% 33%,#ffc25936,transparent 27%),radial-gradient(#e6a54324,transparent 72%);filter:drop-shadow(0 2px 2px #000) drop-shadow(0 0 7px #f4b04466)}
+.torre:before,.accion i{content:"";display:block;background:linear-gradient(#ffe8ab,#e3c77f 58%,#b28b44);-webkit-mask:var(--icono) center/contain no-repeat;mask:var(--icono) center/contain no-repeat}
+
+/* Luz sobre la torre y el ojo. La silueta de base permanece visible. */
+.torre:after{
+  content:"";position:absolute;inset:-12%;pointer-events:none;opacity:.28;
+  background:radial-gradient(ellipse 20% 12% at 50% 35%,#fff0aa99,#ffc45355 42%,transparent),
+             radial-gradient(ellipse closest-side,#ffc76926 25%,#ffb83c18 65%,transparent);
+  animation:luzOjo 4.8s ease-in-out infinite
+}
+.torre:before{animation:luzTorre 4.8s ease-in-out infinite}
+@keyframes luzOjo{0%,100%{opacity:.2}48%{opacity:.95}}
+@keyframes luzTorre{
+  0%,100%{filter:brightness(1) drop-shadow(0 0 1px #ffbf4000)}
+  48%{filter:brightness(1.25) drop-shadow(0 0 3px #ffd476ad)}
+}
+.torre:before{position:absolute;inset:0;--icono:url(assets/ui/inicio/barad-dur.webp)}
+.marca img{width:81%;height:auto;aspect-ratio:1330/394;filter:drop-shadow(0 3px 2px #000)}
+.inicio .menu,.carga{width:var(--ancho);grid-row:4;align-self:center;container-type:inline-size}
+.inicio .menu,.inicio .two{display:grid;gap:clamp(9px,2.85vw,17px)}
+.inicio .two{grid-template-columns:1fr 1fr}
+.accion{
+  display:flex;align-items:center;justify-content:center;gap:2.5cqw;
+  min-height:max(48px,15.4cqw);padding:5px 4%;border:0;
+  font:600 clamp(15px,5.32cqw,26px)/1.04 EBG,Georgia,serif;
+  color:inherit;background:transparent url(assets/ui/inicio/oscuro.webp) center/100% 100% no-repeat;
+  filter:drop-shadow(0 4px 4px #0007);transition:transform .14s,filter .14s
+}
+.accion:active{transform:translateY(2px) scale(.99);filter:brightness(.92)}
+.accion:focus-visible{outline:2px solid #e3c77f;outline-offset:3px}
+.accion small{margin-left:auto;font:400 clamp(13px,4.6cqw,21px)/1.05 Crimson,Georgia,serif;color:#c4beaf}
+.accion i{width:7.2cqw;height:8cqw;flex:none;background:#d0bb92}
+.inicio .accion[aria-current="true"]{background-image:url(assets/ui/inicio/oro.webp);color:#171a19}
+.accion[aria-current="true"] small{color:inherit}
+.accion[aria-current="true"] i{background:currentColor}
+#bLocal i{--icono:url(assets/ui/inicio/maquina.webp)}
+#bOnline i{--icono:url(assets/ui/inicio/online.webp)}
+#bSettings i{--icono:url(assets/ui/inicio/ajustes.webp)}
+#bRules i{--icono:url(assets/ui/inicio/reglas.webp)}
+.two .accion{background-image:url(assets/ui/inicio/corto.webp);font-size:clamp(17px,5.5cqw,27px)}
+#bResume small{max-width:49%;font-size:clamp(12px,3.8cqw,18px)}
+.inicio .tag{grid-row:6;margin:0;width:min(92vw,650px);font-size:clamp(13px,3.55vw,18px);line-height:1.12;color:#b9b5aa;text-shadow:0 1px 3px black;text-wrap:balance}
+.carga>img{width:56%;display:block;margin:0 auto 3.5%}
+.riel{position:relative;aspect-ratio:5070/185;background:url(assets/ui/inicio/marco.webp) center/100% 100% no-repeat}
+.pista{position:absolute;inset:21% 3.6%}
+#lbar{display:block;width:0;height:100%;background:url(assets/ui/inicio/avance.webp) center/100% 100%;transition:width .23s}
+#lglow{position:absolute;left:0;top:50%;width:35%;aspect-ratio:1536/780;transform:translate(-62%,-50%);background:url(assets/ui/inicio/brillo.webp) center/contain no-repeat;transition:left .23s}
+#lmsg[hidden]+a{display:none}
+#lmsg{color:#ffe2aa;background:#121819;padding:10px}
+@media(min-aspect-ratio:9/10){
+  .inicio,#preparing{background-image:linear-gradient(transparent 35%,#0d1112df),url(assets/ui/inicio/horizontal.webp)}
+}
+@media(min-aspect-ratio:13/10){
+  .inicio,#loading{grid-template-columns:1fr 1fr;grid-template-rows:1fr auto 1fr auto;--ancho:min(40vw,550px);padding-inline:4vw}
+  .marca{grid-column:1}.inicio .menu,.carga{grid-column:2;grid-row:2}
+  .inicio .tag{grid-column:1/-1;grid-row:4;width:90%}
+  .inicio .menu,.inicio .two{gap:min(3vh,16px)}
+}
+@media(max-height:500px){
+  .inicio,#loading{padding-block:10px;row-gap:5px}
+  .inicio .tag{font-size:12px}.accion{min-height:44px}
+}
+@media(max-width:355px),(max-height:410px) and (max-width:760px){
+  .accion:not(#bResume){flex-wrap:wrap;gap:2px 7px}
+  .accion:not(#bResume) small{width:100%}
+}
+#lglow:after{content:"";position:absolute;left:62%;top:50%;width:5px;height:5px;transform:translate(-50%,-50%);background:#fff3be;border-radius:50%;box-shadow:0 0 6px 2px #ffc65e,0 0 13px 5px #ffbc4677}
+@media(max-aspect-ratio:3/4) and (min-height:640px){
+  .inicio,#loading{grid-template-rows:minmax(0,15vh) auto 1fr auto 1.18fr auto}
+  #loading{grid-template-rows:minmax(0,15vh) auto 3.5fr auto 1.18fr auto}
+  .inicio:has(#bResume:not([hidden])){grid-template-rows:minmax(0,7vh) auto 1fr auto 1.18fr auto}
 }
 </style>
 <div id="stage" class="off"></div>
 <div id="preparing" role="status" hidden>Preparando el tablero…</div>
-<div id="loading"><div class="tbg"></div><div class="lart"><picture><source media="(min-aspect-ratio:3001/4000)" srcset="assets/ui/loading-land.webp"><img src="assets/ui/loading-bg.webp" alt=""></picture><img class="logo" src="assets/ui/logo.webp" alt="Colonos de la Tierra Media"><div class="lbar"><i id="lbar"></i><b id="lglow"></b></div><p id="lmsg" hidden></p></div></div>
-
-<style>
-/* ---- menú principal: arte del título, sin tablero ---- */
-#title{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:var(--sa-t) 0 calc(18px + var(--sa-b))}
-#title .art{position:relative;width:min(100%,620px,72vh);aspect-ratio:1449/1180;overflow:hidden;flex:none;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent);animation:fadein .8s both}
-#title .art picture,#title .art picture img{display:block;width:100%;height:auto}
-#title .art .logo{position:absolute;left:4%;width:92%;top:38%;filter:drop-shadow(0 6px 14px rgba(0,0,0,.65));animation:fadein 1.2s both}
-#title .menu{position:relative;width:min(92vw,440px);display:grid;gap:12px;margin:auto 0;padding:6px 0 10px}
-#title .menu>*{animation:rise .55s cubic-bezier(.2,1.2,.4,1) both}
-#title .menu>*:nth-child(2){animation-delay:.07s}#title .menu>*:nth-child(3){animation-delay:.14s}#title .menu>*:nth-child(4){animation-delay:.21s}
-#title .menu .btn{width:100%;font-size:19px;justify-content:space-between;min-height:56px}
-#title .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#title .two .btn{font-size:17px;justify-content:center;min-height:50px}
-#title .two .btn img{width:26px;height:26px;margin:-4px 2px -4px -4px}
-#title .tag{position:relative;color:var(--mut);font:500 14px var(--serif);text-align:center;margin:4px 18px 0;max-width:34em;opacity:.85}
-@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-/* v13 — iPad y pantallas anchas: el mapa del usuario cubre toda la pantalla y el logo flota encima; el móvil sigue con su arte vertical */
-@media (min-aspect-ratio:3/5){
-  #title{justify-content:flex-start}
-  #title .tbg{inset:0;background:#0b0f12 url(assets/ui/title-land.webp) center/cover no-repeat;filter:none;animation:fadein .8s both}
-  #title .tbg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 75% 70% at 50% 40%,transparent 35%,rgba(6,8,10,.6)),linear-gradient(rgba(6,8,10,.2),transparent 26%,transparent 44%,rgba(6,8,10,.62) 70%,rgba(6,8,10,.9))}
-  #title .art{width:min(84vw,880px,96vh);aspect-ratio:auto;overflow:visible;-webkit-mask-image:none;mask-image:none;margin-top:max(5vh,var(--sa-t))}
-  #title .art picture{display:none}
-  #title .art .logo{position:static;display:block;width:100%;height:auto}
-  #title .menu{margin:auto 0 0;padding-top:2vh}
-  #title .tag{margin-top:10px;color:#d8ccb0;text-shadow:0 1px 3px #000}
-}
-</style>
-<div id="title" hidden>
-  <div class="tbg"></div>
-  <div class="art"><picture><source media="(min-aspect-ratio:3/5)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><img src="assets/ui/title-top.webp" alt=""></picture><img class="logo" src="assets/ui/logo.webp" alt="Colonos de la Tierra Media"></div>
+<div id="loading" class="inicio">
+  <div class="marca"><div class="torre"></div><img src="assets/ui/inicio/titulo.webp" alt="Colonos de la Tierra Media"></div>
+  <div class="carga">
+    <img src="assets/ui/inicio/cargando.webp" alt="Cargando la Tierra Media…">
+    <div class="riel" role="progressbar" aria-label="Carga del juego" aria-valuenow="0">
+      <div class="pista"><i id="lbar"></i><b id="lglow"></b></div>
+    </div>
+    <p id="lmsg" role="alert" hidden></p><a href="?diseno=1" style="color:#e3c77f">Ver solo el diseño</a>
+  </div>
+  <p class="tag">Consejo · El 6 y el 8 son los números más frecuentes después del 7.</p>
+</div>
+<div id="title" class="inicio" hidden>
+  <div class="marca"><div class="torre"></div><img src="assets/ui/inicio/titulo.webp" alt="Colonos de la Tierra Media"></div>
   <div class="menu">
-    <button class="btn" id="bResume" hidden><span>Continuar partida</span><small>guardada</small></button>
-    <button class="imgbtn" id="bLocal" aria-label="Jugar contra la máquina, 1 jugador"><img src="assets/ui/btn-maquina.webp" alt=""></button>
-    <button class="imgbtn" id="bOnline" aria-label="Jugar online con amigos, sala privada"><img src="assets/ui/btn-online.webp" alt=""></button>
-    <div class="two"><button class="btn alt" id="bSettings">Ajustes</button><button class="btn alt" id="bRules"><img src="assets/ui/ico-reglas.webp" alt="">Reglas</button></div>
+    <button class="accion" id="bResume" hidden><span>Continuar partida</span><small>Guardada</small></button>
+    <button class="accion" id="bLocal" aria-current="true"><i></i><span>Jugar contra la máquina</span><small>1 jugador</small></button>
+    <button class="accion" id="bOnline"><i></i><span>Jugar online con amigos</span><small>Sala privada</small></button>
+    <div class="two">
+      <button class="accion" id="bSettings"><i></i>Ajustes</button>
+      <button class="accion" id="bRules"><i></i>Reglas</button>
+    </div>
   </div>
   <p class="tag">Funda poblados, alza Minas Tirith o Barad-dûr y comercia con el mineral de Erebor. El primero en llegar a 10 puntos gobierna.</p>
 </div>
+<script>
+{
+  const menu = document.querySelector('#title .menu');
+  menu.addEventListener('click', event => {
+    const next = event.target.closest('button.accion');
+    if (!next || next.disabled) return;
+    menu.querySelector('[aria-current]')?.removeAttribute('aria-current');
+    next.setAttribute('aria-current', 'true');
+  }, true);
+}
+</script>
+
+
 
 <style>
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none;flex-direction:column;justify-content:space-between}
@@ -336,7 +400,6 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
 claude-share,claude-people{--claude-color:#1d1508;--claude-background:#d4a73a;--claude-radius:10px}
 </style>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
-
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>

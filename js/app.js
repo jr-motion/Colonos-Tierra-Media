@@ -614,21 +614,41 @@
     A.faction = id;
     document.querySelectorAll('.plq').forEach(b => { const on = b.dataset.a === 'f-' + id; b.classList.toggle('on', on); if (on) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } });
   }
-  function showLocalSetup() {
-    const draw = () => `<h2>Partida contra la máquina</h2><p class="mut">Elige tu nombre, tu reino y cuántos rivales.</p>
-      <div class="nmf"><input id="iname" value="${esc(A.name)}" placeholder="Tu nombre" maxlength="16" aria-label="Tu nombre"></div>
-      ${factionGrid(A.faction)}
-      <div class="sqrow">Rivales IA <button class="sq ${A.rivals === 2 ? 'on' : ''}" data-a="r2">2</button><button class="sq ${A.rivals === 3 ? 'on' : ''}" data-a="r3">3</button></div>
-      ${A.saved ? '<p class="mut" style="margin:10px 0 0">Si sales sin guardar, recuperarás la partida anterior.</p>' : ''}
-      <div class="row end"><button class="btn alt" data-a="close" style="min-width:110px">Volver</button><button class="imgbtn pl" data-a="go" aria-label="Empezar"><img src="assets/ui/btn-empezar.webp" alt=""></button></div>`;
-    const h = a => {
-      A.name = ($('#iname') || {}).value || A.name;
-      if (a.startsWith('f-')) { pickFaction(a.slice(2)); return; }
-      if (a === 'r2' || a === 'r3') { A.rivals = +a[1]; document.querySelectorAll('.sq').forEach(b => b.classList.toggle('on', b.dataset.a === a)); return; }
+  function showLocalSetup(designOnly = false) {
+    const kingdoms = S.FACTIONS.map(f => {
+      const renamed = custom.names[f.id]?.name || custom.names[f.id]?.city;
+      const base = 'assets/ui/partida/' + f.id;
+      const face = renamed ? `<strong>${esc(f.name)}</strong><span>Ciudad: ${esc(f.city)}</span>`
+        : `<img alt="" src="${base}.webp"><img alt="" src="${base}-oro.webp">`;
+      return `<button data-a="f-${f.id}" aria-pressed="${A.faction === f.id}" aria-label="${esc(f.name)}, ciudad ${esc(f.city)}">${face}</button>`;
+    }).join('');
+    modal(`<section class="local">
+      <header><div class="torre"></div><h2>Partida contra la<br> máquina</h2>
+      <p>Elige tu nombre, tu reino y cuántos rivales.</p></header>
+      <div class="options">
+        <input id="iname" value="${esc(A.name)}" placeholder="Tu nombre" maxlength="16" aria-label="Tu nombre" enterkeyhint="done" autocomplete="off">
+        <div class="kingdoms" role="group" aria-label="Tu reino">${kingdoms}</div>
+        <div class="rivals" role="group" aria-label="Rivales IA">Rivales IA
+          ${[2,3].map(n => `<button data-a="r${n}" aria-pressed="${A.rivals === n}">${n}</button>`).join('')}
+        </div>
+        ${A.saved ? '<small>Si sales sin guardar, recuperarás la partida anterior.</small>' : ''}
+        <div class="actions"><button data-a="close">Volver</button><button data-a="go">Empezar</button></div>
+      </div>
+    </section>`, (a, button) => {
+      A.name = $('#iname').value.trim();
       if (a === 'close') return closeModal();
-      if (a === 'go') { ls.set('tm-prefs', { name: A.name, faction: A.faction }); closeModal(); startLocal(); }
-    };
-    modal(draw(), h);
+      if (a === 'go') {
+        if (designOnly) return toast('Vista de diseño. Abre el juego con WebGL para empezar.');
+        ls.set('tm-prefs', { name: A.name, faction: A.faction });
+        closeModal();
+        return startLocal();
+      }
+      if (a.startsWith('f-')) A.faction = a.slice(2);
+      else A.rivals = Number(a.slice(1));
+      button.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === button));
+    });
+    $('#sheet').scrollTop = 0;
+    $('#iname').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); };
   }
   const AI_NAMES = { gondor: 'Denethor', rohan: 'Théoden', mordor: 'Boca de Sauron', elfos: 'Galadriel', isengard: 'Saruman', enanos: 'Dáin' };
   function aiSeats(n, used) {
@@ -999,7 +1019,7 @@
   }
   function bind() {
     pressFx();
-    $('#bLocal').onclick = showLocalSetup;
+    $('#bLocal').onclick = () => showLocalSetup();
     $('#bOnline').onclick = showOnline;
     $('#bSettings').onclick = showSettings;
     $('#bRules').onclick = showRules;
@@ -1031,9 +1051,10 @@
   /* ---------- arranque ---------- */
   function progress(p) {
     p = Math.max(0, Math.min(100, p));
-    $('#lbar').style.clipPath = `inset(0 ${100 - p}% 0 0)`; $('#lglow').style.left = p + '%';
+    $('.riel').setAttribute('aria-valuenow', Math.round(p));
+    $('#lbar').style.width = $('#lglow').style.left = p + '%';
   }
-  const UI_ART = ['btn-maquina', 'btn-online', 'btn-gold', 'btn-dark', 'btn-empezar', 'btn-cambiar', 'btn-tirar', 'panel', 'divider', 'status', 'name-frame2', 'plaque', 'tab-on', 'tab-off', 'tag-ruta', 'tag-ejercito', matchMedia('(min-aspect-ratio:3/5)').matches ? 'title-land' : 'title-top', 'sel-on', 'sel-off', 'hud-menu', 'hud-costes', 'hud-cronica', 'ico-reglas']
+  const UI_ART = ['inicio/maquina', 'inicio/online', 'inicio/ajustes', 'inicio/reglas', 'inicio/oro', 'inicio/oscuro', 'inicio/corto', 'btn-gold', 'btn-dark', 'btn-empezar', 'btn-cambiar', 'btn-tirar', 'panel', 'divider', 'status', 'name-frame2', 'plaque', 'tab-on', 'tab-off', 'tag-ruta', 'tag-ejercito', 'sel-on', 'sel-off', 'hud-menu', 'hud-costes', 'hud-cronica', 'ico-reglas']
     .concat(Object.values(TILE).map(t => 'act-' + t), ['act-ciudad-gondor'], ['gondor', 'rohan', 'mordor', 'elfos', 'isengard', 'enanos'].flatMap(f => ['plq-' + f, 'crest-' + f]));
   async function boot() {
     let done = 0; const total = UI_ART.length + 11 + 17 + 6;
@@ -1061,6 +1082,13 @@
   }
   window.__tm = { get A() { return A; }, dispatch, render, begin, toTitle }; // depuración y pruebas automáticas
   const lerr = m => { const p = $('#lmsg'); p.textContent = m; p.hidden = false; };
-  if (!window.THREE || !THREE.OrbitControls) lerr('No se pudo cargar el motor 3D. Revisa la conexión y recarga.');
+  if (new URLSearchParams(location.search).get('diseno') === '1') {
+    $('#loading').remove();
+    $('#title').hidden = false;
+    $('#bLocal').onclick = () => showLocalSetup(true);
+    for (const id of ['#bOnline', '#bSettings', '#bRules']) {
+      $(id).onclick = () => toast('Vista de diseño del menú contra la máquina');
+    }
+  } else if (!window.THREE || !THREE.OrbitControls) lerr('No se pudo cargar el motor 3D. Revisa la conexión y recarga.');
   else boot().catch(e => { console.error(e); lerr('Error al iniciar: ' + e.message); });
 }
