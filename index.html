@@ -38,7 +38,7 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 </style>
-<link rel="stylesheet" href="partida.css"></head>
+<link rel="stylesheet" href="partida.css?v=voces1"></head>
 <body>
 
 <style>
@@ -300,6 +300,7 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
       <button class="ib" id="bCost" aria-label="Costes de construcción"><img src="assets/ui/juego/costes.webp" alt=""></button></div>
     </div>
     <div style="display:flex;justify-content:center;padding:0 6px"><div id="status"></div></div>
+    <div id="voz" hidden role="status"><img alt=""><div><b></b> <span></span></div></div>
   </div>
   <div id="bottom">
     <div id="rack"><div id="hand"></div></div>
@@ -505,6 +506,7 @@ claude-share,claude-people{--claude-color:#1d1508;--claude-background:#d4a73a;--
 <script src="js/sfx.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/cards.js"></script>
-<script src="js/app.js?v=placas2"></script>
+<script src="js/voces.js"></script>
+<script src="js/app.js?v=voces1"></script>
 </body>
 </html>
