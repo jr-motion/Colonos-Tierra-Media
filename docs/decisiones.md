@@ -1,6 +1,7 @@
 # Decisiones
 
 ## Menús de inicio y partida local (19-12-2026)
+- El emblema y el título se precargan con prioridad alta y se muestran también al preparar el tablero. La espera de decodificación tiene un límite de 1,5 s para evitar bloquear el inicio si falla una imagen.
 - La carga, el inicio y la configuración comparten el mapa y el emblema animado de Barad-dûr. Al elegir una acción del inicio, el dorado se mueve a esa acción.
 - Las placas locales usan el arte del usuario para ambos estados. Si se personalizan los nombres se conserva el texto dinámico. El menú online mantiene sus placas.
 - El campo de nombre y los números usan Crimson Pro y controles nativos. Se mantiene «Tú» si el nombre queda vacío. En horizontal el encabezado pasa a la izquierda para mantener visibles los controles.

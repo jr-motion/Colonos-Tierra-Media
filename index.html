@@ -9,7 +9,8 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Alegreya:wght@500;700;800&family=Alegreya+Sans:wght@400;500;700&display=swap">
-<link rel="preload" as="image" href="assets/ui/inicio/titulo.webp">
+<link rel="preload" as="image" fetchpriority="high" href="assets/ui/inicio/titulo.webp">
+<link rel="preload" as="image" fetchpriority="high" href="assets/ui/inicio/barad-dur.webp">
 <style>
 :root{color-scheme:dark;--bg:#0f1316;--slate:#1e2427;--panel:rgba(18,22,26,.9);--line:rgba(212,167,58,.35);--ink:#f1e8d2;--mut:#b9ad92;--gold:#d4a73a;--gold2:#f3d27a;--red:#c0392b;--sa-t:env(safe-area-inset-top,0px);--sa-b:env(safe-area-inset-bottom,0px);--serif:Alegreya,Georgia,serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -43,7 +44,8 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
 #stage{position:fixed;inset:0}
 #stage canvas{display:block;touch-action:none}
 #preparing{position:fixed;inset:0;z-index:49;display:grid;place-content:center;justify-items:center;gap:18px;color:var(--ink);font:700 17px Cinzel,serif;touch-action:none}
-#preparing::before{content:"";width:32px;height:32px;border:3px solid #d4a73a44;border-top-color:#f5d585;border-radius:50%;animation:prepareSpin 1s linear infinite}
+#preparing .marca{grid-area:1/1;width:min(84vw,530px,85svh)}
+#preparing .spinner{content:"";width:32px;height:32px;border:3px solid #d4a73a44;border-top-color:#f5d585;border-radius:50%;animation:prepareSpin 1s linear infinite}
 @keyframes prepareSpin{to{transform:rotate(360deg)}}
 #stage.off{visibility:hidden}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
@@ -58,7 +60,7 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
   font:400 16px Crimson,Georgia,serif
 }
 #loading{z-index:50;transition:opacity .55s;grid-template-rows:1.55fr auto 2.92fr auto 1.15fr auto}
-.marca{grid-row:2;width:var(--ancho);display:grid;justify-items:center;gap:min(3.9vw,2.1vh,24px);align-self:center}
+.marca{grid-row:2;width:var(--ancho);display:grid;grid-template-columns:100%;justify-items:center;gap:min(3.9vw,2.1vh,24px);align-self:center}
 .torre{width:31%;aspect-ratio:1644/1900;position:relative;background:radial-gradient(ellipse at 50% 33%,#ffc25936,transparent 27%),radial-gradient(#e6a54324,transparent 72%);filter:drop-shadow(0 2px 2px #000) drop-shadow(0 0 7px #f4b04466)}
 .torre:before,.accion i{content:"";display:block;background:linear-gradient(#ffe8ab,#e3c77f 58%,#b28b44);-webkit-mask:var(--icono) center/contain no-repeat;mask:var(--icono) center/contain no-repeat}
 
@@ -133,9 +135,13 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
 }
 </style>
 <div id="stage" class="off"></div>
-<div id="preparing" role="status" hidden>Preparando el tablero…</div>
+<div id="preparing" role="status" hidden>
+  <div class="marca"><div class="torre"></div><img width="1024" height="303" fetchpriority="high" src="assets/ui/inicio/titulo.webp" alt="Colonos de la Tierra Media"></div>
+  <i class="spinner" aria-hidden="true"></i>
+  <span>Preparando el tablero…</span>
+</div>
 <div id="loading" class="inicio">
-  <div class="marca"><div class="torre"></div><img src="assets/ui/inicio/titulo.webp" alt="Colonos de la Tierra Media"></div>
+  <div class="marca"><div class="torre"></div><img width="1024" height="303" fetchpriority="high" src="assets/ui/inicio/titulo.webp" alt="Colonos de la Tierra Media"></div>
   <div class="carga">
     <img src="assets/ui/inicio/cargando.webp" alt="Cargando la Tierra Media…">
     <div class="riel" role="progressbar" aria-label="Carga del juego" aria-valuenow="0">
@@ -146,7 +152,7 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
   <p class="tag">Consejo · El 6 y el 8 son los números más frecuentes después del 7.</p>
 </div>
 <div id="title" class="inicio" hidden>
-  <div class="marca"><div class="torre"></div><img src="assets/ui/inicio/titulo.webp" alt="Colonos de la Tierra Media"></div>
+  <div class="marca"><div class="torre"></div><img width="1024" height="303" fetchpriority="high" src="assets/ui/inicio/titulo.webp" alt="Colonos de la Tierra Media"></div>
   <div class="menu">
     <button class="accion" id="bResume" hidden><span>Continuar partida</span><small>Guardada</small></button>
     <button class="accion" id="bLocal" aria-current="true"><i></i><span>Jugar contra la máquina</span><small>1 jugador</small></button>

@@ -1078,12 +1078,27 @@
     loadSettings();
     (async () => { try { const u = window.claude && window.claude.use ? await window.claude.use('user') : null; A.owner = !!(u && await u.isOwner()); } catch (e) { A.owner = false; } })();
     toTitle();
-    setTimeout(() => { $('#loading').style.opacity = 0; setTimeout(() => $('#loading').remove(), 700); }, 500);
+    finishLoading(500);
+  }
+
+  // La torre se usa como máscara CSS. Esperamos también su decodificación
+  // sin bloquear el menú si falla una imagen o la conexión es lenta.
+  async function finishLoading(delay) {
+    const loading = $('#loading');
+    const tower = new Image();
+    tower.src = 'assets/ui/inicio/barad-dur.webp';
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const ready = Promise.allSettled([tower, loading.querySelector('.marca img')].map(img => img.decode?.()));
+    await Promise.race([ready, wait(1500)]);
+    await wait(delay);
+    loading.style.opacity = 0;
+    setTimeout(() => loading.remove(), 700);
   }
   window.__tm = { get A() { return A; }, dispatch, render, begin, toTitle }; // depuración y pruebas automáticas
   const lerr = m => { const p = $('#lmsg'); p.textContent = m; p.hidden = false; };
   if (new URLSearchParams(location.search).get('diseno') === '1') {
-    $('#loading').remove();
+    progress(100);
+    finishLoading(1000);
     $('#title').hidden = false;
     $('#bLocal').onclick = () => showLocalSetup(true);
     for (const id of ['#bOnline', '#bSettings', '#bRules']) {
