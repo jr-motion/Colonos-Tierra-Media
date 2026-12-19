@@ -1,5 +1,21 @@
 # Técnico
 
+## Validar las estrategias de IA
+Ejecutar `node tests/decisiones-ia.js` y `node tests/reinos.js 100 90000` con Node 24. Para comparar, repetir el segundo comando en fff6ba0. Se ajustó con 50 repeticiones y desplazamiento 50000 y se validó con 100 y desplazamiento 90000.
+
+Cada versión simula 6.000 partidas por tamaño en tablero normal, solo IA. Se alterna el sentido y se rotan los asientos en cada combinación. Cada reino participa en 3.000 partidas a tres y 4.000 a cuatro. Se comprueba el total de 19 por recurso después de cada acción. Las dos versiones completaron las pruebas sin bloqueos ni acciones ilegales.
+
+| Reino | Antes a 3 | Ahora a 3 | Antes a 4 | Ahora a 4 |
+|---|---:|---:|---:|---:|
+| Mordor | 34,8 % | 34,9 % | 25,5 % | 25,3 % |
+| Rohan | 35,5 % | 33,3 % | 27,1 % | 25,5 % |
+| Gondor | 34,6 % | 34,6 % | 24,8 % | 23,9 % |
+| Elfos | 31,4 % | 31,5 % | 24,4 % | 24,5 % |
+| Enanos | 33,5 % | 32,8 % | 24,2 % | 24,6 % |
+| Isengard | 30,3 % | 33,0 % | 24,0 % | 26,2 % |
+
+Los porcentajes se redondean a una décima. Los premios cuentan si se obtuvieron en cualquier momento. Puertos cuenta tipos distintos y conPuerto cuenta cambios a tarifa reducida. Disputas incluye cruces con un solo camino rival y cortes exige dos del mismo rival. Los cortes efectivos fueron infrecuentes. Las tasas son orientativas y no miden negociación humana.
+
 ## Dónde está el código
 Todo vive en este repo (rama `main`), servido tal cual por GitHub Pages: no hay paso de compilación. `.nojekyll` en la raíz.
 Hasta el 18-12-2026 el original estaba en un artifact de claude.ai; las menciones a `/_blob/<id>`, `upload_asset`, `publish_files` y `window.claude` son de entonces (ver `pendientes.md` para quitarlas del código).

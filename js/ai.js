@@ -2,7 +2,25 @@
 (function (root) {
   const R = root.Rules, G = R.G, RES = R.RES;
 
+  // La intensidad depende del tablero inmutable, también al reanudar.
+  const profiles = {
+    mordor: { wood: .12, brick: .12, route: 2.4, price: 1.25 },
+    rohan: { sheep: .10, wheat: .08, ore: .08, army: true },
+    gondor: { diversity: .85, wheat: .08 },
+    elfos: { port: 2.4, price: .82 },
+    enanos: { ore: .22, wheat: .14, city: true },
+    isengard: { block: 3, ore: .12, wheat: .06, leader: 3, price: 1.15 }
+  };
+  function profile(st,p) { return profiles[st.players[p].faction] || {}; }
+  function intensity(st,p) {
+    return .85 + ((st.hexes[p].n * 7 + st.hexes[p+4].n * 3) % 17) * .018;
+  }
+  function pressure(st,p,v) {
+    return G.V[v].edges.filter(e => st.r[e] !== undefined && st.r[e] !== p).length;
+  }
+
   function vertexScore(st, p, v, early) {
+    const style = profile(st,p), k = intensity(st,p);
     let s = 0; const seen = new Set();
     G.V[v].hexes.forEach(hi => {
       if (hi === st.robber) return;
@@ -11,16 +29,20 @@
       let w = 1;
       if (early && (r === 'wood' || r === 'brick')) w = 1.15;
       if (!early && (r === 'wheat' || r === 'ore')) w = 1.15;
-      s += pip * w;
+      s += pip * (w + k * (style[r] || 0));
       if (!seen.has(r)) { seen.add(r); s += 1.2; }
     });
     // diversidad respecto a lo que ya produce
     const have = produced(st, p);
-    seen.forEach(r => { if (!have.has(r)) s += 1.5; });
+    seen.forEach(r => { if (!have.has(r)) s += 1.5 + k * (style.diversity || 0); });
     st.ports.forEach(pt => {
       const e = G.E[pt.e];
-      if (e.a === v || e.b === v) s += pt.type === 'any' ? 1 : (have.has(pt.type) || seen.has(pt.type) ? 2 : 0.5);
+      if (e.a === v || e.b === v) {
+        const useful = pt.type === 'any' || have.has(pt.type) || seen.has(pt.type);
+        s += (pt.type === 'any' ? 1 : useful ? 2 : .5) + (useful ? k * (style.port || 0) : 0);
+      }
     });
+    if (!early && !st.b[v] && style.block) s += k * style.block * pressure(st,p,v) ** 2;
     return s;
   }
   function produced(st, p) {
@@ -47,10 +69,21 @@
         dist[o] = dist[v] + 1; first[o] = dist[v] === 0 ? e : first[v]; q.push(o);
       }
     }
+    const route = profile(st,p).route && st.lr.p !== p;
+    const length = route ? R.longest(st,p) : 0;
+    const bonus = {};
     let bv = null, bs = -1e9;
     for (const v in dist) {
       if (dist[v] === 0 || !R.freeVertex(st, +v)) continue;
-      const s = vertexScore(st, p, +v, false) - dist[v] * 2.2;
+      let s = vertexScore(st, p, +v, false) - dist[v] * 2.2;
+      if (route) {
+        const e = first[v];
+        if (bonus[e] === undefined) {
+          const next = R.longest({ ...st, r: { ...st.r, [e]: p } },p);
+          bonus[e] = next > length ? intensity(st,p) * profile(st,p).route : 0;
+        }
+        s += bonus[e];
+      }
       if (s > bs) { bs = s; bv = +v; }
     }
     return bv === null ? null : first[bv];
@@ -59,6 +92,10 @@
   function goal(st, p) {
     const pl = st.players[p];
     const cities = R.legalCities(st, p).length, spots = R.legalSettlements(st, p).length;
+    const style = profile(st,p);
+    if (style.army && st.deck.length && st.la.p !== p && pl.knights < 5 &&
+        pl.res.sheep && (pl.res.ore || pl.res.wheat) && pl.res.ore < 2 && (pl.res.wheat < 2 || pl.knights >= 2)) return 'dev';
+    if (style.city && cities && pl.res.ore && pl.res.wheat) return 'city';
     if (cities && (pl.res.ore >= 2 || pl.res.wheat >= 2)) return 'city';
     if (spots && R.count(st, p, 's') < 5) return 'settlement';
     if (R.roadsOf(st, p) < 15 && roadTarget(st, p) !== null) return 'road';
@@ -70,6 +107,12 @@
     const c = R.COST[g], pl = st.players[p], n = {};
     RES.forEach(r => { const m = (c[r] || 0) - pl.res[r]; if (m > 0) n[r] = m; });
     return n;
+  }
+
+  function badgeRoad(st,p) {
+    if (st.lr.p === p || R.roadsOf(st,p) < 4) return null;
+    const target = Math.max(4,...st.players.map((_,i)=>i===p ? 0 : R.longest(st,i)));
+    return R.legalRoads(st,p).find(e=>R.longest({ ...st, r:{ ...st.r,[e]:p } },p)>target);
   }
 
   function act(st, p, mem) {
@@ -111,14 +154,14 @@
       case 'roll': {
         if (usable('knight')) {
           const hurt = G.H[st.robber].v.some(v => st.b[v] && st.b[v].p === p);
-          if (hurt || (pl.knights >= 2 && st.la.p !== p)) return { t: 'playDev', card: 'knight' };
+          if (hurt || profile(st,p).army || st.la.p !== p) return { t: 'playDev', card: 'knight' };
         }
         return { t: 'roll' };
       }
       case 'robber': return { t: 'robber', hex: robberHex(st, p) };
       case 'steal': return { t: 'steal', from: best(R.stealTargets(st, p), q => R.vp(st, q) * 2 + R.cards(st.players[q])) };
       case 'roads': {
-        const e = roadTarget(st, p);
+        const e = badgeRoad(st,p) ?? roadTarget(st, p);
         const rs = R.legalRoads(st, p);
         if (!rs.length) return { t: 'skip' };
         return { t: 'build', kind: 'road', id: e !== null && rs.includes(e) ? e : rs[0] };
@@ -134,6 +177,29 @@
     if (mem.turn !== st.turn) { mem.turn = st.turn; mem.trades = 0; }
     const usable = k => !st.devPlayed && pl.dev.some(d => d.k === k && d.t < st.turn);
 
+    // Antes de las preferencias del reino, buscar victorias directas.
+    const points = R.vp(st,p,true);
+    const cities = R.legalCities(st,p), spots = R.legalSettlements(st,p);
+    const city = cities.length && R.afford(pl,R.COST.city);
+    const town = spots.length && R.afford(pl,R.COST.settlement);
+    if (points >= 9 && (city || town))
+      return { t:'build', kind:city ? 'city' : 'settlement', id:city ? cities[0] : spots[0] };
+    if (points >= 8) {
+      if (usable('knight') && st.la.p !== p && pl.knights >= Math.max(2,st.la.n))
+        return { t:'playDev', card:'knight' };
+      if (town) {
+        for (const id of spots.filter(v => pressure(st,p,v) >= 2)) {
+          const copy = structuredClone(st);
+          const action = { t:'build', kind:'settlement', id };
+          if (!R.apply(copy,p,action) && copy.winner === p) return action;
+        }
+      }
+      if (st.lr.p !== p && (R.afford(pl,R.COST.road) || usable('road'))) {
+        const id = badgeRoad(st,p);
+        if (id != null) return R.afford(pl,R.COST.road) ? { t:'build',kind:'road',id } : { t:'playDev',card:'road' };
+      }
+    }
+
     // cartas de desarrollo útiles
     if (usable('monopoly')) {
       const r = best(RES, r => st.players.reduce((s, q, i) => s + (i === p ? 0 : q.res[r]), 0));
@@ -142,31 +208,40 @@
     if (usable('plenty')) {
       const n = needs(st, p, goal(st, p)), want = [];
       RES.forEach(r => { for (let i = 0; i < (n[r] || 0); i++) want.push(r); });
-      while (want.length < 2) want.push(best(RES, r => -pl.res[r]));
-      return { t: 'playDev', card: 'plenty', res: want.slice(0, 2) };
+      const available = { ...st.bank }, picks = [];
+      for (const r of want) if (available[r] > 0 && picks.length < 2) { picks.push(r); available[r]--; }
+      while (picks.length < 2) {
+        const r = best(RES.filter(x=>available[x]>0), x=>-pl.res[x]);
+        if (!r) break;
+        picks.push(r); available[r]--;
+      }
+      if (picks.length === 2) return { t: 'playDev', card: 'plenty', res: picks };
     }
     if (usable('road') && roadTarget(st, p) !== null && R.roadsOf(st, p) < 14) return { t: 'playDev', card: 'road' };
     if (usable('knight') && G.H[st.robber].v.some(v => st.b[v] && st.b[v].p === p)) return { t: 'playDev', card: 'knight' };
 
     // construir
-    const cities = R.legalCities(st, p);
-    if (cities.length && R.afford(pl, R.COST.city))
+    if (city)
       return { t: 'build', kind: 'city', id: best(cities, v => vertexScore(st, p, v, false)) };
-    const spots = R.legalSettlements(st, p);
-    if (spots.length && R.afford(pl, R.COST.settlement))
+
+    if (town)
       return { t: 'build', kind: 'settlement', id: best(spots, v => vertexScore(st, p, v, false)) };
+    if ((profile(st,p).route || profile(st,p).block) && st.lr.p !== p && R.afford(pl,R.COST.road)) {
+      const id = badgeRoad(st,p);
+      if (id != null) return { t:'build',kind:'road',id };
+    }
     const g = goal(st, p);
     if (R.afford(pl, R.COST.road) && (g === 'road' || (!spots.length && R.cards(pl) > 5))) {
       const e = roadTarget(st, p);
       if (e !== null && R.legalRoads(st, p).includes(e)) return { t: 'build', kind: 'road', id: e };
     }
-    if (st.deck.length && R.afford(pl, R.COST.dev) && (g === 'dev' || (g !== 'city' && pl.res.ore >= 1 && R.cards(pl) >= 6)))
+    if (st.deck.length && R.afford(pl, R.COST.dev) && (g === 'dev' || (g !== 'city' && R.cards(pl) >= 5)))
       return { t: 'buyDev' };
 
     // comercio con el banco
     if (mem.trades < 4) {
       const n = needs(st, p, g);
-      const missing = RES.filter(r => n[r]);
+      const missing = RES.filter(r => n[r] && st.bank[r]);
       if (missing.length) {
         const spare = RES.filter(r => {
           const keepN = (R.COST[g][r] || 0);
@@ -189,7 +264,7 @@
       G.H[hi].v.forEach(v => {
         const b = st.b[v]; if (!b) return;
         const w = (b.k === 'c' ? 2 : 1) * R.PIPS(st.hexes[hi].n);
-        if (b.p === p) s -= w * 3; else s += w * (b.p === leader ? 1.6 : 1) + (R.cards(st.players[b.p]) > 0 ? 1 : 0);
+        if (b.p === p) s -= w * 3; else s += w * (b.p === leader ? (profile(st,p).leader || 1.6) : 1) + (R.cards(st.players[b.p]) > 0 ? 1 : 0);
       });
       return s + Math.random() * 0.1;
     });
@@ -206,7 +281,9 @@
       gain += g * (n[r] ? 2 : 0.8);
       loss += l * (n[r] ? 2.5 : (pl.res[r] - l >= 2 ? 0.6 : 1.1));
     });
-    return gain > loss;
+    const style = profile(st,p);
+    if (style.city && tr.get.ore) loss += .8 * tr.get.ore;
+    return gain > loss * (style.price || 1);
   }
 
   root.AI = { act, vertexScore };

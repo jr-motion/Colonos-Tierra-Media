@@ -26,11 +26,11 @@
 - [ ] Arte que falta (ver `arte.md`): fichas de puerto, iconos pequeños de materias primas.
 - [ ] Música ambiental con botón de silencio (los efectos de sonido ya están, sintetizados).
 - [ ] Carta especial a pantalla completa al conseguir Gran Ruta / Gran Ejército (ahora sale un cartel con el emblema).
-- [ ] La IA propone tratos al jugador (ahora solo responde).
+- [ ] Fase 2 en otro chat tras fusionar la fase 1. Ofertas de la IA y memoria temporal de relaciones. Repetir las simulaciones y vigilar el equilibrio al introducir negociación, en especial Rohan, Isengard y los elfos. Ahora la IA solo responde a ofertas de jugadores.
 - [ ] Contraofertas en el comercio entre jugadores.
 
 ## Hecho
-- [x] 19-12-2026. Selector de reino protegido ante fallos de imagen. Probadas las doce placas, el reintento y la selección de Erebor sin imagen a 400×820. Pendiente comprobar en Safari del iPhone si reaparece el fallo de carga original.
+- [x] Estrategias de los seis reinos y simulaciones de equilibrio. Ver decisiones y técnico.
 - [x] 19-12-2026. Placas doradas de Gran Ruta y Ejército dentro del marcador. Comprobados los anchos de 320, 390 y 400 px y la apertura de ambas cartas con la escena simulada. Publicación autorizada.
 - [x] 19-12-2026. Integrados marcadores, acciones, comercio y ventanas de partida con marco común y casco solo en comercio. En 400×820 sin WebGL se probó el cambio por puerto y una oferta aceptada por la IA.
 - [x] 19-12-2026: carga, inicio y menú local. Probados los seis reinos y ambos tamaños de partida sin renderizado 3D. Vista privada aprobada y publicación autorizada tras actualizar Mordor y el logo de carga. El teclado de iPhone y la transición 3D no se pudieron verificar en el navegador de pruebas.
