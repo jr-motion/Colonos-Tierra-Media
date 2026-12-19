@@ -153,7 +153,22 @@
     window.addEventListener('resize', resize); resize();
   }
   /* en el menú principal no se dibuja nada (ahorra batería); el tablero aparece al empezar */
+  // El menú de pausa conserva el último fotograma visible.
+  let frozen = false;
+  function freeze(on) {
+    if (frozen === on) return;
+    frozen = on;
+    if (on) renderer.setAnimationLoop(null);
+    else if (running) {
+      const elapsed = clock.elapsedTime;
+      const gap = clock.getDelta();
+      clock.elapsedTime = elapsed;
+      if (busyT) busyT += gap * 1000;
+      renderer.setAnimationLoop(loop);
+    }
+  }
   function pause(on) {
+    if (on) frozen = false;
     if (!renderer) return;
     container.classList.toggle('off', !!on);
     if (on && running) { renderer.setAnimationLoop(null); running = false; }
@@ -1698,6 +1713,7 @@
   /* ---------- bucle ---------- */
   const camOff = new T.Vector3();
   function loop() {
+    if (frozen) return;
     const real = clock.getDelta();
     if (document.hidden) return;
     adapt(real);
@@ -1790,5 +1806,5 @@
   function introOn() { return !!intro; }
   function skipIntro() { if (intro) finishIntro(false); }
 
-  root.Scene3D = { warmMs: () => warm.ms, progs: () => renderer.info.programs.length, progList: () => renderer.info.programs.map(p => p.name + ' | ' + p.cacheKey), init, build, sync, playEvents, showSpots, aimEye, eyeHex: () => (aim ? aim.hex : -2), eyePos: () => eye && eye.pos.clone(), setCustom, recenter, resize, idle, pause, setQuality, busyUntil, introOn, skipIntro, hexScreen, project, onLand, rolling, diceTop, hitOf: v => pieces.v[v] && pieces.v[v].o.userData.hit, diceAt: () => dice.map(o => [o.position.x, o.position.y, o.position.z]), cam: () => [camera, controls], FACTIONS, TERRAIN, RES_COLOR, previewPiece, colorOf };
+  root.Scene3D = { warmMs: () => warm.ms, progs: () => renderer.info.programs.length, progList: () => renderer.info.programs.map(p => p.name + ' | ' + p.cacheKey), init, build, sync, playEvents, showSpots, aimEye, eyeHex: () => (aim ? aim.hex : -2), eyePos: () => eye && eye.pos.clone(), setCustom, recenter, resize, idle, pause, freeze, setQuality, busyUntil, introOn, skipIntro, hexScreen, project, onLand, rolling, diceTop, hitOf: v => pieces.v[v] && pieces.v[v].o.userData.hit, diceAt: () => dice.map(o => [o.position.x, o.position.y, o.position.z]), cam: () => [camera, controls], FACTIONS, TERRAIN, RES_COLOR, previewPiece, colorOf };
 })(window);
