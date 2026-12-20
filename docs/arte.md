@@ -79,4 +79,4 @@ Minas Morgul tiene tres recintos escalonados, torre central esbelta con ocho agu
 
 ## Barad-dûr en el atlas
 
-La vista «Torre completa» usa `barad-dur.glb` y «Solo la cima» usa `54d56d7e6d299437296c8cf723be1087.glb`. La silueta oscura se funde con la bruma del fondo. La pupila sigue al foco ámbar y la marca elíptica señala el destino. Se conserva el contraste con el verde de Minas Morgul. Los modelos originales permanecen intactos.
+La vista «Torre completa» usa `barad-dur.glb` y «Solo la cima» usa `54d56d7e6d299437296c8cf723be1087.glb`. La silueta oscura se funde con la bruma del fondo. El atlas abre con la cima entre brumas. La pupila sigue al foco ámbar, que se difumina sobre la loseta sin aro exterior. La luz se atenúa tras el vuelo. Se conserva el contraste con el verde de Minas Morgul. Los modelos originales permanecen intactos.

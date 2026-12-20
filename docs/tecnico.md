@@ -134,4 +134,6 @@ En r147 el atlas fija `THREE.ColorManagement.legacyMode = false` antes de constr
 
 Abrir `paisajes.html?ojo=1` o pulsar «Barad-dûr» en el atlas. `js/paisajes.js` prepara las dos losetas y cede el control a `js/mirada.js`. Los GLB de las torres se proyectan una vez para componer el fondo con cámara fija. Canvas dibuja la atmósfera, la pupila y el haz. Con WebGL se añade un foco sobre el terreno y el Nazgûl recorre un arco en 3D. La alternativa Canvas usa una proyección del mismo modelo. El estado del destino y la región ocupada son locales al atlas.
 
-Para verificarlo, alternar las dos vistas, tocar La Comarca, confirmar el envío y arrastrar el foco de vuelta a Minas Morgul. Verificar que enviar a la región ya ocupada está deshabilitado. Probado con Canvas en vertical y horizontal. Queda por comprobar WebGL en Safari de iPhone.
+En el atlas, el cono se desvanece en el tramo final y un degradado radial de intensidad decreciente ilumina el suelo. El foco de Three.js tiene `penumbra = 1`. El contorno de selección se retira al aterrizar. La partida conserva su propio efecto en `js/scene.js`.
+
+Para verificarlo, comprobar que abre en «Solo la cima», alternar las dos vistas, tocar La Comarca, confirmar el envío y arrastrar el foco de vuelta a Minas Morgul. Verificar que enviar a la región ya ocupada está deshabilitado. Probado con Canvas en vertical y horizontal. Queda por comprobar WebGL en Safari de iPhone.

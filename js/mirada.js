@@ -8,7 +8,7 @@ window.iniciarMirada=function({T,scene,camera,renderer,canvas,centers,animateHaz
   $('small').textContent='LA MIRADA DEL OJO';
   $('#other').href='?';$('#other').textContent='Atlas';
   $('footer').innerHTML=`<nav id="switch" aria-label="Vista de la torre">
-    <button aria-pressed="true">Torre completa</button><button aria-pressed="false">Solo la cima</button>
+    <button aria-pressed="false">Torre completa</button><button aria-pressed="true">Solo la cima</button>
     </nav><p id="help" aria-live="polite"></p>
     <button id="send" disabled>Enviar al Nazgûl</button>`;
   const send=$('#send'),help=$('#help'),modes=[...$('#switch').children];
@@ -21,10 +21,10 @@ window.iniciarMirada=function({T,scene,camera,renderer,canvas,centers,animateHaz
   const models=['barad-dur','54d56d7e6d299437296c8cf723be1087','nazgul'];
   const names=['','Minas Morgul','La Comarca'];
   let W,H,unit,ground,origin,towerH,short;
-  let mode=0,here=1,selected=0,drag=null,flight=null,aim=null,glide=null,ready=false;
+  let mode=1,here=1,selected=0,drag=null,flight=null,aim=null,glide=null,ready=false;
   let last=-Infinity,redo=true,baseDirty=true;
   const pictures=[],objects=[];
-  const light=new T.SpotLight(0xff9a47,1.6,0,.24,.68,1);
+  const light=new T.SpotLight(0xff9a47,1.6,0,.24,1,1);
   scene.add(light,light.target);
   const target=i=>({x:W*.5+centers[i][0]*unit,y:ground-unit*.085});
   function layout(){
@@ -243,23 +243,27 @@ window.iniciarMirada=function({T,scene,camera,renderer,canvas,centers,animateHaz
     const width=Math.atan2(Math.hypot(r*Math.sin(angle),ry*Math.cos(angle)),L);
     const skew=(ry*ry-r*r)*Math.sin(angle)*Math.cos(angle)/(L*Math.tan(width));
     g.save();g.translate(A.x,A.y);g.rotate(angle);
-    // Capas concéntricas de luz. La elipse marca el plano del suelo.
+    // Disolver el cono antes de que su borde toque el terreno.
+    const grad=g.createLinearGradient(0,0,L,0);
+    grad.addColorStop(0,'#ffb35a');
+    grad.addColorStop(Math.max(.45,Math.min(.83,1-1.6*ry/L)),'#ff762a');
+    grad.addColorStop(1,'#ff762a00');
+    g.fillStyle=grad;
     for(let i=0;i<17;i++){
       const radius=width*(1-i/17),w=Math.tan(radius)*L;
-      const grad=g.createLinearGradient(0,0,L,0);
-      grad.addColorStop(0,'#ffb35a');grad.addColorStop(.7,'#ff6420');grad.addColorStop(1,'#ff7b32');
-      g.globalAlpha=pulse*(i<4?.019:.037)*(drag?1.35:1);g.fillStyle=grad;
+      g.globalAlpha=pulse*(i<4?.019:.037)*(drag?1.35:1);
       g.beginPath();g.moveTo(0,-1);g.lineTo(L-skew*w/(L*Math.tan(width)),-w);
       g.quadraticCurveTo(L+ry*(1-i/17),0,L+skew*w/(L*Math.tan(width)),w);g.lineTo(0,1);g.fill();
     }
     g.restore();
     g.translate(B.x,B.y);g.scale(1,.51);
-    const pool=g.createRadialGradient(0,0,0,0,0,r);
-    pool.addColorStop(0,'#ffad4d42');pool.addColorStop(.75,'#ff732033');
-    pool.addColorStop(.9,'#ff953780');pool.addColorStop(1,'transparent');
-    g.fillStyle=pool;g.fillRect(-r,-r,r*2,r*2);
-    g.strokeStyle=selected?'#ffcd79':'#ff964a';g.lineWidth=1.5;
-    g.beginPath();g.arc(0,0,r*.91,0,tau);g.stroke();g.restore();
+    const spread=r*1.22;
+    const pool=g.createRadialGradient(0,0,0,0,0,spread);
+    pool.addColorStop(0,'#ffb45965');pool.addColorStop(.28,'#ff983e4a');
+    pool.addColorStop(.58,'#ff772623');pool.addColorStop(.82,'#ff712008');
+    pool.addColorStop(1,'#ff712000');
+    g.globalAlpha=pulse*(drag||selected?1:.66);
+    g.fillStyle=pool;g.fillRect(-spread,-spread,spread*2,spread*2);g.restore();
     const ring=drag?.active?valid(aim):selected;
     if(ring&&ring!==here){
       const q=target(ring);

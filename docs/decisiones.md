@@ -106,4 +106,4 @@ Minas Morgul y La Comarca se prueban en paisajes.html. En vertical se empieza po
 
 ## La mirada de Barad-dûr en el atlas (20-12-2026)
 
-Se mantienen fijos la torre y el encuadre para comparar la silueta completa con la cima entre brumas. Tocar o arrastrar dirige la mirada. Solo al confirmar se desplaza el Nazgûl. La prueba se limita a Minas Morgul y La Comarca y queda aislada de las partidas. La elección del encuadre definitivo sigue abierta.
+Se mantienen fijos la torre y el encuadre para comparar la silueta completa con la cima entre brumas. Tocar o arrastrar dirige la mirada. Solo al confirmar se desplaza el Nazgûl. La prueba se limita a Minas Morgul y La Comarca y queda aislada de las partidas. Se elige «Solo la cima» como vista inicial por preferencia del usuario. La luz se funde con el terreno para evitar que parezca una ficha. Al apuntar se destaca el hexágono de destino hasta que aterriza el Nazgûl. La torre completa se conserva para comparar.
