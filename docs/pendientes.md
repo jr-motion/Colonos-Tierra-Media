@@ -1,6 +1,9 @@
 # Pendientes (en orden de prioridad)
 
 ## Ahora
+- [x] Motor gráfico, fase 1. Océano animado, luces del atlas, sombras y bruma en el tablero jugable.
+- [ ] Validar en Safari de iPhone la fluidez de entrada, giro y zoom, los reflejos en los puertos, las sombras de las piezas y la pausa con ambas calidades.
+- [ ] Fase 2 del motor gráfico. Integrar las nuevas losetas 3D tras validar la fase 1.
 - [x] Abrir la vista de Barad-dûr en «Solo la cima» y difuminar la luz sobre la loseta sin dibujar un círculo.
 - [x] Comparar en el atlas la torre completa de Barad-dûr y su cima entre brumas. Probar la selección con la luz del Ojo y el envío del Nazgûl.
 - [ ] Comprobar en Safari de iPhone con WebGL que el foco coincide con la loseta al arrastrar, que el vuelo termina en el destino y que el fondo se mantiene al girar el dispositivo. Revisar la caída del haz sobre los dos terrenos.
