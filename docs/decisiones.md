@@ -2,7 +2,7 @@
 
 ## Motor gráfico de la partida, fase 1 (20-12-2026)
 
-Se conserva el tablero ilustrado para poder comparar la iluminación con las mismas piezas y números. La partida toma del atlas la dirección del sol, su intensidad, la luz de cielo y el contraluz frío. Se mantiene la salida sRGB con el mapeo tonal de la partida. El mar se oscurece al ganar profundidad y la bruma se concentra mar adentro para mantener legibles los puertos. La espuma aprovecha el contorno de la playa y evita geometría adicional. El atlas sigue siendo una referencia independiente para la fase 2.
+Se conserva el tablero ilustrado para poder comparar la iluminación con las mismas piezas y números. La partida toma del atlas la dirección del sol, su intensidad, la luz de cielo y el contraluz frío. Se mantiene la salida sRGB con el mapeo tonal de la partida. El mar se oscurece al ganar profundidad y la bruma se concentra mar adentro para mantener legibles los puertos. La costa conserva un matiz verde azulado. Se oscurece el horizonte hasta casi negro y la bruma oculta el cuerpo de Barad-dûr sin modificar el GLB. La espuma intermitente aprovecha el contorno de la playa y evita geometría adicional. El atlas sigue siendo una referencia independiente para la fase 2.
 
 ## Atlas de terrenos (20-12-2026)
 

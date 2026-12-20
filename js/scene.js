@@ -190,7 +190,7 @@
   /* ---------- isla, costa y agua ----------
      El contorno de la isla sigue las 30 aristas de costa (zigzag de hexágonos), como el marco de mar del Catan.
      s = distancia con signo al contorno (negativa dentro). Con ella se modela el lecho (arena → fondo) y el color del agua. */
-  const TILE_R = 0.978, HORIZON = '#243e50';
+  const TILE_R = 0.978, HORIZON = '#060910';
   let nextShadow = 0;
   function islandOutline() {
     const ce = G.E.filter(e => e.hexes.length === 1), nb = {};
@@ -315,7 +315,7 @@
       uniforms: {
         tide: seaTime, waves: { value: await waterNormalMap() }, coast: { value: coast },
         haze: { value: scene.fog.color }, lightDir: { value: sunL.position.clone().normalize() },
-        beach: { value: SHORE }
+        beach: { value: SHORE }, towerXZ: { value: new T.Vector2(EYE_O.x, EYE_O.z) }
       },
       vertexShader: `
         varying vec3 world;
@@ -328,30 +328,45 @@
         uniform sampler2D waves, coast;
         uniform vec3 haze, lightDir;
         uniform float tide, beach;
+        uniform vec2 towerXZ;
         void main() {
           vec2 p = world.xz;
           vec3 view = normalize(cameraPosition - world);
           float d = texture2D(coast, p / 20. + .5).r * 4. - beach;
-          vec2 a = texture2D(waves, p * .21 + tide * vec2(.021, -.012)).rg - .5;
-          vec2 b = texture2D(waves, mat2(.53,.32,-.32,.53) * p + tide * vec2(-.031,.02)).rg - .5;
-          vec2 slope = a + .58 * b;
-          vec3 n = normalize(vec3(slope.x, 1.65, slope.y));
-          float swell = dot(slope, vec2(-.72,.52));
-          float shelf = smoothstep(.02, 1.85, d + swell * .42);
-          vec3 sea = mix(vec3(.067,.42,.39), vec3(.009,.128,.177), shelf);
-          sea = mix(sea, vec3(.003,.026,.057), smoothstep(.65,3.75,d + swell * .55));
-          sea *= 1. + swell * .84;
-          // Luz rasante y destellos del sol sobre las crestas.
+          // Oleaje largo, con rizos transversales deformados por la corriente principal.
+          vec2 a = texture2D(waves, p * vec2(.135,.22) + tide * vec2(.012,-.025)).rg - .5;
+          vec2 b = texture2D(waves, mat2(.26,.17,-.12,.68) * p + a * .13
+                             + tide * vec2(-.024,.046)).rg - .5;
+          vec2 slope = a + b * .72;
+          vec3 n = normalize(vec3(slope.x, 1.12, slope.y));
+          float swell = dot(slope, vec2(-.64,.77));
+          float depth = d + swell * .45;
+          vec3 sea = mix(vec3(.038,.305,.278), vec3(.005,.074,.11), smoothstep(.02,1.36,depth));
+          sea = mix(sea, vec3(.0015,.013,.031), smoothstep(.52,3.8,depth));
+          sea *= max(.35, 1. + swell * 1.44);
+
+          // Las facetas que miran al cielo recogen luz fría. El sol deja destellos cálidos.
+          float sky = smoothstep(.12,.57,swell);
           float grazing = 1. - max(0., dot(n,view));
-          float glint = pow(max(0., dot(n,normalize(view + lightDir))), 92.);
-          sea += vec3(.11,.23,.29) * grazing * grazing + vec3(1.,.79,.49) * glint * .57;
-          float wash = d + .09 * swell + .047 * sin(tide * 1.65 + p.x * 2. + p.y);
-          float foam = 1. - smoothstep(.012,.105,abs(wash - .075));
-          foam += .36 * (1. - smoothstep(.0,.052,abs(wash - .27 + b.x * .21)));
-          sea = mix(sea, vec3(.73,.93,.87), clamp(foam * (.59 + b.y),0.,1.));
-          float mist = smoothstep(6.,20.,length(p) + a.x);
-          sea = mix(sea, haze, mist);
-          gl_FragColor = vec4(sea, min(1., .49 + .51 * smoothstep(.0,.87,d) + foam * .31));
+          float glint = pow(max(0.,dot(n,normalize(view + lightDir))),128.);
+          sea += vec3(.086,.203,.26) * (sky * (.23 + .66 * grazing) + grazing * grazing * .62);
+          sea += vec3(1.,.79,.49) * glint * .46;
+
+          // Las rompientes avanzan hacia la playa y se disipan en grupos irregulares.
+          float wash = d + .14 * swell + .052 * sin(tide * 1.65 + p.x * 2. + p.y);
+          float crest = abs(fract(2.55 * wash + tide * .22 + b.x * .27) - .5);
+          float foam = (1. - smoothstep(.025,.16,crest)) * smoothstep(-.19,.25,a.y + b.x)
+                       * (1. - smoothstep(.04,.71,d));
+          foam += (1. - smoothstep(.0,.13,abs(wash - .05))) * (.49 + b.y);
+          sea = mix(sea, vec3(.61,.85,.82), clamp(foam,0.,.9));
+
+          // Bruma en coordenadas del mundo. La sombra de la torre no alcanza los puertos.
+          float radius = length(p);
+          float veil = smoothstep(5.7,10.6,radius + a.x);
+          float gloom = smoothstep(.34,.96,dot(p / max(radius,.01),normalize(towerXZ)));
+          float mist = smoothstep(5.6,18.,radius + .65 * a.y);
+          sea = mix(sea, haze, max(mist, veil * gloom));
+          gl_FragColor = vec4(sea, min(1., .48 + .52 * smoothstep(.0,.79,d) + foam * .38));
           #include <encodings_fragment>
         }`
     });
@@ -1552,19 +1567,14 @@
     const g = new T.Group(); g.position.set(EYE_O.x, 0, EYE_O.z);
     const clouds = [], N = 22;
     for (let i = 0; i < N; i++) {
-      const m = new T.SpriteMaterial({ map: smokeTex, color: i % 4 ? '#06080c' : '#170d0b', transparent: true, opacity: 0.9, depthWrite: false, fog: false });
-      const sp = new T.Sprite(m), a = i / N * Math.PI * 2 * 3.1, y = EYE_O.y - 1.75 + (i % 5) * 0.28;
-      sp.userData = { a, y, r: 0.5 + (i % 3) * 0.6, s: 1.5 + (i % 5) * 0.35, sp: (i % 2 ? 1 : -1) * (0.04 + (i % 4) * 0.015), op: 0.55 + (i % 3) * 0.1 };
+      const m = new T.SpriteMaterial({ map: smokeTex, color: i % 4 ? HORIZON : "#0b0a10", toneMapped: false, transparent: true, opacity: 0.9, depthWrite: false, fog: false });
+      const sp = new T.Sprite(m), a = i / N * Math.PI * 2 * 3.1, y = EYE_O.y - 2.15 + (i % 5) * 0.34;
+      sp.userData = { a, y, r: 0.5 + (i % 3) * 0.6, s: 3.8 - (i % 5) * 0.42, sp: (i % 2 ? 1 : -1) * (0.04 + (i % 4) * 0.015), op: 0.55 + (i % 3) * 0.1 };
       sp.renderOrder = 2; g.add(sp); clouds.push(sp);
     }
-    /* el mar se oscurece alrededor de la torre */
-    const dk = document.createElement('canvas'); dk.width = dk.height = 128; const dg = dk.getContext('2d'), gr = dg.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gr.addColorStop(0, 'rgba(3,4,7,.95)'); gr.addColorStop(0.45, 'rgba(4,6,10,.85)'); gr.addColorStop(1, 'rgba(6,9,14,0)'); dg.fillStyle = gr; dg.fillRect(0, 0, 128, 128);
-    const dark = new T.Mesh(new T.CircleGeometry(8.5, 40), new T.MeshBasicMaterial({ map: new T.CanvasTexture(dk), transparent: true, depthWrite: false }));
-    dark.rotation.x = -Math.PI / 2; dark.position.y = 0.02; dark.renderOrder = 2; dark.visible = false;
     g.add(eye.halo, eye.eyeS); eye.halo.position.set(0, EYE_O.y, 0); eye.eyeS.position.set(0, EYE_O.y, 0);
     scene.add(g);
-    tower = { g, clouds, dark, model: null, mats: [], fade: 1 };
+    tower = { g, clouds, model: null, mats: [], fade: 1 };
     if (!T.GLTFLoader) return;
     loadGlb(new T.GLTFLoader(), TOWER_URL, gl => {
       const o = gl.scene; let b = new T.Box3().setFromObject(o), sz = new T.Vector3(); b.getSize(sz);
@@ -1578,11 +1588,11 @@
         mt.color.set('#5a565c'); mt.emissive = new T.Color('#ff3a10'); mt.emissiveMap = mt.map; mt.emissiveIntensity = 0.06; // la lava y el Ojo del modelo brillan un poco en la oscuridad
         /* solo se ve la cima: por debajo la torre se funde con la oscuridad (desvanecido por altura) */
         mt.onBeforeCompile = sh => {
-          sh.uniforms.uCut = { value: EYE_O.y - 1.9 };
+          sh.uniforms.uCut = { value: EYE_O.y - 1.43 };
           sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
-          sh.fragmentShader = 'uniform float uCut;\nvarying float vWY;\n' + sh.fragmentShader.replace('#include <output_fragment>', '#include <output_fragment>\n  float hk = smoothstep(uCut, uCut + 1.3, vWY);\n  if (hk < 0.01) discard;\n  gl_FragColor.rgb *= 0.35 + 0.65 * hk;\n  gl_FragColor.a *= hk;');
+          sh.fragmentShader = 'uniform float uCut;\nvarying float vWY;\n' + sh.fragmentShader.replace('#include <output_fragment>', '#include <output_fragment>\n  float hk = smoothstep(uCut, uCut + 1.17, vWY);\n  if (hk < 0.01) discard;\n  gl_FragColor.rgb *= 0.35 + 0.65 * hk;\n  gl_FragColor.a *= hk;');
         };
-        mt.customProgramCacheKey = () => 'towercut1';
+        mt.customProgramCacheKey = () => 'towercut2';
         m.material = mt; tower.mats.push(mt);
       });
       g.add(o); tower.model = o;
@@ -1601,8 +1611,9 @@
     tower.clouds.forEach((sp, i) => {
       const u = sp.userData, a = u.a + t * u.sp;
       sp.position.set(Math.cos(a) * u.r, u.y + Math.sin(t * 0.3 + i) * 0.25, Math.sin(a) * u.r * 0.8);
-      sp.scale.setScalar(u.s * (1 + Math.sin(t * 0.21 + i * 1.7) * 0.08));
-      sp.material.opacity = u.op * f; sp.material.rotation = t * 0.04 * (i % 2 ? 1 : -1) + i;
+      const size = u.s * (1 + Math.sin(t * 0.21 + i * 1.7) * 0.08);
+      sp.scale.set(size * 1.45, size, 1);
+      sp.material.opacity = u.op * f; sp.material.rotation = .13 * Math.sin(t * .14 + i);
     });
     eye.eyeS.material.opacity = (0.8 + Math.sin(t * 3.3) * 0.2) * Math.max(f, 0.35);
     eye.halo.material.opacity = (0.28 + Math.sin(t * 1.7) * 0.07) * Math.max(f, 0.35);
