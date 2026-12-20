@@ -121,3 +121,19 @@ Las imágenes de `assets/tiles/` están normalizadas: se detectan las 6 aristas 
 - Dados: inyectar `{k:'roll', d:[a,b]}` en `Scene3D.playEvents`, esperar a `!Scene3D.rolling()` y comparar `Scene3D.diceTop()` con `d`.
 - `makePiece` guarda `userData.hit = { r, h }` y `physicsWorld` usa un `C.Cylinder(r*0.8, r, h, 12)` girado −90° en X (en cannon 0.6 el eje del cilindro es Z). El Nazgûl usa una caja medida con `Box3`. Ganchos: `Scene3D.diceAt()` y `Scene3D.hitOf(v)`. Prueba de v13.3: 0 de 24 dados dentro de una figura, resultado siempre correcto.
 - Pantalla de carga: bloquear `js/app.js` en la prueba para fotografiarla.
+
+## Validación del atlas (20-12-2026)
+
+`node --check js/paisajes.js`. Abrir `paisajes.html`, elegir cada terreno, girar, acercar y alternar 6·8. En Chromium a 400 × 820 se revisaron el conjunto, el giro, los pastos y las fichas mediante la alternativa Canvas sin sombras ni animación. WebGL desactivado en el navegador de pruebas. Queda probar Safari real.
+
+La vista principal de `paisajes.html` permite comparar Minas Morgul y La Comarca. La prueba anterior sigue en `?atlas=1`. Comprobados en Canvas a 400 × 820 el cambio de región, el giro, la ficha del 8 y la comparación. El modo alternativo ha incorporado un búfer de profundidad y resplandores estáticos. Verificar sombras, humo, niebla animada y zoom con dos dedos en Safari con WebGL. `node tests/reinos.js 3 90000` completó 360 partidas sin bloqueos ni errores de recursos.
+
+En r147 el atlas fija `THREE.ColorManagement.legacyMode = false` antes de construir materiales y luces. Con salida sRGB el gris 0x808080 sin luz vuelve a 128 por canal, frente a 188 en el modo anterior. Prueba de geometría en Node con Three r147 sobre las dos maquetas. Transformar los vértices por instancia y matriz mundial. El canto inferior está en Y = −0,148 y la roca anterior llegaba a −0,610. Ahora solo la base y sus adornos bajan de Y = 0. Revisadas ambas caras de Minas Morgul y la vista de La Comarca en Canvas a 400 × 820. Falta comprobar el resultado iluminado con WebGL en iPhone.
+
+## Prueba de la mirada en el atlas
+
+Abrir `paisajes.html?ojo=1` o pulsar «Barad-dûr» en el atlas. `js/paisajes.js` prepara las dos losetas y cede el control a `js/mirada.js`. Los GLB de las torres se proyectan una vez para componer el fondo con cámara fija. Canvas dibuja la atmósfera, la pupila y el haz. Con WebGL se añade un foco sobre el terreno y el Nazgûl recorre un arco en 3D. La alternativa Canvas usa una proyección del mismo modelo. El estado del destino y la región ocupada son locales al atlas.
+
+En el atlas, el cono se desvanece en el tramo final y un degradado radial de intensidad decreciente ilumina el suelo. El foco de Three.js tiene `penumbra = 1`. El contorno de selección se retira al aterrizar. La partida conserva su propio efecto en `js/scene.js`.
+
+Para verificarlo, comprobar que abre en «Solo la cima», alternar las dos vistas, tocar La Comarca, confirmar el envío y arrastrar el foco de vuelta a Minas Morgul. Verificar que enviar a la región ya ocupada está deshabilitado. Probado con Canvas en vertical y horizontal. Queda por comprobar WebGL en Safari de iPhone.

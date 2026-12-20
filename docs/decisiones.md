@@ -1,5 +1,11 @@
 # Decisiones
 
+## Atlas de terrenos (20-12-2026)
+
+La referencia de Minas Morgul guía la disposición de las murallas y la silueta. Se sustituye la roca simétrica que atravesaba la peana por una superficie de alturas positivas. El atlas usa conversión de sRGB a lineal al definir la paleta y salida sRGB. Se reduce la luz de relleno para mantener el contraste. Estos ajustes se limitan a la demo.
+
+Minas Morgul y La Comarca se prueban en paisajes.html. En vertical se empieza por la torre para aprovechar el ancho. Comparar restablece la cámara. Solo La Comarca lleva ficha de producción opcional. Las casas son decorativas y los modelos GLB permanecen intactos. Se mantienen los tres estudios iniciales en paisajes.html?atlas=1 sin cambiar las losetas ilustradas de partida. La escala vertical es experimental. Los números sirven para valorar la legibilidad y no representan una distribución de partida.
+
 ## Voces de los reinos, fase 3 (19-12-2026)
 
 - Hablan los reinos de la IA. Gondor habla de guardia y deber, Rohan de caballos, Mordor de dominio, Lothlórien de naturaleza, Erebor de oficios y cuentas e Isengard de planificación.
@@ -97,3 +103,7 @@
 - **Números dorados del usuario**: en las fichas de número (pizarra con aro de bronce; 6 y 8 teñidos de rojo fuego), en los PV de las placas y en «Sacaste N». 11 y 12 se componen con dígitos; el 0 se recortó del 10.
 - **Pestañas del comercio**: las píldoras del arte (oro = activa, madera = inactiva) se vaciaron y el texto va con código, así sirven para los dos estados.
 - **Figuras 3D compartidas** (15-12-2026): poblado y camino son el mismo modelo para los 6 reinos; el color del reino va en la peana o en la franja del camino. Minas Tirith solo es la ciudad de Gondor; los demás reinos conservan su ciudad provisional hasta tener la suya. Desde v10 el ladrón es el Nazgûl del usuario y Barad-dûr (estilo nuevo) es la ciudad de Mordor; mordor.glb solo se usa para la torre del Ojo.
+
+## La mirada de Barad-dûr en el atlas (20-12-2026)
+
+Se mantienen fijos la torre y el encuadre para comparar la silueta completa con la cima entre brumas. Tocar o arrastrar dirige la mirada. Solo al confirmar se desplaza el Nazgûl. La prueba se limita a Minas Morgul y La Comarca y queda aislada de las partidas. Se elige «Solo la cima» como vista inicial por preferencia del usuario. La luz se funde con el terreno para evitar que parezca una ficha. Al apuntar se destaca el hexágono de destino hasta que aterriza el Nazgûl. La torre completa se conserva para comparar.

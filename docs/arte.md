@@ -70,3 +70,13 @@ Los archivos GLB están en `assets/models/`. Los diez originales de esta entrega
   - **Guardar los .glb originales** (fuera de Pages o en `assets/originales/`): sin ellos no se puede volver a reducir una figura.
   - El reino se distingue por la peana (poblado/ciudad) o la franja (camino) de su color, que el código ajusta al tamaño de la figura.
 - Reinos y colores: Gondor (blanco), Rohan (verde), Mordor (rojo), Lothlórien (azul), Isengard (negro), Erebor (naranja). Ciudades: Minas Tirith, Edoras, Barad-dûr, Caras Galadhon, Orthanc, la Montaña Solitaria.
+
+## Atlas experimental (20-12-2026)
+
+`js/paisajes.js` genera la malla, los árboles, el puente, el arroyo, los picos, la cerca y el rebaño con semilla fija. No sustituye imágenes de assets. La vista privada usa la copia local de Three r147.
+
+Minas Morgul tiene tres recintos escalonados, torre central esbelta con ocho agujas, casas de tejado a dos aguas, torreones cuadrados, puente diagonal de tres arcos y foso de tonos verdes. Las montañas forman parte del terreno. La Comarca combina tres casas en la ladera con puertas de tablones, ventanas y chimeneas, dos árboles y cuatro ovejas. Los materiales y la geometría se generan en Three.js. Se simplifica la imagen conceptual para la vista de tablero.
+
+## Barad-dûr en el atlas
+
+La vista «Torre completa» usa `barad-dur.glb` y «Solo la cima» usa `54d56d7e6d299437296c8cf723be1087.glb`. La silueta oscura se funde con la bruma del fondo. El atlas abre con la cima entre brumas. La pupila sigue al foco ámbar, que se difumina sobre la loseta sin aro exterior. La luz se atenúa tras el vuelo. Se conserva el contraste con el verde de Minas Morgul. Los modelos originales permanecen intactos.

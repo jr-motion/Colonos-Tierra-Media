@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atlas de la Tierra Media · Colonos</title>
+<style>
+@font-face{font-family:Cinzel;src:url(fonts/cinzel-Cinzel.ttf)}
+*{box-sizing:border-box}
+body{height:100dvh;margin:0;color:#ffebbe;background:radial-gradient(ellipse at 50% 46%,#284b47,#102729 51%,#060f13 90%);font-family:Georgia,serif;text-align:center;overflow:hidden}
+main,canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+header,footer{position:absolute;width:100%;pointer-events:none}
+header{top:max(5vh,env(safe-area-inset-top))}
+small{font:600 11px Cinzel,serif;letter-spacing:4px;color:#e4bd76}
+h1{font:500 clamp(23px,6.6vw,40px) Cinzel,serif;margin:7px 0;text-shadow:0 2px 6px #000}
+i{display:flex;align-items:center;justify-content:center;gap:12px;color:#deb776;font:20px Georgia}
+i:before,i:after{content:'';width:88px;height:1px;background:linear-gradient(90deg,transparent,#cfa661)}
+i:after{transform:rotate(180deg)}
+footer{bottom:max(4vh,env(safe-area-inset-bottom))}
+nav{display:flex;justify-content:center;gap:5px;margin:12px auto}
+button{pointer-events:auto;font:600 clamp(11px,3vw,14px) Cinzel,serif;background:#0b191bee;border:1px solid #977749;color:#f9deb1;border-radius:4px;min-height:44px;padding:0 clamp(7px,2.2vw,18px);cursor:pointer}
+button[aria-pressed=true]{color:#241906;background:linear-gradient(#ffe6aa,#c39a55);box-shadow:inset 0 0 0 2px #553914;border-color:#ffe3a2}
+#nums{position:absolute;right:4%;top:19%;font:16px Georgia;border-radius:50%;width:44px;padding:0}
+p{font:italic 15px Georgia;color:#d4d7bf;margin:5px}
+@media(max-height:550px){header{top:3%}footer{bottom:1%}small,p,i{display:none}h1{font-size:21px}#nums{top:5%}}
+#other{position:absolute;left:4%;top:19%;font:italic 15px Georgia;text-decoration:none;color:#ebd2a3;line-height:44px}
+#other:before{content:'‹ ';font-size:20px}
+@media(max-height:550px){#other{top:3%;font-size:12px}nav{margin:4px auto}button{font-size:12px}}
+#watchLink{position:absolute;left:4%;top:calc(19% + 45px);color:#ffd69a;text-decoration:none;font:600 13px Cinzel,serif;line-height:42px}
+#watchLink:before{content:'✧  '}
+#sky,#beam{pointer-events:none}
+#sky{position:absolute;inset:0;z-index:-1}
+#beam{position:absolute;inset:0}
+body.watch{background:radial-gradient(ellipse at 50% 32%,#5a2519 0%,#281b1a 26%,#101317 57%,#050b10 84%)}
+.watch header{top:max(2.4dvh,env(safe-area-inset-top))}
+.watch h1{font-size:clamp(23px,3.8vh,38px);text-transform:uppercase;letter-spacing:3px;margin:3px auto}
+.watch #nums,.watch i,.watch #watchLink{display:none}
+.watch #other{top:max(2.4dvh,env(safe-area-inset-top));left:3%;z-index:2}
+.watch footer{bottom:max(2.7dvh,env(safe-area-inset-bottom))}
+#switch{display:flex;justify-content:center;gap:0;position:relative;margin:0 auto 9px}
+#switch button{min-height:34px;background:transparent;border:0;border-bottom:1px solid #705134;border-radius:0;color:#e1c3a3;font-size:12px}
+#switch button[aria-pressed=true]{border-bottom-color:#ffd483;color:#ffd483;box-shadow:none;background:linear-gradient(transparent,#cf8c3424)}
+#send{min-width:min(290px,86vw);font:700 15px Cinzel,serif;color:#241409;background:linear-gradient(#ffe5a7,#b8803e);border-color:#f5ce85;box-shadow:inset 0 0 0 2px #5f381e,0 6px 26px #0007}
+#send:disabled{background:#1d1919;color:#c2ab8d;border-color:#78593e;box-shadow:none;cursor:default}
+#help{color:#f3dcc3;font-size:clamp(13px,1.8dvh,17px);margin:7px 4px 11px;text-shadow:0 2px 3px #000}
+@media(max-width:600px){.watch small{letter-spacing:2px;font-size:10px}.watch #other{top:9dvh;font-size:14px}}
+@media(max-height:560px){.watch header{top:1.6dvh;left:4%;width:auto}.watch #other{top:11dvh;left:4%}.watch h1{font-size:19px}.watch footer{display:flex;align-items:center;justify-content:center;gap:3vw;bottom:2dvh}.watch #switch{margin:0}.watch #send{min-width:175px;font-size:13px}.watch #help{display:block;position:absolute;bottom:45px;margin:0;font-size:13px}}
+</style>
+<main id="stage"></main>
+<header><small>COLONOS DE LA TIERRA MEDIA</small><h1>Atlas de los reinos</h1><i>✧</i></header>
+<a id="other" href="?">Volver a las regiones</a>
+<a id="watchLink" href="?ojo=1">Barad-dûr</a>
+<button id="nums" aria-label="Mostrar u ocultar números" aria-pressed="false">6·8</button>
+<footer><nav aria-label="Enfoque">
+<button aria-pressed="true">Conjunto</button><button>Bosque</button><button>Montaña</button><button>Pastos</button>
+</nav><p>Arrastra para girar · Pellizca o usa la rueda para acercar</p></footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="js/mirada.js"></script>
+<script src="js/paisajes.js"></script>
+</html>
