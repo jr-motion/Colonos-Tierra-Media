@@ -103,3 +103,7 @@ Minas Morgul y La Comarca se prueban en paisajes.html. En vertical se empieza po
 - **Números dorados del usuario**: en las fichas de número (pizarra con aro de bronce; 6 y 8 teñidos de rojo fuego), en los PV de las placas y en «Sacaste N». 11 y 12 se componen con dígitos; el 0 se recortó del 10.
 - **Pestañas del comercio**: las píldoras del arte (oro = activa, madera = inactiva) se vaciaron y el texto va con código, así sirven para los dos estados.
 - **Figuras 3D compartidas** (15-12-2026): poblado y camino son el mismo modelo para los 6 reinos; el color del reino va en la peana o en la franja del camino. Minas Tirith solo es la ciudad de Gondor; los demás reinos conservan su ciudad provisional hasta tener la suya. Desde v10 el ladrón es el Nazgûl del usuario y Barad-dûr (estilo nuevo) es la ciudad de Mordor; mordor.glb solo se usa para la torre del Ojo.
+
+## La mirada de Barad-dûr en el atlas (20-12-2026)
+
+Se mantienen fijos la torre y el encuadre para comparar la silueta completa con la cima entre brumas. Tocar o arrastrar dirige la mirada. Solo al confirmar se desplaza el Nazgûl. La prueba se limita a Minas Morgul y La Comarca y queda aislada de las partidas. La elección del encuadre definitivo sigue abierta.

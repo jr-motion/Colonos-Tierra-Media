@@ -106,7 +106,8 @@ const tau=2*Math.PI,{sin,cos,abs,max,min,hypot}=Math;
 let seed=712;
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const pick=a=>a[Math.floor(rand()*a.length)];
-const original=new URLSearchParams(location.search).get('atlas')==='1';
+const watch=new URLSearchParams(location.search).get('ojo')==='1';
+const original=!watch&&new URLSearchParams(location.search).get('atlas')==='1';
 const centers=original?[[0,0],[-.895,.775],[0,-.775],[.895,.775]]:[[0,0],[-1.01,0],[1.01,0]];
 const flock=[], badges=[], batches=new Map();
 const geometry={
@@ -694,7 +695,7 @@ renderer.shadowMap.needsUpdate=true;
 const numbers=document.querySelector('#nums');
 let dirty=true,focus=0,az=0,el=.82,zoom=1,cx=0,cz=0,span=4;
 if(!original){
-  focus=innerWidth<innerHeight?1:0;el=focus?.619:.548;
+  focus=!watch&&innerWidth<innerHeight?1:0;el=focus?.619:.548;
   document.querySelector("nav").innerHTML='<button>Minas Morgul</button><button>La Comarca</button><button>Comparar</button>';
   document.querySelector('#other').textContent='Primer atlas';
   document.querySelector('#other').href='?atlas=1';
@@ -749,6 +750,13 @@ canvas.onpointermove=e=>{
 canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.001))};
 const reduced=renderer.simple||matchMedia('(prefers-reduced-motion: reduce)').matches;
 let lastFrame=0;
+if(watch){
+  // La cámara de la prueba queda fija mientras la mirada se arrastra.
+  canvas.onpointermove=canvas.onpointerup=canvas.onpointerdown=canvas.onwheel=null;
+  window.iniciarMirada({T,scene,camera,renderer,canvas,centers,animateHaze,flock,
+    setSpan(value){span=value}});
+  return;
+}
 function draw(t){
   requestAnimationFrame(draw);
   if(document.hidden||(!dirty&&(reduced||t-lastFrame<32)))return;
