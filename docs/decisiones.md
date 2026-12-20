@@ -2,7 +2,7 @@
 
 ## Atlas de terrenos (20-12-2026)
 
-Se evalúan tres maquetas en paisajes.html sin cambiar las losetas ilustradas de partida. La escala vertical es experimental. Los números sirven para valorar la legibilidad y no representan una distribución de partida.
+Minas Morgul y La Comarca se prueban en paisajes.html. En vertical se empieza por la torre para aprovechar el ancho. Comparar restablece la cámara. Solo La Comarca lleva ficha de producción opcional. Las casas son decorativas y los modelos GLB permanecen intactos. Se mantienen los tres estudios iniciales en paisajes.html?atlas=1 sin cambiar las losetas ilustradas de partida. La escala vertical es experimental. Los números sirven para valorar la legibilidad y no representan una distribución de partida.
 
 ## Voces de los reinos, fase 3 (19-12-2026)
 

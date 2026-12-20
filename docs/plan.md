@@ -33,7 +33,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
-| 20-12-2026 | Codex | Atlas experimental de tres losetas 3D en paisajes.html, independiente del juego |
+| 20-12-2026 | Codex | Atlas 3D con Minas Morgul y La Comarca, comparación y acceso a las tres losetas originales |
 | 19-12-2026 | Codex | Fase 3 de facciones. 168 frases contextuales y pruebas comparativas con y sin narración |
 | 19-12-2026 | Codex | Fase 2 de facciones. Ofertas de la IA, relaciones temporales, límites de frecuencia y 12.000 partidas de validación |
 | 19-12-2026 | Codex | Confirmación del Nazgûl adaptable, acciones disponibles en dorado, recursos a cero oscurecidos y entrada sin segundo fundido |

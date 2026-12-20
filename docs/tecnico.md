@@ -125,3 +125,5 @@ Las imágenes de `assets/tiles/` están normalizadas: se detectan las 6 aristas 
 ## Validación del atlas (20-12-2026)
 
 `node --check js/paisajes.js`. Abrir `paisajes.html`, elegir cada terreno, girar, acercar y alternar 6·8. En Chromium a 400 × 820 se revisaron el conjunto, el giro, los pastos y las fichas mediante la alternativa Canvas sin sombras ni animación. WebGL desactivado en el navegador de pruebas. Queda probar Safari real.
+
+La vista principal de `paisajes.html` permite comparar Minas Morgul y La Comarca. La prueba anterior sigue en `?atlas=1`. Comprobados en Canvas a 400 × 820 el cambio de región, el giro, la ficha del 8 y la comparación. El modo alternativo ha incorporado un búfer de profundidad y resplandores estáticos. Verificar sombras, humo, niebla animada y zoom con dos dedos en Safari con WebGL. `node tests/reinos.js 3 90000` completó 360 partidas sin bloqueos ni errores de recursos.

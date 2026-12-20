@@ -74,3 +74,5 @@ Los archivos GLB están en `assets/models/`. Los diez originales de esta entrega
 ## Atlas experimental (20-12-2026)
 
 `js/paisajes.js` genera la malla, los árboles, el puente, el arroyo, los picos, la cerca y el rebaño con semilla fija. No sustituye imágenes de assets. La vista privada usa la copia local de Three r147.
+
+Minas Morgul incluye una torre con corona de diez puntas, murallas, puente y bruma verde. La Comarca combina tres casas en la ladera con puertas de tablones, ventanas y chimeneas, dos árboles y cuatro ovejas. Los materiales y la geometría se generan en Three.js. Se simplifica la imagen conceptual para la vista de tablero.

@@ -22,9 +22,13 @@ button[aria-pressed=true]{color:#241906;background:linear-gradient(#ffe6aa,#c39a
 #nums{position:absolute;right:4%;top:19%;font:16px Georgia;border-radius:50%;width:44px;padding:0}
 p{font:italic 15px Georgia;color:#d4d7bf;margin:5px}
 @media(max-height:550px){header{top:3%}footer{bottom:1%}small,p,i{display:none}h1{font-size:21px}#nums{top:5%}}
+#other{position:absolute;left:4%;top:19%;font:italic 15px Georgia;text-decoration:none;color:#ebd2a3;line-height:44px}
+#other:before{content:'‹ ';font-size:20px}
+@media(max-height:550px){#other{top:3%;font-size:12px}nav{margin:4px auto}button{font-size:12px}}
 </style>
 <main id="stage"></main>
 <header><small>COLONOS DE LA TIERRA MEDIA</small><h1>Atlas de los reinos</h1><i>✧</i></header>
+<a id="other" href="?">Volver a las regiones</a>
 <button id="nums" aria-label="Mostrar u ocultar números" aria-pressed="false">6·8</button>
 <footer><nav aria-label="Enfoque">
 <button aria-pressed="true">Conjunto</button><button>Bosque</button><button>Montaña</button><button>Pastos</button>
