@@ -2,6 +2,8 @@
 
 ## Atlas de terrenos (20-12-2026)
 
+La referencia de Minas Morgul guía la disposición de las murallas y la silueta. Se sustituye la roca simétrica que atravesaba la peana por una superficie de alturas positivas. El atlas usa conversión de sRGB a lineal al definir la paleta y salida sRGB. Se reduce la luz de relleno para mantener el contraste. Estos ajustes se limitan a la demo.
+
 Minas Morgul y La Comarca se prueban en paisajes.html. En vertical se empieza por la torre para aprovechar el ancho. Comparar restablece la cámara. Solo La Comarca lleva ficha de producción opcional. Las casas son decorativas y los modelos GLB permanecen intactos. Se mantienen los tres estudios iniciales en paisajes.html?atlas=1 sin cambiar las losetas ilustradas de partida. La escala vertical es experimental. Los números sirven para valorar la legibilidad y no representan una distribución de partida.
 
 ## Voces de los reinos, fase 3 (19-12-2026)

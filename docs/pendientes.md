@@ -1,8 +1,9 @@
 # Pendientes (en orden de prioridad)
 
 ## Ahora
+- [x] Remodelar Minas Morgul según la referencia, evitar que el terreno atraviese la base y corregir el color y las luces del atlas.
 - [x] Ampliar el prototipo con la torre de Minas Morgul y las tres casas de La Comarca. Vista individual y comparada.
-- [ ] Revisar el atlas en Safari de iPhone con WebGL, sombras, niebla, humo, luces de la torre, movimiento de las ovejas, zoom y legibilidad de fichas desde distintos ángulos. Medir antes de integrar en partida.
+- [ ] Revisar el atlas en Safari de iPhone con WebGL, contraste de ambas regiones, sombras, niebla, humo, luces de la torre, movimiento de las ovejas, zoom y legibilidad de fichas desde distintos ángulos. Medir antes de integrar en partida.
 - [x] Prototipo independiente de bosque, montaña y pastos con vista de conjunto y fichas opcionales.
 - [ ] Probar las voces en Safari de iPhone con el tablero 3D, sobre todo con cuatro reinos, comercio y velocidad rápida. Revisar también los rechazos como invitado online.
 - [ ] Validar en iPhone con el tablero 3D la frecuencia de ofertas y la reanudación con una oferta pendiente. Vigilar el rendimiento de los elfos a tres y de Mordor a cuatro en otras semillas.
