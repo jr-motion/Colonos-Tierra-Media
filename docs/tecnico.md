@@ -121,3 +121,7 @@ Las imágenes de `assets/tiles/` están normalizadas: se detectan las 6 aristas 
 - Dados: inyectar `{k:'roll', d:[a,b]}` en `Scene3D.playEvents`, esperar a `!Scene3D.rolling()` y comparar `Scene3D.diceTop()` con `d`.
 - `makePiece` guarda `userData.hit = { r, h }` y `physicsWorld` usa un `C.Cylinder(r*0.8, r, h, 12)` girado −90° en X (en cannon 0.6 el eje del cilindro es Z). El Nazgûl usa una caja medida con `Box3`. Ganchos: `Scene3D.diceAt()` y `Scene3D.hitOf(v)`. Prueba de v13.3: 0 de 24 dados dentro de una figura, resultado siempre correcto.
 - Pantalla de carga: bloquear `js/app.js` en la prueba para fotografiarla.
+
+## Validación del atlas (20-12-2026)
+
+`node --check js/paisajes.js`. Abrir `paisajes.html`, elegir cada terreno, girar, acercar y alternar 6·8. En Chromium a 400 × 820 se revisaron el conjunto, el giro, los pastos y las fichas mediante la alternativa Canvas sin sombras ni animación. WebGL desactivado en el navegador de pruebas. Queda probar Safari real.

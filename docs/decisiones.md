@@ -1,5 +1,9 @@
 # Decisiones
 
+## Atlas de terrenos (20-12-2026)
+
+Se evalúan tres maquetas en paisajes.html sin cambiar las losetas ilustradas de partida. La escala vertical es experimental. Los números sirven para valorar la legibilidad y no representan una distribución de partida.
+
 ## Voces de los reinos, fase 3 (19-12-2026)
 
 - Hablan los reinos de la IA. Gondor habla de guardia y deber, Rohan de caballos, Mordor de dominio, Lothlórien de naturaleza, Erebor de oficios y cuentas e Isengard de planificación.

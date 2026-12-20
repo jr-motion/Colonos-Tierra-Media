@@ -1,6 +1,8 @@
 # Pendientes (en orden de prioridad)
 
 ## Ahora
+- [ ] Revisar el atlas en Safari de iPhone con WebGL, sombras, movimiento de las ovejas, zoom y legibilidad de fichas desde distintos ángulos. Medir antes de integrar en partida.
+- [x] Prototipo independiente de bosque, montaña y pastos con vista de conjunto y fichas opcionales.
 - [ ] Probar las voces en Safari de iPhone con el tablero 3D, sobre todo con cuatro reinos, comercio y velocidad rápida. Revisar también los rechazos como invitado online.
 - [ ] Validar en iPhone con el tablero 3D la frecuencia de ofertas y la reanudación con una oferta pendiente. Vigilar el rendimiento de los elfos a tres y de Mordor a cuatro en otras semillas.
 - [ ] Confirmar en Safari de iPhone la entrada sin parpadeo, la legibilidad del dock y las cartas a cero, y el botón del Nazgûl al mover el Ojo.
