@@ -74,7 +74,6 @@
     const o = new T.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0);
     o.castShadow = true; o.receiveShadow = true; return o;
   }
-  function rng(seed) { let s = seed * 9301 + 49297; return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
   const factionOf = id => FACTIONS.find(f => f.id === id) || FACTIONS[0];
   const colorOf = id => custom.colors[id] || factionOf(id).color;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -425,11 +424,12 @@
       const g = makeHex(h, i); hexGroups[i] = g; boardG.add(g);
       if (h.t === 'desert') {
         smokers.push({ i, next: 0 });
-        /* Minas Morgul: la corona de la torre de la ilustración brilla en verde y lanza su haz al cielo (de allí salen los Nazgûl) */
+        /* El haz nace en la corona, también en la variante ilustrada. */
+        const crown = g.userData.relief ? new T.Vector3(0.002, 1.07, -0.104) : new T.Vector3(0.17, 0.32, -0.6);
         const eyeM = new T.SpriteMaterial({ map: sparkTex, color: '#6dffa8', transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false });
-        const eyeS = new T.Sprite(eyeM); eyeS.position.set(0.17, 0.32, -0.6); eyeS.scale.setScalar(0.45); g.add(eyeS);
+        const eyeS = new T.Sprite(eyeM); eyeS.position.copy(crown); eyeS.scale.setScalar(0.45); g.add(eyeS);
         pulses.push({ sprite: eyeS, mat: eyeM, morgul: true });
-        morgul = { i, g, f: 0, beams: [], u: null };
+        morgul = { i, g, crown, f: 0, beams: [], u: null };
         if (!lowFx) {
           /* v13: columna más ancha y alta, con halo exterior; uF (0→1) la enciende cuando el Nazgûl vuela y sube un pulso de luz */
           const u = { uT: flagTime, uF: { value: 0 } }; morgul.u = u;
@@ -440,7 +440,7 @@
             transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide
           });
           /* tres planos cruzados que siempre se ven: columna de luz verde */
-          [0, Math.PI / 3, Math.PI * 2 / 3].forEach(ry => { const b = new T.Mesh(new T.PlaneGeometry(0.42, 3.8), bm); b.position.set(0.17, 0.32 + 1.9, -0.6); b.rotation.y = ry; b.renderOrder = 6; b.frustumCulled = false; g.add(b); morgul.beams.push(b); });
+          [0, Math.PI / 3, Math.PI * 2 / 3].forEach(ry => { const b = new T.Mesh(new T.PlaneGeometry(0.42, 3.8), bm); b.position.copy(crown); b.position.y += 1.9; b.rotation.y = ry; b.renderOrder = 6; b.frustumCulled = false; g.add(b); morgul.beams.push(b); });
         }
       }
     });
@@ -546,73 +546,25 @@
       art.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       const cap = new T.Mesh(new T.CircleGeometry(TILE_R, 6), new T.MeshStandardMaterial({ map: art, roughness: 0.9, emissive: '#000000' }));
       cap.rotation.x = -Math.PI / 2; cap.position.y = 0.2505; cap.receiveShadow = true; cap.castShadow = true; gh.add(cap); hexCaps[i] = cap;
-    } else decorate(gh, h.t, i);
+    } else {
+      const relief = root.Terrenos.boardTile(h.t);
+      gh.add(relief);
+      gh.userData.relief = relief;
+      hexCaps[i] = relief.children[0];
+    }
     /* reverso de la loseta (se ve mientras cae boca abajo en la entrada) */
     const back = new T.Mesh(new T.CircleGeometry(TILE_R, 6), backMat || (backMat = new T.MeshStandardMaterial({ map: hexBackTex, roughness: 0.75 })));
     back.rotation.x = Math.PI / 2; back.position.y = -0.051; back.visible = false; gh.add(back); gh.userData.back = back;
     if (h.n) {
-      const tk = makeToken(h.n); tk.position.set(0, 0.27, 0); tk.rotation.y = Math.PI / 2; gh.add(tk); tokens[i] = tk;
+      const tk = makeToken(h.n);
+      const meadow = !art && h.t === 'pasture';
+      tk.userData.rest = art ? 0.27 : meadow ? 0.322 : 0.331;
+      tk.position.set(meadow ? 0.20 : 0, tk.userData.rest, meadow ? 0.346 : 0); tk.rotation.y = Math.PI / 2; gh.add(tk); tokens[i] = tk;
     }
     return gh;
   }
 
   let backMat = null;
-  function scatter(r, n, min) {
-    const pts = []; let tries = 0;
-    while (pts.length < n && tries++ < 400) {
-      const a = r() * Math.PI * 2, d = 0.36 + r() * 0.26, x = Math.cos(a) * d, z = Math.sin(a) * d;
-      if (pts.every(p => Math.hypot(p[0] - x, p[1] - z) > min)) pts.push([x, z]);
-    }
-    return pts;
-  }
-
-  function decorate(g, t, i) {
-    const r = rng(i * 7 + 3), Y = 0.25;
-    if (t === 'forest') {
-      scatter(r, 9, 0.2).forEach(([x, z]) => {
-        const s = 0.75 + r() * 0.5;
-        g.add(mesh(new T.CylinderGeometry(0.025, 0.035, 0.12 * s, 5), mat('#5a3d22'), x, Y + 0.06 * s, z));
-        g.add(mesh(new T.ConeGeometry(0.11 * s, 0.3 * s, 6), mat(r() > 0.5 ? '#1f4d24' : '#2c6a2e'), x, Y + 0.24 * s, z));
-      });
-    } else if (t === 'hills') {
-      scatter(r, 4, 0.3).forEach(([x, z]) => {
-        const m = mesh(new T.SphereGeometry(0.2 + r() * 0.08, 7, 5), mat('#a65a34'), x, Y, z);
-        m.scale.y = 0.55; g.add(m);
-      });
-      for (let k = 0; k < 3; k++) g.add(mesh(new T.BoxGeometry(0.1, 0.05, 0.06), mat('#c0532f'), 0.32 - k * 0.11, Y + 0.025, -0.42));
-    } else if (t === 'pasture') {
-      scatter(r, 4, 0.22).forEach(([x, z]) => {
-        const sh = new T.Group(); sh.position.set(x, Y, z); sh.rotation.y = r() * 6;
-        const body = mesh(new T.SphereGeometry(0.07, 7, 5), mat('#f4f1e8'), 0, 0.07, 0); body.scale.set(1.3, 0.9, 1);
-        sh.add(body, mesh(new T.SphereGeometry(0.035, 6, 4), mat('#2a2522'), 0.09, 0.09, 0));
-        g.add(sh);
-      });
-      scatter(r, 3, 0.3).forEach(([x, z]) => g.add(mesh(new T.SphereGeometry(0.06, 6, 4), mat('#5d8a33'), x, Y + 0.02, z)));
-    } else if (t === 'fields') {
-      for (let k = -3; k <= 3; k++) {
-        if (Math.abs(k) < 1) continue;
-        const row = mesh(new T.BoxGeometry(0.06, 0.07, 1.1 - Math.abs(k) * 0.14), mat('#c9962b'), k * 0.13, Y + 0.035, 0);
-        g.add(row);
-      }
-      scatter(r, 3, 0.3).forEach(([x, z]) => g.add(mesh(new T.ConeGeometry(0.06, 0.18, 6), mat('#f0cf63'), x, Y + 0.09, z)));
-    } else if (t === 'mountains') {
-      scatter(r, 3, 0.32).forEach(([x, z]) => {
-        const s = 0.8 + r() * 0.5;
-        g.add(mesh(new T.ConeGeometry(0.2 * s, 0.5 * s, 6), mat('#6e747c'), x, Y + 0.25 * s, z));
-        g.add(mesh(new T.ConeGeometry(0.075 * s, 0.18 * s, 6), mat('#f2f4f7'), x, Y + 0.41 * s, z));
-      });
-      g.add(mesh(new T.BoxGeometry(0.14, 0.12, 0.04), mat('#2b2420'), 0.0, Y + 0.06, 0.55));
-    } else if (t === 'desert') {
-      const v = mesh(new T.CylinderGeometry(0.1, 0.42, 0.55, 8), mat('#2f2523'), 0.3, Y + 0.27, -0.2);
-      const lava = mesh(new T.CylinderGeometry(0.08, 0.1, 0.06, 8), mat('#ff6a1a', { emissive: '#ff4a00', emissiveIntensity: 1.6 }), 0.3, Y + 0.55, -0.2);
-      g.add(v, lava); pulses.push({ o: lava.material, base: 1.2, amp: 0.8, sp: 2.2 });
-      for (let k = 0; k < 4; k++) {
-        const c = mesh(new T.BoxGeometry(0.35, 0.01, 0.03), mat('#ff5a14', { emissive: '#ff3a00', emissiveIntensity: 1 }), -0.3 + r() * 0.3, Y + 0.005, 0.1 + k * 0.12 - 0.2);
-        c.rotation.y = r() * 3; g.add(c);
-      }
-    }
-  }
-
   /* fichas de número: pizarra con aro de bronce y los números dorados del usuario; 6 y 8 brillan en rojo fuego */
   const numImg = {}, tokenPaint = [];
   function loadNums() {
@@ -957,15 +909,29 @@
     }
     for (const e in pieces.e) if (st.r[e] === undefined) { pieceG.remove(pieces.e[e].o); delete pieces.e[e]; }
     // El Nazgûl solo se mueve si cambia de región (antes comparaba la posición, y el balanceo en reposo la hacía distinta en cada sync)
-    const H = G.H[st.robber];
-    const tgt = new T.Vector3(H.x + 0.42, 0.25, H.z - 0.15);
+    const tgt = landing(st.robber);
     if (!robber.visible || robberHex < 0) { if (!intro) robber.visible = true; robberAnim++; robberFly = false; robber.position.copy(tgt); robber.rotation.y = 0; placeShadow(st.robber, !intro); if (!aim) eyeToHex(st.robber, 0); }
     else if (robberHex !== st.robber) { if (!aim || aim.hex !== st.robber) eyeToHex(st.robber, animate ? 0.9 : 0); moveRobber(tgt, animate, st.robber); if (animate) morgulFlare(); }
     robberHex = st.robber;
     tokens.forEach(tk => { if (tk && !intro) tk.visible = true; });
   }
+  function landing(i) {
+    const H = G.H[i], type = st0.hexes[i].t;
+    const [x,y,z] = !hexGroups[i].userData.relief ? [.42,.25,-.15]
+      : type === 'desert' ? [.48,.39,.33]
+      : type === 'pasture' ? [-.22,.31,.59] : [.372,.31,-.347];
+    robber.userData.rest = y;
+    return new T.Vector3(H.x+x,y,H.z+z);
+  }
   function placeShadow(i, show) {
-    const H = G.H[i]; shadowHex.position.set(H.x, 0.258, H.z);
+    const H = G.H[i], relief = hexGroups[i].userData.relief;
+    // La sombra se ajusta al relieve en vez de quedar enterrada bajo él.
+    if (!shadowHex.userData.flat) shadowHex.userData.flat = shadowHex.geometry;
+    shadowHex.geometry = relief ? relief.children[0].geometry : shadowHex.userData.flat;
+    shadowHex.rotation.set(relief ? 0 : -Math.PI / 2, relief ? relief.rotation.y : 0, 0);
+    shadowHex.position.set(H.x, relief ? relief.position.y + .003 : .258, H.z);
+    if (relief) shadowHex.scale.copy(relief.scale);
+    else shadowHex.scale.setScalar(1);
     shadowHex.visible = !!show; shadowHex.material.opacity = show ? 0.34 : 0;
   }
 
@@ -1032,8 +998,8 @@
   function morgulFlare() {
     if (!morgul) return;
     morgul.f = 1;
-    const H = G.H[morgul.i], x = H.x + 0.17, z = H.z - 0.6;
-    sparkle(x, z, '#7dffb0', lowFx ? 18 : 46, 0.45, 0.8, 0.14);
+    const H = G.H[morgul.i], x = H.x + morgul.crown.x, z = H.z + morgul.crown.z;
+    sparkle(x, z, '#7dffb0', lowFx ? 18 : 46, morgul.crown.y + 0.13, 0.8, 0.14);
     ringPulse(H.x, H.z, '#5dff9a', 0.6, 1.1);
     after(0.25, () => ringPulse(H.x, H.z, '#2fd87a', 0.9, 1.2));
     if (!lowFx) for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; smoke(x + Math.cos(a) * 0.12, 0.36, z + Math.sin(a) * 0.12, { col: '#3f8f62', size: 0.16, vx: Math.cos(a) * 0.25, vz: Math.sin(a) * 0.25, vy: 0.3, life: 1.6, op: 0.4, grow: 2 }); }
@@ -1043,7 +1009,7 @@
     const id = ++robberAnim; // un vuelo nuevo anula el anterior
     if (!animate) { robberFly = false; robber.position.copy(tgt); robber.rotation.y = 0; placeShadow(hex, true); return; }
     robberFly = true;
-    const from = robber.position.clone(); from.y = tgt.y;
+    const from = robber.position.clone();
     SFX('shriek');
     tween(0.4, k => { shadowHex.material.opacity = 0.34 * (1 - k); });
     let lastPuff = 0;
@@ -1051,7 +1017,7 @@
       if (id !== robberAnim) return;
       const e = easeInOut(k);
       robber.position.lerpVectors(from, tgt, e);
-      robber.position.y = tgt.y + Math.sin(e * Math.PI) * 1.8;
+      robber.position.y += Math.sin(e * Math.PI) * 1.8;
       robber.rotation.y = e * Math.PI * 2;
       if (k - lastPuff > 0.05 && k < 0.95) { lastPuff = k; smoke(robber.position.x, robber.position.y + 0.3, robber.position.z, { col: '#16131a', size: 0.25, vy: 0.05, life: 1.4, op: 0.7, grow: 2 }); }
     }, () => {
@@ -1154,7 +1120,7 @@
     tokens.forEach(t => { if (t) { t.visible = true; t.scale.setScalar(1); } });
     portGroups.forEach(pg => (pg.visible = true));
     portGroups.forEach(pg => { if (pg.userData.orig) pg.children.forEach((c, j) => c.position.copy(pg.userData.orig[j])); });
-    if (st0) { const H = G.H[st0.robber]; robber.position.set(H.x + 0.42, 0.25, H.z - 0.15); robber.rotation.y = 0; }
+    if (st0) { robber.position.copy(landing(st0.robber)); robber.rotation.y = 0; }
     pieceG.visible = true; pieceG.children.forEach(o => { o.visible = true; o.scale.setScalar(1); o.position.y = 0.25; });
     robber.visible = true; robberFly = false; if (st0) placeShadow(st0.robber, true);
     controls.enabled = true; busyT = 0;
@@ -1235,7 +1201,15 @@
         const h = size ? size.y / 2 : 0.05;
         box(size ? size.x / 2 : 0.3, h, size ? size.z / 2 : 0.1, E.x, GROUND + h, E.z, -E.ang, { k: 'e', id: e });
       }
-      st0.hexes.forEach((h, i) => { if (h.n) { const H = G.H[i]; box(0.25, 0.024, 0.25, H.x, GROUND + 0.022, H.z, 0, { k: 't', id: i }); } });
+      st0.hexes.forEach((h, i) => {
+        const H = G.H[i], tk = tokens[i];
+        if (tk) box(.25, .024, .25, H.x + tk.position.x, tk.userData.rest, H.z + tk.position.z, 0, { k: 't', id: i });
+        if (!hexGroups[i].userData.relief) return;
+        // Volúmenes simplificados para que los dados no atraviesen los hitos altos.
+        if (h.t === 'desert') box(.165,.43,.165,H.x,.68,H.z-.1,0,{ k:'g' });
+        if (h.t === 'pasture') box(.62,.16,.19,H.x-.15,.41,H.z-.26,Math.PI/6,{ k:'g' });
+        if (h.t === 'mountains') box(.42,.21,.15,H.x-.26,.46,H.z-.32,Math.PI/6,{ k:'g' });
+      });
       { const sz = new T.Vector3(); new T.Box3().setFromObject(robber).getSize(sz); const hw = Math.min(0.3, Math.max(0.16, Math.max(sz.x, sz.z) * 0.4)), hh = Math.max(0.32, sz.y / 2);
         box(hw, hh, hw, robber.position.x, GROUND + hh, robber.position.z, 0, { k: 'n' }); }
     }
@@ -1371,7 +1345,7 @@
     const ex = wobbles.find(w => w.o === o); if (ex) { ex.t = 0; ex.amp = Math.max(ex.amp * 0.5, amp); return; }
     const a = Math.random() * Math.PI * 2; wobbles.push({ o, t: 0, amp, ax: Math.cos(a), az: Math.sin(a) });
   }
-  function hopToken(i, h) { const tk = tokens[i]; if (!tk) return; tween(0.3, k => { tk.position.y = 0.27 + Math.sin(k * Math.PI) * h; }); }
+  function hopToken(i, h) { const tk = tokens[i]; if (!tk) return; tween(0.3, k => { tk.position.y = tk.userData.rest + Math.sin(k * Math.PI) * h; }); }
   function legacyRoll(d, mats) { // sin cannon.js: tirada animada sin física
     const camDir = new T.Vector3().subVectors(camera.position, controls.target).setY(0).normalize(), side = new T.Vector3(-camDir.z, 0, camDir.x), base = controls.target.clone().addScaledVector(camDir, 1.4);
     d.forEach((v, i) => {
@@ -1411,7 +1385,7 @@
       tween(1.6, k => { top.emissiveIntensity = Math.sin(k * Math.PI) * 0.6; });
     }
     const tk = tokens[i];
-    if (tk) tween(0.6, k => { tk.position.y = 0.27 + Math.sin(k * Math.PI) * 0.35; tk.rotation.y = Math.PI / 2 + k * Math.PI * 2; });
+    if (tk) tween(0.6, k => { tk.position.y = tk.userData.rest + Math.sin(k * Math.PI) * 0.35; tk.rotation.y = Math.PI / 2 + k * Math.PI * 2; });
   }
 
   /* El Ojo de Sauron: la luz se vuelve roja un momento */
@@ -1768,12 +1742,12 @@
       const H = G.H[s.i], a = Math.random() * Math.PI * 2, d = 0.25 + Math.random() * 0.45, low = Math.random() < 0.6;
       smoke(H.x + Math.cos(a) * d, low ? 0.3 : 0.4, H.z + Math.sin(a) * d * 0.9, low ? { col: '#4d6b5a', size: 0.32, vy: 0.04, vx: Math.cos(a) * 0.08, vz: Math.sin(a) * 0.08, life: 3.4, op: 0.3, grow: 1.6 } : { col: Math.random() < 0.3 ? '#2f7a4f' : '#34403a', size: 0.2, vy: 0.22, vx: 0.04, life: 3, op: 0.36, grow: 2.4 });
     });
-    if (shadowHex.visible) shadowHex.scale.setScalar(1 + Math.sin(t * 1.7) * 0.01);
+    if (shadowHex.visible && shadowHex.geometry === shadowHex.userData.flat) shadowHex.scale.setScalar(1 + Math.sin(t * 1.7) * 0.01);
     spots.forEach((s, i) => {
       const ap = s.userData.born < 0 ? 1 : clamp((simTime - s.userData.born) / 0.38, 0, 1), e = ap <= 0 ? 0.001 : Math.max(0.001, easeOutBack(ap));
       const k = (1 + Math.sin(t * 5 + i) * 0.12) * e; s.scale.set(k, s.userData.kind === 'e' ? e : k, k);
     });
-    if (robber.visible && !robberFly) robber.position.y = 0.25 + Math.sin(t * 2) * 0.03;
+    if (robber.visible && !robberFly) robber.position.y = robber.userData.rest + Math.sin(t * 2) * 0.03;
     if (eye) {
       const on = !intro && (robber.visible || !!aim);
       /* al acabar la entrada el haz no aparece de golpe: baja desde el Ojo hasta la región y el círculo se enciende */

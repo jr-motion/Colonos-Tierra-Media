@@ -1,5 +1,11 @@
 # Decisiones
 
+## Motor gráfico de la partida, fase 2 (21-12-2026)
+
+La partida comparte la geometría del atlas. Se reduce el detalle fino y se dejan estáticas las ovejas para no animar cuatro rebaños a la vez. La torre conserva sus tres recintos y el haz verde de la partida. Se adelanta la ficha de La Comarca para dejar visibles las puertas. Los sembrados llevan un molino y las colinas tienen terrazas rojizas para distinguir trigo y arcilla desde la cámara alta. Ninguna construcción decorativa da puntos ni ocupa un vértice.
+
+Se mantienen los GLB, las ilustraciones originales en el repositorio y las imágenes personalizadas como sustitución plana. El icono usa el mapa y el emblema dorado entregados por Juanlu.
+
 ## Motor gráfico de la partida, fase 1 (20-12-2026)
 
 Se conserva el tablero ilustrado para poder comparar la iluminación con las mismas piezas y números. La partida toma del atlas la dirección del sol, su intensidad, la luz de cielo y el contraluz frío. Se mantiene la salida sRGB con el mapeo tonal de la partida. El mar se oscurece al ganar profundidad y la bruma se concentra mar adentro para mantener legibles los puertos. La costa conserva un matiz verde azulado. Se oscurece el horizonte hasta casi negro y la bruma oculta el cuerpo de Barad-dûr sin modificar el GLB. La espuma intermitente aprovecha el contorno de la playa y evita geometría adicional. El atlas sigue siendo una referencia independiente para la fase 2.

@@ -132,8 +132,7 @@
     });
   }
   function cardArt(t) { return custom.cards[t] || A.art[t]; }
-  const baseTiles = {};
-  function pushCustom() { S.setCustom({ models: custom.models, tiles: Object.assign({}, baseTiles, custom.tiles), colors: custom.colors }); }
+  function pushCustom() { S.setCustom({ models: custom.models, tiles: custom.tiles, colors: custom.colors }); }
 
   /* ---------- utilidades de UI ---------- */
   const fac = id => S.FACTIONS.find(f => f.id === id) || S.FACTIONS[0];
@@ -1118,9 +1117,14 @@
     await Promise.all(RES.concat(DEVS, ['back', 'back-dev', 'longest', 'army', 'costs']).map(k => new Promise(ok => {
       const img = new Image(); img.onload = () => { A.art[k] = img.src; tick(); ok(); }; img.onerror = () => { A.art[k] = Cards.draw(k); tick(); ok(); }; img.src = 'assets/cards/' + k + '.webp';
     })));
-    await Promise.all(Object.keys(S.TERRAIN).map(async t => { const tx = await texFrom('assets/tiles/' + t + '.jpg'); if (tx) baseTiles[t] = tx; tick(); }));
     await uiArt;
     await S.init($('#stage'), onPick);
+    // Una maqueta por fotograma, antes de la animación de entrada.
+    for (const t of Object.keys(S.TERRAIN)) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      Terrenos.prepare(t);
+      tick();
+    }
     Save.init();
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Save.flush(); });
     await loadCustom().catch(() => { });

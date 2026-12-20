@@ -1,5 +1,11 @@
 # Técnico
 
+## Losetas de partida (21-12-2026)
+
+`js/terrenos.js` se carga antes de `scene.js` y de `paisajes.js`. El atlas mantiene su detalle y la partida prepara un terreno por fotograma tras activar sRGB. Se agrupan las piezas estáticas en geometrías indexadas con color de vértice. Las 19 losetas comparten seis plantillas con 24 mallas de relieve en total, incluidas las ventanas y el foso luminosos. Los materiales son independientes por casilla para el destello de producción. La sombra del Nazgûl reutiliza la malla opaca. Los dados usan volúmenes aproximados en las casas, la montaña y la torre.
+
+Pruebas con Three r147, sintaxis de los cuatro scripts y 360 partidas con `node tests/reinos.js 3 90000`. Proyección de las mallas con Canvas a 400 × 820 y comprobación con rayos sobre el área de los números. El navegador de prueba no creó un contexto WebGL. Quedan por validar la iluminación final, el movimiento y el rendimiento en iPhone.
+
 ## Océano y sombras de la partida (20-12-2026)
 
 En `js/scene.js`, `bedTexture` escribe también la distancia a costa en una textura de un canal de 768 × 768. El shader del mar lee esa distancia y dos muestras de la misma textura de normales con distinta orientación, escala y velocidad. La corriente principal deforma la segunda muestra. La espuma avanza según la distancia a costa y la bruma combina la distancia al centro con la posición de la torre. El material de Barad-dûr desvanece el cuerpo por altura. El reloj de simulación detiene el agua en pausa. Un plano de dos triángulos sustituye la cuadrícula de 80.000, el mar exterior y las dos bandas de espuma. El lecho pasa de 240 a 160 segmentos por lado.

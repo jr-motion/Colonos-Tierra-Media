@@ -80,3 +80,7 @@ Minas Morgul tiene tres recintos escalonados, torre central esbelta con ocho agu
 ## Barad-dûr en el atlas
 
 La vista «Torre completa» usa `barad-dur.glb` y «Solo la cima» usa `54d56d7e6d299437296c8cf723be1087.glb`. La silueta oscura se funde con la bruma del fondo. El atlas abre con la cima entre brumas. La pupila sigue al foco ámbar, que se difumina sobre la loseta sin aro exterior. La luz se atenúa tras el vuelo. Se conserva el contraste con el verde de Minas Morgul. Los modelos originales permanecen intactos.
+
+## Tablero e icono (21-12-2026)
+
+La geometría del atlas pasa a `js/terrenos.js`. La partida mantiene una silueta más baja y reserva los bordes para los caminos. Las imágenes de `assets/tiles/` se conservan. El emblema de Juanlu se exporta sin recortar en `assets/ui/colonos-180.png` para iOS y en 64 y 192 px para navegador.
