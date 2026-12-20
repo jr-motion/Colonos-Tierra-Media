@@ -1,5 +1,13 @@
 # Técnico
 
+## Océano y sombras de la partida (20-12-2026)
+
+En `js/scene.js`, `bedTexture` escribe también la distancia a costa en una textura de un canal de 768 × 768. El shader del mar lee esa distancia y dos muestras de la misma textura de normales con distinta orientación, escala y velocidad. La corriente principal deforma la segunda muestra. La espuma avanza según la distancia a costa y la bruma combina la distancia al centro con la posición de la torre. El material de Barad-dûr desvanece el cuerpo por altura. El reloj de simulación detiene el agua en pausa. Un plano de dos triángulos sustituye la cuadrícula de 80.000, el mar exterior y las dos bandas de espuma. El lecho pasa de 240 a 160 segmentos por lado.
+
+Con puntero grueso o lado corto inferior a 700 px, la resolución adaptativa parte de un máximo de 1,5. El mapa solar de 1024² se reutiliza durante 1/15 s de simulación, o 1/30 s en la entrada, vuelos y otras animaciones. El modo ligero mantiene las sombras desactivadas. En escritorio el mapa es de 2048².
+
+Verificado con Chromium y WebGL por software a 400 × 820 en partida local con cuatro jugadores, cámara inclinada y modo ligero a 820 × 400. Pasan `node --check js/scene.js` y `node tests/reinos.js 3 90000` (360 partidas). Falta medir en Safari de iPhone.
+
 ## Validación de voces (19-12-2026)
 
 `js/voces.js` observa secuencias nuevas, eventos y puntos visibles. No escribe en el estado ni consume azar. La placa dura cuatro segundos, usa el reloj de interfaz y no intercepta pulsaciones. Las respuestas rechazadas llegan desde la acción validada en local y en el anfitrión. El invitado recibe instantáneas sin la acción de rechazo.

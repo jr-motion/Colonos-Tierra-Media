@@ -22,7 +22,7 @@
   const RES_COLOR = { wood: '#2e6b33', brick: '#b8693f', sheep: '#9fd067', wheat: '#e6c24f', ore: '#9aa3ad' };
 
   let renderer, scene, camera, controls, clock, container, hemiL;
-  let robberHex = -1, robberAnim = 0, robberFly = false, boardG, pieceG, spotG, fxG, robber, water, waterBase, foam = [], sunL, shadowHex;
+  let robberHex = -1, robberAnim = 0, robberFly = false, boardG, pieceG, spotG, fxG, robber, seaTime = { value: 0 }, sunL, shadowHex;
   const pieces = { v: {}, e: {} };
   const hexMeshes = [], hexCaps = [], hexGroups = [], tokens = [], portGroups = [];
   const anims = [], timers = [], wobbles = [], smokers = [];
@@ -104,11 +104,14 @@
   }
 
   /* ---------- inicio ---------- */
+  const SUN_POWER = 1.02;
   async function init(el, pick) {
     container = el; onPick = pick;
     if (T.ColorManagement) T.ColorManagement.legacyMode = false;
     renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    const mobile = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700;
+    prMax = mobile ? 1.5 : 1.75;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, prMax));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.outputEncoding = T.sRGBEncoding;
     renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -116,7 +119,7 @@
     scene = new T.Scene();
     /* horizonte: niebla oscura del mismo color que el fondo, el mar se funde y no se ve dónde acaba */
     scene.background = new T.Color(HORIZON);
-    scene.fog = new T.Fog(HORIZON, 25, 44);
+    scene.fog = new T.Fog(HORIZON, 27, 43);
     camera = new T.PerspectiveCamera(42, 1, 0.3, 70); // near/far ajustados: más precisión de profundidad
     camera.position.set(0, 26, 26);
     controls = new T.OrbitControls(camera, renderer.domElement);
@@ -125,17 +128,18 @@
     controls.target.set(0, 0, 0.3);
     controls.enablePan = true; controls.screenSpacePanning = false;
 
-    hemiL = new T.HemisphereLight('#d9e6ff', '#3a2e22', 0.75); scene.add(hemiL);
-    const sun = new T.DirectionalLight('#ffe2b8', 1.25);
-    sun.position.set(-7, 12, 6); sun.castShadow = true; sunL = sun;
-    /* sombras: mapa grande y encuadre justo a la isla con barcos (antes ±7 a 1024 px en móvil: dientes de sierra en la playa) */
-    const maxT = renderer.capabilities.maxTextureSize || 4096, big = Math.min(window.screen.width, window.screen.height) >= 700;
-    const sm = Math.min(maxT, big ? 4096 : 2048);
+    hemiL = new T.HemisphereLight('#e0edf8', '#91857c', 0.48); scene.add(hemiL);
+    const sun = new T.DirectionalLight('#ffedce', SUN_POWER);
+    sun.position.set(-10, 10, 7.5); sun.castShadow = true; sunL = sun;
+    // Un único mapa para toda la isla. En móvil se reutiliza entre fotogramas.
+    renderer.shadowMap.autoUpdate = !mobile;
+    renderer.shadowMap.needsUpdate = true;
+    const sm = Math.min(renderer.capabilities.maxTextureSize, mobile ? 1024 : 2048);
     sun.shadow.mapSize.set(sm, sm);
     Object.assign(sun.shadow.camera, { left: -5.6, right: 5.6, top: 5.6, bottom: -5.6, near: 4, far: 26 });
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.012; // sin normalBias las figuras pequeñas se llenan de manchas de sombra que parecen agujeros
     scene.add(sun);
-    const rim = new T.DirectionalLight('#7fa3ff', 0.35); rim.position.set(8, 5, -8); scene.add(rim);
+    const rim = new T.DirectionalLight('#bdeaff', 0.37); rim.position.set(2, 4, -8); scene.add(rim);
 
     boardG = new T.Group(); pieceG = new T.Group(); spotG = new T.Group(); fxG = new T.Group();
     scene.add(boardG, pieceG, spotG, fxG);
@@ -186,8 +190,8 @@
   /* ---------- isla, costa y agua ----------
      El contorno de la isla sigue las 30 aristas de costa (zigzag de hexágonos), como el marco de mar del Catan.
      s = distancia con signo al contorno (negativa dentro). Con ella se modela el lecho (arena → fondo) y el color del agua. */
-  const TILE_R = 0.978, HORIZON = '#0b1119';
-  let island = null;
+  const TILE_R = 0.978, HORIZON = '#060910';
+  let nextShadow = 0;
   function islandOutline() {
     const ce = G.E.filter(e => e.hexes.length === 1), nb = {};
     ce.forEach(e => { (nb[e.a] = nb[e.a] || []).push(e.b); (nb[e.b] = nb[e.b] || []).push(e.a); });
@@ -212,18 +216,6 @@
       }
       return (inside ? -1 : 1) * Math.sqrt(d);
     };
-  }
-  /* desplazamiento hacia fuera con inglete (para la franja de espuma) */
-  function offsetPoly(pts, d) {
-    const n = pts.length;
-    return pts.map((p, i) => {
-      const a = pts[(i - 1 + n) % n], b = pts[(i + 1) % n];
-      let n1 = [p[1] - a[1], -(p[0] - a[0])], n2 = [b[1] - p[1], -(b[0] - p[0])];
-      const l1 = Math.hypot(...n1), l2 = Math.hypot(...n2); n1 = [n1[0] / l1, n1[1] / l1]; n2 = [n2[0] / l2, n2[1] / l2];
-      let m = [n1[0] + n2[0], n1[1] + n2[1]]; const lm = Math.hypot(...m); m = [m[0] / lm, m[1] / lm];
-      const k = d / (m[0] * n1[0] + m[1] * n1[1]);
-      return [p[0] + m[0] * k, p[1] + m[1] * k];
-    });
   }
   const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const wavy = (x, z) => 0.035 * Math.sin(x * 5.1 + z * 2.3) + 0.025 * Math.sin(z * 6.7 - x * 1.9) + 0.015 * Math.sin((x - z) * 11.3);
@@ -250,7 +242,7 @@
   }
 
   async function bedTexture(shoreS) {
-    const N = 768, cv = document.createElement('canvas'); cv.width = cv.height = N;
+    const N = 768, depths = new Uint8Array(N * N), cv = document.createElement('canvas'); cv.width = cv.height = N;
     const g = cv.getContext('2d'), img = g.createImageData(N, N), d = img.data;
     const IN = [75, 59, 41], SAND = [232, 214, 164], WET = [201, 173, 114], MID = [63, 140, 151], DEEP = [23, 63, 92];
     const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -260,9 +252,11 @@
       for (let q = 0; q < N; q++) {
         const x = -10 + 20 * (q + 0.5) / N, z = -10 + 20 * (r + 0.5) / N;
         let col;
+        depths[r * N + q] = 255;
         if (Math.hypot(x, z) > 9.5) col = DEEP;
         else {
           const s = shoreS(x, z);
+          depths[r * N + q] = Math.round(255 * Math.min(1, Math.max(0, s / 4)));
           if (s < 0) col = mix(IN, SAND, sstep(-0.05, 0, s));
           else if (s < SHORE) col = mix(SAND, WET, sstep(SHORE - 0.06, SHORE, s));
           else if (s < 1.2) col = mix(WET, MID, sstep(SHORE, 1.2, s));
@@ -280,16 +274,21 @@
       g.lineWidth = 0.035 * sc; g.strokeStyle = 'rgba(255,214,140,.22)'; g.stroke();
       path(1.0); g.lineWidth = 0.07 * sc; g.strokeStyle = '#21180f'; g.stroke();
     });
-    const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t;
+    const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+    // Misma distancia que usa la arena. La fila cero corresponde a z = -10.
+    const coast = new T.DataTexture(depths, N, N, renderer.capabilities.isWebGL2 ? T.RedFormat : T.LuminanceFormat);
+    coast.minFilter = coast.magFilter = T.LinearFilter;
+    coast.needsUpdate = true;
+    return { sand: t, coast };
   }
+
   async function makeWater() {
     const pts = islandOutline(), sdf = makeSdf(pts);
-    island = { pts, sdf };
-    const SPAN = 20, P = 5; // P: periodo de las ondas en unidades del mundo (SPAN/2 múltiplo de P)
-
+    nextShadow = 0;
+    const SPAN = 20;
     /* lecho: arena bajo las losetas, playa con borde irregular y fondo que se hunde */
-    const bed = new T.PlaneGeometry(SPAN, SPAN, 240, 240); bed.rotateX(-Math.PI / 2);
-    const bp = bed.attributes.position, c = new T.Color();
+    const bed = new T.PlaneGeometry(SPAN, SPAN, 160, 160); bed.rotateX(-Math.PI / 2);
+    const bp = bed.attributes.position;
     const shoreS = (x, z) => { const s0 = sdf(x, z); return s0 + wavy(x, z) * sstep(0.03, 0.12, s0); };
     let slice = performance.now();
     for (let i = 0; i < bp.count; i++) {
@@ -305,60 +304,78 @@
     }
     bed.computeVertexNormals();
     /* el color va en una textura (un píxel = 2,6 cm de tablero): con colores por vértice la orilla salía en dientes de sierra */
-    const bedM = new T.Mesh(bed, new T.MeshStandardMaterial({ map: await bedTexture(shoreS), roughness: 0.95 }));
+    const { sand, coast } = await bedTexture(shoreS);
+    const bedM = new T.Mesh(bed, new T.MeshStandardMaterial({ map: sand, roughness: 0.95 }));
     bedM.receiveShadow = true; scene.add(bedM);
 
-    /* superficie: transparente en la orilla (se ve la arena) y opaca mar adentro */
-    const nrm = await waterNormalMap(), envT = skyEnv(); envTex = envT;
-    const wmat = (rep) => {
-      const nm = nrm.clone(); nm.needsUpdate = true; nm.repeat.set(rep, rep); nm.anisotropy = 4;
-      return new T.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.12, metalness: 0, normalMap: nm, normalScale: new T.Vector2(0.32, 0.32), envMap: envT, envMapIntensity: 0.9, depthWrite: false });
-    };
-    const wg = new T.PlaneGeometry(SPAN, SPAN, 200, 200);
-    const wp = wg.attributes.position, wc = [];
-    const SH = new T.Color('#8fe3dc'), MI = new T.Color('#1f97bd'), DE = new T.Color('#0d4677'), FOAM = new T.Color('#f4fbff');
-    for (let i = 0; i < wp.count; i++) {
-      if (!(i % 1024) && performance.now() - slice > 7) { await nextFrame(); slice = performance.now(); }
-      const x = wp.getX(i), z = -wp.getY(i), s = sdf(x, z);
-      let a;
-      if (s < 1.0) c.copy(SH).lerp(MI, sstep(SHORE, 1.0, s)); else c.copy(MI).lerp(DE, sstep(1.0, 4, s));
-      a = 0.3 + 0.4 * sstep(SHORE, 1.1, s) + 0.3 * sstep(1.1, 3, s);
-      wc.push(c.r, c.g, c.b, a);
-    }
-    wg.setAttribute('color', new T.Float32BufferAttribute(wc, 4)); wg.rotateX(-Math.PI / 2);
-    water = new T.Mesh(wg, wmat(SPAN / P)); water.position.y = 0.0; water.renderOrder = 1;
-    scene.add(water);
-    /* mar abierto alrededor (plano con agujero exacto: sin solapes) */
-    const sh = new T.Shape(); sh.absarc(0, 0, 55, 0, Math.PI * 2, false); // más allá de la niebla no hace falta agua
-    sh.holes.push(new T.Path([[-10, -10], [-10, 10], [10, 10], [10, -10]].map(p => new T.Vector2(...p))));
-    const og = new T.ShapeGeometry(sh), oc = [];
-    for (let i = 0; i < og.attributes.position.count; i++) oc.push(DE.r, DE.g, DE.b, 1);
-    og.setAttribute('color', new T.Float32BufferAttribute(oc, 4)); og.rotateX(-Math.PI / 2);
-    const ocean = new T.Mesh(og, wmat(1 / P)); ocean.renderOrder = 1; scene.add(ocean);
-    waterBase = [water.material.normalMap, ocean.material.normalMap];
+    // Una sola superficie para costa y mar abierto. Las dos corrientes comparten textura.
+    envTex = skyEnv();
+    const material = new T.ShaderMaterial({
+      transparent: true, depthWrite: false, toneMapped: false,
+      uniforms: {
+        tide: seaTime, waves: { value: await waterNormalMap() }, coast: { value: coast },
+        haze: { value: scene.fog.color }, lightDir: { value: sunL.position.clone().normalize() },
+        beach: { value: SHORE }, towerXZ: { value: new T.Vector2(EYE_O.x, EYE_O.z) }
+      },
+      vertexShader: `
+        varying vec3 world;
+        void main() {
+          world = (modelMatrix * vec4(position, 1.)).xyz;
+          gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
+        }`,
+      fragmentShader: `
+        varying vec3 world;
+        uniform sampler2D waves, coast;
+        uniform vec3 haze, lightDir;
+        uniform float tide, beach;
+        uniform vec2 towerXZ;
+        void main() {
+          vec2 p = world.xz;
+          vec3 view = normalize(cameraPosition - world);
+          float d = texture2D(coast, p / 20. + .5).r * 4. - beach;
+          // Oleaje largo, con rizos transversales deformados por la corriente principal.
+          vec2 a = texture2D(waves, p * vec2(.135,.22) + tide * vec2(.012,-.025)).rg - .5;
+          vec2 b = texture2D(waves, mat2(.26,.17,-.12,.68) * p + a * .13
+                             + tide * vec2(-.024,.046)).rg - .5;
+          vec2 slope = a + b * .72;
+          vec3 n = normalize(vec3(slope.x, 1.12, slope.y));
+          float swell = dot(slope, vec2(-.64,.77));
+          float depth = d + swell * .45;
+          vec3 sea = mix(vec3(.038,.305,.278), vec3(.005,.074,.11), smoothstep(.02,1.36,depth));
+          sea = mix(sea, vec3(.0015,.013,.031), smoothstep(.52,3.8,depth));
+          sea *= max(.35, 1. + swell * 1.44);
 
-    /* espuma: dos franjas que siguen el zigzag de la costa */
-    const fc = document.createElement('canvas'); fc.width = 512; fc.height = 64;
-    const fg = fc.getContext('2d');
-    for (let i = 0; i < 1100; i++) { const yy = 64 * Math.pow(Math.random(), 1.6); fg.fillStyle = `rgba(255,255,255,${(0.2 + Math.random() * 0.6) * (1 - yy / 64)})`; fg.beginPath(); fg.arc(Math.random() * 512, yy, 1 + Math.random() * 3, 0, 7); fg.fill(); }
-    const ft = new T.CanvasTexture(fc); ft.wrapS = T.RepeatWrapping;
-    foam = [];
-    [[SHORE - 0.04, SHORE + 0.22, 0.6], [SHORE + 0.2, SHORE + 0.5, 0.25]].forEach(([d0, d1, op], k) => {
-      const A = offsetPoly(pts, d0), B = offsetPoly(pts, d1), pos = [], uv = [], idx = [];
-      let u = 0;
-      for (let i = 0; i <= A.length; i++) {
-        const a = A[i % A.length], b = B[i % B.length];
-        if (i) { const p = A[(i - 1) % A.length]; u += Math.hypot(a[0] - p[0], a[1] - p[1]) / 1.6; }
-        pos.push(a[0], 0, a[1], b[0], 0, b[1]); uv.push(u, 0, u, 1);
-        if (i) { const q = i * 2; idx.push(q - 2, q - 1, q, q - 1, q + 1, q); }
-      }
-      const g = new T.BufferGeometry();
-      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-      const t = k ? ft.clone() : ft; t.needsUpdate = true;
-      const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: t, transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide }));
-      m.position.y = 0.012 + k * 0.003; m.renderOrder = 2; scene.add(m); foam.push(m);
+          // Las facetas que miran al cielo recogen luz fría. El sol deja destellos cálidos.
+          float sky = smoothstep(.12,.57,swell);
+          float grazing = 1. - max(0., dot(n,view));
+          float glint = pow(max(0.,dot(n,normalize(view + lightDir))),128.);
+          sea += vec3(.086,.203,.26) * (sky * (.23 + .66 * grazing) + grazing * grazing * .62);
+          sea += vec3(1.,.79,.49) * glint * .46;
+
+          // Las rompientes avanzan hacia la playa y se disipan en grupos irregulares.
+          float wash = d + .14 * swell + .052 * sin(tide * 1.65 + p.x * 2. + p.y);
+          float crest = abs(fract(2.55 * wash + tide * .22 + b.x * .27) - .5);
+          float foam = (1. - smoothstep(.025,.16,crest)) * smoothstep(-.19,.25,a.y + b.x)
+                       * (1. - smoothstep(.04,.71,d));
+          foam += (1. - smoothstep(.0,.13,abs(wash - .05))) * (.49 + b.y);
+          sea = mix(sea, vec3(.61,.85,.82), clamp(foam,0.,.9));
+
+          // Bruma en coordenadas del mundo. La sombra de la torre no alcanza los puertos.
+          float radius = length(p);
+          float veil = smoothstep(5.7,10.6,radius + a.x);
+          float gloom = smoothstep(.34,.96,dot(p / max(radius,.01),normalize(towerXZ)));
+          float mist = smoothstep(5.6,18.,radius + .65 * a.y);
+          sea = mix(sea, haze, max(mist, veil * gloom));
+          gl_FragColor = vec4(sea, min(1., .48 + .52 * smoothstep(.0,.79,d) + foam * .38));
+          #include <encodings_fragment>
+        }`
     });
+    const water = new T.Mesh(new T.PlaneGeometry(140, 140), material);
+    water.rotation.x = -Math.PI / 2;
+    water.renderOrder = 1;
+    scene.add(water);
   }
+
   function skyEnv() {
     const c = document.createElement('canvas'); c.width = 64; c.height = 128;
     const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128);
@@ -1401,7 +1418,7 @@
   function sauron() {
     const s0 = sunL.color.clone(), h0 = hemiL.color.clone(), red = new T.Color('#ff3a12'), dark = new T.Color('#5a1a12');
     SFX('rumble'); shake(0.04);
-    tween(2.2, k => { const e = Math.sin(Math.min(1, k * 1.25) * Math.PI); sunL.color.copy(s0).lerp(red, e * 0.85); hemiL.color.copy(h0).lerp(dark, e * 0.8); sunL.intensity = 1.25 - e * 0.35; }, () => { sunL.color.copy(s0); hemiL.color.copy(h0); sunL.intensity = 1.25; });
+    tween(2.2, k => { const e = Math.sin(Math.min(1, k * 1.25) * Math.PI); sunL.color.copy(s0).lerp(red, e * 0.85); hemiL.color.copy(h0).lerp(dark, e * 0.8); sunL.intensity = SUN_POWER - e * 0.35; }, () => { sunL.color.copy(s0); hemiL.color.copy(h0); sunL.intensity = SUN_POWER; });
     if (st0) { const H = G.H[st0.robber]; for (let i = 0; i < 6; i++) smoke(H.x + (Math.random() - 0.5) * 0.6, 0.35, H.z + (Math.random() - 0.5) * 0.6, { col: '#3a0a06', size: 0.35, life: 2, op: 0.6 }); }
   }
 
@@ -1550,19 +1567,14 @@
     const g = new T.Group(); g.position.set(EYE_O.x, 0, EYE_O.z);
     const clouds = [], N = 22;
     for (let i = 0; i < N; i++) {
-      const m = new T.SpriteMaterial({ map: smokeTex, color: i % 4 ? '#06080c' : '#170d0b', transparent: true, opacity: 0.9, depthWrite: false, fog: false });
-      const sp = new T.Sprite(m), a = i / N * Math.PI * 2 * 3.1, y = EYE_O.y - 1.75 + (i % 5) * 0.28;
-      sp.userData = { a, y, r: 0.5 + (i % 3) * 0.6, s: 1.5 + (i % 5) * 0.35, sp: (i % 2 ? 1 : -1) * (0.04 + (i % 4) * 0.015), op: 0.55 + (i % 3) * 0.1 };
+      const m = new T.SpriteMaterial({ map: smokeTex, color: i % 4 ? HORIZON : "#0b0a10", toneMapped: false, transparent: true, opacity: 0.9, depthWrite: false, fog: false });
+      const sp = new T.Sprite(m), a = i / N * Math.PI * 2 * 3.1, y = EYE_O.y - 2.15 + (i % 5) * 0.34;
+      sp.userData = { a, y, r: 0.5 + (i % 3) * 0.6, s: 3.8 - (i % 5) * 0.42, sp: (i % 2 ? 1 : -1) * (0.04 + (i % 4) * 0.015), op: 0.55 + (i % 3) * 0.1 };
       sp.renderOrder = 2; g.add(sp); clouds.push(sp);
     }
-    /* el mar se oscurece alrededor de la torre */
-    const dk = document.createElement('canvas'); dk.width = dk.height = 128; const dg = dk.getContext('2d'), gr = dg.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gr.addColorStop(0, 'rgba(3,4,7,.95)'); gr.addColorStop(0.45, 'rgba(4,6,10,.85)'); gr.addColorStop(1, 'rgba(6,9,14,0)'); dg.fillStyle = gr; dg.fillRect(0, 0, 128, 128);
-    const dark = new T.Mesh(new T.CircleGeometry(8.5, 40), new T.MeshBasicMaterial({ map: new T.CanvasTexture(dk), transparent: true, depthWrite: false }));
-    dark.rotation.x = -Math.PI / 2; dark.position.y = 0.02; dark.renderOrder = 2; dark.visible = false;
     g.add(eye.halo, eye.eyeS); eye.halo.position.set(0, EYE_O.y, 0); eye.eyeS.position.set(0, EYE_O.y, 0);
     scene.add(g);
-    tower = { g, clouds, dark, model: null, mats: [], fade: 1 };
+    tower = { g, clouds, model: null, mats: [], fade: 1 };
     if (!T.GLTFLoader) return;
     loadGlb(new T.GLTFLoader(), TOWER_URL, gl => {
       const o = gl.scene; let b = new T.Box3().setFromObject(o), sz = new T.Vector3(); b.getSize(sz);
@@ -1576,11 +1588,11 @@
         mt.color.set('#5a565c'); mt.emissive = new T.Color('#ff3a10'); mt.emissiveMap = mt.map; mt.emissiveIntensity = 0.06; // la lava y el Ojo del modelo brillan un poco en la oscuridad
         /* solo se ve la cima: por debajo la torre se funde con la oscuridad (desvanecido por altura) */
         mt.onBeforeCompile = sh => {
-          sh.uniforms.uCut = { value: EYE_O.y - 1.9 };
+          sh.uniforms.uCut = { value: EYE_O.y - 1.43 };
           sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
-          sh.fragmentShader = 'uniform float uCut;\nvarying float vWY;\n' + sh.fragmentShader.replace('#include <output_fragment>', '#include <output_fragment>\n  float hk = smoothstep(uCut, uCut + 1.3, vWY);\n  if (hk < 0.01) discard;\n  gl_FragColor.rgb *= 0.35 + 0.65 * hk;\n  gl_FragColor.a *= hk;');
+          sh.fragmentShader = 'uniform float uCut;\nvarying float vWY;\n' + sh.fragmentShader.replace('#include <output_fragment>', '#include <output_fragment>\n  float hk = smoothstep(uCut, uCut + 1.17, vWY);\n  if (hk < 0.01) discard;\n  gl_FragColor.rgb *= 0.35 + 0.65 * hk;\n  gl_FragColor.a *= hk;');
         };
-        mt.customProgramCacheKey = () => 'towercut1';
+        mt.customProgramCacheKey = () => 'towercut2';
         m.material = mt; tower.mats.push(mt);
       });
       g.add(o); tower.model = o;
@@ -1599,8 +1611,9 @@
     tower.clouds.forEach((sp, i) => {
       const u = sp.userData, a = u.a + t * u.sp;
       sp.position.set(Math.cos(a) * u.r, u.y + Math.sin(t * 0.3 + i) * 0.25, Math.sin(a) * u.r * 0.8);
-      sp.scale.setScalar(u.s * (1 + Math.sin(t * 0.21 + i * 1.7) * 0.08));
-      sp.material.opacity = u.op * f; sp.material.rotation = t * 0.04 * (i % 2 ? 1 : -1) + i;
+      const size = u.s * (1 + Math.sin(t * 0.21 + i * 1.7) * 0.08);
+      sp.scale.set(size * 1.45, size, 1);
+      sp.material.opacity = u.op * f; sp.material.rotation = .13 * Math.sin(t * .14 + i);
     });
     eye.eyeS.material.opacity = (0.8 + Math.sin(t * 3.3) * 0.2) * Math.max(f, 0.35);
     eye.halo.material.opacity = (0.28 + Math.sin(t * 1.7) * 0.07) * Math.max(f, 0.35);
@@ -1736,8 +1749,7 @@
     /* los estandartes se orientan hacia la cámara para que siempre se vean de frente */
     const yaw = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
     pieceG.children.forEach(o => { const b = o.userData.banner; if (b) b.rotation.y = yaw - o.rotation.y; });
-    waterBase.forEach(nm => nm.offset.set(t * 0.006, t * 0.0035));
-    foam.forEach((f, k) => { f.material.map.offset.x = t * (k ? -0.01 : 0.015); f.material.map.offset.y = -0.12 + Math.sin(t * 0.9 + k * 1.7) * 0.12; f.material.opacity = (k ? 0.22 : 0.55) + Math.sin(t * 1.3 + k * 2) * 0.12; });
+    seaTime.value = simTime;
     pulses.forEach(p => {
       if (p.boat) { p.boat.position.y = Math.sin(t * 1.6 + p.boat.userData.bob) * 0.03; p.boat.rotation.z = Math.sin(t * 1.3 + p.boat.userData.bob) * 0.08; }
       else if (p.sprite) { const k = 0.75 + Math.sin(t * 2.3) * 0.25 + Math.sin(t * 7.1) * 0.05, f = p.morgul && morgul ? morgul.f : 0; p.mat.opacity = Math.min(1, k + f); p.sprite.scale.setScalar((0.4 + k * 0.14) * (1 + f * 1.6)); }
@@ -1777,6 +1789,10 @@
     towerStep(t, dt);
     controls.update();
     { const cd = camera.position.distanceTo(controls.target); scene.fog.near = Math.max(25, cd + 8); scene.fog.far = Math.max(44, cd + 26); }
+    if (!renderer.shadowMap.autoUpdate && !lowFx && simTime >= nextShadow) {
+      renderer.shadowMap.needsUpdate = true;
+      nextShadow = simTime + (intro || robberFly || anims.length ? 1 / 30 : 1 / 15);
+    }
     if (shakeAmp > 0.001) { camOff.set((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5)).multiplyScalar(shakeAmp); camera.position.add(camOff); renderer.render(scene, camera); camera.position.sub(camOff); shakeAmp *= 0.86; }
     else renderer.render(scene, camera);
   }
@@ -1800,7 +1816,7 @@
   }
   function previewPiece(fid, kind) { return makePiece(fid, kind); }
   let lowFx = false;
-  function setQuality(low) { lowFx = !!low; if (!renderer) return; renderer.shadowMap.enabled = !low; sunL.castShadow = !low; prCur = low ? 1 : Math.min(window.devicePixelRatio || 1, prMax); renderer.setPixelRatio(prCur); resize(); scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => (m.needsUpdate = true)); }); }
+  function setQuality(low) { lowFx = !!low; if (!renderer) return; renderer.shadowMap.enabled = !low; sunL.castShadow = !low; nextShadow = 0; prCur = low ? 1 : Math.min(window.devicePixelRatio || 1, prMax); renderer.setPixelRatio(prCur); resize(); scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => (m.needsUpdate = true)); }); }
   function idle(on) { controls.autoRotate = !!on; controls.autoRotateSpeed = 0.6; }
   function busyUntil() { return busyT; }
   function introOn() { return !!intro; }

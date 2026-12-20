@@ -33,6 +33,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
+| 21-12-2026 | Codex | Motor gráfico, fase 1. Mar con oleaje cruzado, rompientes, bruma oscura en Barad-dûr, luz del atlas y sombras adaptadas a móvil en la partida |
 | 20-12-2026 | Codex | Atlas 3D de Minas Morgul y La Comarca con tres recintos, relieve corregido, color sRGB y comparación. Prueba interactiva con la cima de Barad-dûr y el haz difuso del Ojo y acceso a las tres losetas originales |
 | 19-12-2026 | Codex | Fase 3 de facciones. 168 frases contextuales y pruebas comparativas con y sin narración |
 | 19-12-2026 | Codex | Fase 2 de facciones. Ofertas de la IA, relaciones temporales, límites de frecuencia y 12.000 partidas de validación |
