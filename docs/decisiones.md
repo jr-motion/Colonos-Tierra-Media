@@ -1,10 +1,10 @@
 # Decisiones
 
-## Entrada en estudio (21-12-2026)
+## Entrada en partida (21-12-2026)
 
-La muestra de seis segundos usa un reparto fijo para comparar el ritmo y el encuadre en cada repetición. Se abre aparte y se inicia con un toque para poder escucharla desde el primer plano. La partida conserva su entrada y sus guardados. La integración depende de la revisión de la muestra.
+«El despertar» sustituye a la caída en espiral. El juego sortea el tablero una sola vez. La animación lee ese reparto y el Ojo sigue al Nazgûl hasta Minas Morgul. Solo el visor de ensayo usa un tablero fijo para poder comparar tomas.
 
-En «El despertar» el haz ya ilumina el mar antes de tocar «Ver entrada». El Ojo sigue el barrido hasta Minas Morgul. La onda de aparición es transitoria y se disipa mientras avanza. Estos cambios se limitan al ensayo.
+Un toque completa la entrada y detiene su música. Al continuar, incorporarse a una partida ya avanzada o tener activado «Reducir movimiento», se accede directamente al tablero. Así evitamos repetir la introducción y respetamos la preferencia del dispositivo.
 
 ## Movimiento y detalle en partida (21-12-2026)
 

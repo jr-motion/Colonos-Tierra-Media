@@ -88,12 +88,12 @@
   /* ---------- texturas comunes ---------- */
   const texLoader = new T.TextureLoader();
   const crestImg = {};
-  let backTex = null, hexBackTex = null, diceTex = null, smokeTex = null, sparkTex = null, envTex = null;
+  let backTex = null, diceTex = null, smokeTex = null, sparkTex = null, envTex = null;
   function loadTextures() {
     backTex = texLoader.load('assets/cards/back.webp', t => { t.encoding = T.sRGBEncoding; });
     backTex.repeat.set(1, 360 / 554); backTex.offset.set(0, (1 - 360 / 554) / 2);
     /* reverso de las losetas (arte del usuario, normalizado al hexágono como las losetas) */
-    hexBackTex = texLoader.load('assets/tiles/back.jpg', t => { t.encoding = T.sRGBEncoding; t.needsUpdate = true; }); hexBackTex.anisotropy = 4;
+
     diceTex = [];
     for (let i = 1; i <= 6; i++) { const t = texLoader.load('assets/dice/' + i + '.webp', () => { t.encoding = T.sRGBEncoding; t.needsUpdate = true; }, undefined, () => { diceTex[i] = null; }); t.anisotropy = 4; diceTex[i] = t; }
     FACTIONS.forEach(f => { const im = new Image(); im.onload = () => { crestImg[f.id] = im; redrawFlags(f.id); }; im.src = 'assets/ui/crest-' + f.id + '.webp'; });
@@ -414,7 +414,7 @@
   async function build(st, opts) {
     if (opts === false) opts = { fly: false };
     opts = opts || {};
-    if (opts.intro || opts.study || opts.sequence) {
+    if (opts.intro || opts.resume || opts.study || opts.sequence) {
       await nextFrame();
       await nextFrame();
       await Promise.all(models);
@@ -464,23 +464,49 @@
       boardG.add(flock.mesh);
       flock.update(0,fine);
     }
-    // Ensayo independiente. La partida conserva su entrada y sus propios tiempos.
+    const view = {camera, controls, homeCam, ocean, sun:sunL, hemi:hemiL,
+      hexGroups, tokens, portGroups, robber, shadowHex, morgul, eye, fxG, flock, coneShape, lowFx};
     sequence = null;
     if (opts.sequence) {
-      sequence = opts.sequence({camera, controls, homeCam, ocean, sun:sunL, hemi:hemiL,
-        hexGroups, tokens, portGroups, robber, shadowHex, morgul, eye, fxG, flock, coneShape});
+      sequence = opts.sequence(view);
       await warm(st);
       return;
     }
     if (opts.study) opts.study(hexGroups, pieces, (fid,kind) => makePiece(fid,kind,true));
-    if (opts.intro) {
+    if (opts.intro || opts.resume) {
+      camera.position.copy(homeCam());
+      controls.target.set(0, 0, .3);
+      controls.update();
+      const animate = opts.intro && !reducedMotion.matches;
+      const music = animate && root.Sfx?.on ? introMusic() : null;
+      if (animate) {
+        tower.fade = 1;
+        const render = root.Despertar.create(view, st.hexes.map(h => h.t));
+        intro = { done:opts.onDone, render, elapsed:0, shownAt:Infinity };
+        sequence = (dt, detail, clockTime) => {
+          intro.elapsed += dt;
+          if (intro.elapsed >= root.Despertar.duration) finishIntro(false);
+          else render(intro.elapsed,dt,detail,clockTime);
+        };
+      } else {
+        introEnd = -9;
+        eye.k = 1;
+        eyeToHex(st.robber,0);
+      }
       await warm(st);
-      startIntro(opts.onDone);
       // Preparar el primer plano con el reloj parado, incluso con GPU lenta.
       drawFrame(0, clock.elapsedTime);
       await nextFrame();
       drawFrame(0, clock.elapsedTime);
-      intro.shownAt = performance.now();
+      if (intro) {
+        intro.shownAt = performance.now();
+        if (music) {
+          const take = intro;
+          music.then(buffer => {
+            if (buffer && intro === take) take.stop = root.Sfx.track(buffer,take.elapsed);
+          });
+        }
+      } else if (opts.onDone) opts.onDone();
     } else { if (opts.fly !== false) flyIn(); if (opts.onDone) opts.onDone(); }
   }
   function clear(g) { while (g.children.length) g.remove(g.children[0]); }
@@ -582,9 +608,6 @@
       gh.userData.relief = relief;
       hexCaps[i] = relief.children[0];
     }
-    /* reverso de la loseta (se ve mientras cae boca abajo en la entrada) */
-    const back = new T.Mesh(new T.CircleGeometry(TILE_R, 6), backMat || (backMat = new T.MeshStandardMaterial({ map: hexBackTex, roughness: 0.75 })));
-    back.rotation.x = Math.PI / 2; back.position.y = -0.051; back.visible = false; gh.add(back); gh.userData.back = back;
     if (h.n) {
       const tk = makeToken(h.n);
       const meadow = !art && h.t === 'pasture';
@@ -594,7 +617,7 @@
     return gh;
   }
 
-  let backMat = null;
+
   /* fichas de número: pizarra con aro de bronce y los números dorados del usuario; 6 y 8 brillan en rojo fuego */
   const numImg = {}, tokenPaint = [];
   function loadNums() {
@@ -1097,91 +1120,24 @@
     tween(0.9, k => { const e = easeInOut(k); camera.position.lerpVectors(from, to, e); controls.target.lerpVectors(tf, tt, e); });
   }
 
-  /* ---------- entrada del tablero: las losetas caen boca abajo en espiral y se dan la vuelta ---------- */
-  function startIntro(done) {
-    const order = G.H.map((H, i) => i).sort((a, b) => {
-      const ra = Math.round(Math.hypot(G.H[a].x, G.H[a].z) * 10), rb = Math.round(Math.hypot(G.H[b].x, G.H[b].z) * 10);
-      if (Math.abs(ra - rb) > 5) return ra - rb;
-      return Math.atan2(G.H[a].z, G.H[a].x) - Math.atan2(G.H[b].z, G.H[b].x);
-    });
-    intro = { done, t0: simTime, steps: [] };
-    hexGroups.forEach(g => { g.visible = false; });
-    tokens.forEach(t => t && (t.visible = false));
-    portGroups.forEach(g => { g.visible = false; g.userData.orig = g.children.map(c => c.position.clone()); });
-    pieceG.visible = false; robber.visible = false; shadowHex.visible = false;
-    controls.enabled = false;
-    /* cámara: baja girando desde lo alto mientras caen las losetas */
-    const to = homeCam(), from = new T.Vector3(0, 23, 5);
-    camera.position.copy(from); controls.target.set(0, 0, 0.3);
-    tween(3.6, k => { const e = easeInOut(k); camera.position.lerpVectors(from, to, e); camera.position.applyAxisAngle(new T.Vector3(0, 1, 0), (1 - e) * -0.9); });
-    /* las regiones brotan boca abajo en sus huecos, del centro hacia fuera (se ve el reverso con el sello de los Colonos),
-       dan un salto, se voltean en el aire y caen en su sitio con un anillo de luz */
-    const GAP = 0.075, POP = 0.42, FLIP = 0.55;
-    /* gira la loseta sobre el centro del prisma (y = 0,1): theta = π boca abajo; h = altura de ese centro */
-    const pose = (g, H, th, h) => { g.rotation.x = th; g.position.set(H.x, h - 0.1 * Math.cos(th), H.z - 0.1 * Math.sin(th)); };
-    order.forEach((hi, k) => {
-      const g = hexGroups[hi], tk = tokens[hi], H = G.H[hi], t0 = 0.5 + k * GAP, yaw0 = (k % 2 ? 1 : -1) * 0.5;
-      after(t0, () => {
-        g.visible = true; g.scale.setScalar(0.01); g.rotation.set(Math.PI, yaw0, 0, 'YXZ'); pose(g, H, Math.PI, -0.05);
-        if (g.userData.back) g.userData.back.visible = true;
-        SFX('tok', 0.45);
-        tween(POP, q => { g.scale.setScalar(Math.max(0.01, easeOutBack(q))); g.rotation.y = yaw0 * (1 - easeInOut(q)); pose(g, H, Math.PI, 0.1 - 0.15 * (1 - q) + Math.sin(q * Math.PI) * 0.12); }, () => {
-          g.scale.setScalar(1); g.rotation.y = 0;
-          after(0.12 + (k % 3) * 0.03, () => {
-            SFX('flip', 0.5);
-            tween(FLIP, q => { const e = easeInOut(q); pose(g, H, Math.PI * (1 - e), 0.1 + Math.sin(q * Math.PI) * 1.05); }, () => {
-              g.rotation.set(0, 0, 0); g.position.set(H.x, 0, H.z); if (g.userData.back) g.userData.back.visible = false;
-              SFX('tok', 0.6); ringPulse(H.x, H.z, '#ffd88a'); dust(H.x, H.z, 0, 6, '#e8dcc0', 0.27);
-              if (tk) { tk.visible = true; tk.scale.setScalar(0.01); tween(0.35, q => tk.scale.setScalar(Math.max(0.01, easeOutBack(q)))); }
-            });
-          });
-        });
-      });
-    });
-    const tTiles = 0.5 + order.length * GAP + POP + FLIP + 0.3;
-    /* puertos: los barcos llegan navegando */
-    portGroups.forEach((pg, k) => after(tTiles - 0.3 + k * 0.05, () => {
-      pg.visible = true; const kids = pg.children.slice(), start = kids.map(c => c.position.clone());
-      const dir = new T.Vector3(start[start.length - 1].x, 0, start[start.length - 1].z).normalize();
-      kids.forEach(c => c.position.addScaledVector(dir, 1.6));
-      tween(0.55, q => { const e = 1 - Math.pow(1 - q, 3); kids.forEach((c, j) => { c.position.copy(start[j]).addScaledVector(dir, 1.6 * (1 - e)); }); });
-    }));
-    const tN = tTiles + portGroups.length * 0.05 + 0.1;
-    /* el Nazgûl desciende sobre Mordor entre humo */
-    after(tN, () => {
-      const tgt = robber.position.clone(); robber.visible = true; robberFly = true;
-      const from = tgt.clone().add(new T.Vector3(-2.5, 4, 2));
-      SFX('shriek'); morgulFlare();
-      tween(1.0, q => { const e = easeInOut(q); robber.position.lerpVectors(from, tgt, e); robber.rotation.y = (1 - e) * Math.PI * 3; }, () => {
-        robberFly = false; robber.position.copy(tgt); robber.rotation.y = 0; placeShadow(st0.robber, true); shadowHex.material.opacity = 0; tween(0.6, k => (shadowHex.material.opacity = 0.34 * k));
-        for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; smoke(tgt.x + Math.cos(a) * 0.2, 0.35, tgt.z + Math.sin(a) * 0.2, { col: '#120f16', size: 0.3, vx: Math.cos(a) * 0.4, vz: Math.sin(a) * 0.4, vy: 0.08, life: 1.5, op: 0.75 }); }
-        SFX('thud', 0.9); shake(0.05);
-      });
-    });
-    /* figuras ya construidas (al continuar una partida) */
-    const tP = tN + 1.1;
-    after(tP, () => {
-      pieceG.visible = true; let k = 0;
-      pieceG.children.forEach(o => { const d = k++ * 0.05; o.visible = false; after(d, () => { o.visible = true; drop(o, 0.25); }); });
-      after(k * 0.05 + 0.7, () => finishIntro(false));
-    });
-    busyT = performance.now() + (tP + 2) * 1000;
+  let musicPromise;
+  function introMusic() {
+    return musicPromise ||= Promise.resolve().then(root.Despertar.score).catch(() => null);
   }
-  /* toque durante la entrada: termina al instante */
+  // Salto y final natural dejan exactamente la misma escena lista para jugar.
   function finishIntro(silent) {
     if (!intro) return;
-    const done = intro.done; intro = null; introEnd = simTime;
-    timers.length = 0; anims.length = 0;
-    hexGroups.forEach((g, i) => { g.visible = true; g.position.set(G.H[i].x, 0, G.H[i].z); g.rotation.set(0, 0, 0); g.scale.setScalar(1); if (g.userData.back) g.userData.back.visible = false; });
-    tokens.forEach(t => { if (t) { t.visible = true; t.scale.setScalar(1); } });
-    portGroups.forEach(pg => (pg.visible = true));
-    portGroups.forEach(pg => { if (pg.userData.orig) pg.children.forEach((c, j) => c.position.copy(pg.userData.orig[j])); });
-    if (st0) { robber.position.copy(landing(st0.robber)); robber.rotation.y = 0; }
-    pieceG.visible = true; pieceG.children.forEach(o => { o.visible = true; o.scale.setScalar(1); o.position.y = 0.25; });
-    robber.visible = true; robberFly = false; if (st0) placeShadow(st0.robber, true);
-    controls.enabled = true; busyT = 0;
-    if (!silent) { camera.position.copy(homeCam()); controls.target.set(0, 0, 0.3); }
-    if (!silent && done) done();
+    const take = intro;
+    take.stop?.();
+    take.render(root.Despertar.duration,0,fine,clock.elapsedTime);
+    take.render.release();
+    intro = sequence = null;
+    introEnd = simTime;
+    busyT = 0;
+    placeShadow(st0.robber,true);
+    eyeToHex(st0.robber,0);
+    controls.update();
+    if (!silent && take.done) take.done();
   }
 
   /* ---------- dados con física (cannon.js) ----------
@@ -1636,7 +1592,7 @@
     const facing = (cx * EYE_O.x + cz * EYE_O.z) / (l * Math.hypot(EYE_O.x, EYE_O.z)); // 1 = cámara entre el tablero y la torre
     const want = facing > 0.05 ? 0 : 1;
     tower.fade += (want - tower.fade) * Math.min(1, dt * 3);
-    const f = tower.fade * (intro ? Math.min(1, (simTime - (intro.t0 || 0)) * 0.6) : 1);
+    const f = tower.fade;
     tower.g.visible = f > 0.01;
     tower.mats.forEach(m => { m.opacity = f; m.depthWrite = f > 0.95; });
     tower.clouds.forEach((sp, i) => {
@@ -1648,7 +1604,8 @@
     });
     eye.eyeS.material.opacity = (0.8 + Math.sin(t * 3.3) * 0.2) * Math.max(f, 0.35);
     eye.halo.material.opacity = (0.28 + Math.sin(t * 1.7) * 0.07) * Math.max(f, 0.35);
-    eye.eyeS.scale.setScalar(1.1 + Math.sin(t * 3.3) * 0.08);
+    if (eye.atlas) eye.eyeS.scale.set(1.28,.94,1);
+    else eye.eyeS.scale.setScalar(1.1 + Math.sin(t * 3.3) * 0.08);
   }
   /* coloca el haz: círculo en el suelo, cono desde el Ojo hasta él */
   function eyeAt(x, z) {
@@ -1822,7 +1779,7 @@
     if (robber.visible && !robberFly) robber.position.y = robber.userData.rest + Math.sin(t * 2) * 0.03;
     if (eye && !sequence) {
       const on = !intro && (robber.visible || !!aim);
-      /* al acabar la entrada el haz no aparece de golpe: baja desde el Ojo hasta la región y el círculo se enciende */
+      /* La entrada ya entrega el haz a plena altura. */
       const k0 = eye.k; eye.k = on ? Math.min(1, eye.k + dt / 1.4) : 0;
       eye.g.visible = on;
       const ke = easeInOut(eye.k), kp = clamp((eye.k - 0.55) / 0.45, 0, 1);

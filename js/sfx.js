@@ -56,6 +56,14 @@
   };
   let lastClack = 0;
   root.Sfx = {
+    track(buffer, offset) {
+      if (!on || !ac() || ctx.state !== 'running' || offset >= buffer.duration) return;
+      const node = ctx.createBufferSource();
+      node.buffer = buffer;
+      node.connect(master);
+      node.start(0, offset);
+      return () => { node.stop(); node.disconnect(); };
+    },
     play(name, a) {
       if (!on) return;
       try {

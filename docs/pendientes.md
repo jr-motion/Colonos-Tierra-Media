@@ -3,7 +3,8 @@
 ## Ahora
 - [x] Disipar la onda de «El despertar» y sincronizar el Ojo animado del atlas con el haz desde el primer plano.
 - [x] Preparar el ensayo independiente de entrada «El despertar» en `despertar.html`.
-- [ ] Valorar en iPhone el iris, el barrido del haz, la disipación de la espuma, el encuadre, el sonido y la fluidez de la demo a velocidad normal antes de decidir si sustituye la entrada. Seguir usando la entrada actual en partidas nuevas y guardadas mientras tanto.
+- [x] Integrar «El despertar» con el reparto real, el ajuste de sonido y el salto al primer turno. Comprobar los 19 destinos del haz.
+- [ ] Validar en Safari de iPhone el primer arranque, la sincronía del audio, el salto y la fluidez en ambas calidades. Revisar la incorporación a una sala en curso con dos dispositivos.
 - [x] Animar las ovejas y ampliar los detalles de La Comarca y Lothlórien en la propuesta del comparador.
 - [x] Probar una variante de La Comarca, Erebor y Lothlórien con construcciones de cuatro reinos en `caminos.html`.
 - [x] Integrar la propuesta aprobada en la partida. La Comarca, Lothlórien y Erebor cambian de detalle al acercar la cámara. Los seis reinos usan los nuevos soportes.

@@ -91,8 +91,8 @@ En la partida y en «Propuesta» de `caminos.html`, La Comarca concentra una cas
 
 Los prados claros se reconocen por la puerta redonda y las dos ovejas, que caminan y se paran a pacer a ritmos distintos. Al acercarse se ven el frutal, las flores y las calabazas detrás de la valla. En el verde oscuro de Lothlórien destacan el mallorn dorado y el arroyo. Los faroles, las piedras y la pasarela aparecen de cerca. La madera clara queda en el interior para distinguir la pasarela de las rutas de los jugadores.
 
-## Ensayo de entrada (21-12-2026)
+## Entrada en partida (21-12-2026)
 
-«El despertar» abre con Barad-dûr entre la bruma. La cámara baja la mirada al mar, gira y asciende mientras la isla emerge desde La Comarca. El relieve crece por regiones. Las aspas giran, llegan los barcos y el Nazgûl desciende a Minas Morgul. Las fichas aparecen al final para reservar el primer plano al paisaje. La banda sonora se sintetiza en la propia página.
+«El despertar» abre con Barad-dûr entre la bruma. La cámara baja la mirada al mar, gira y asciende mientras la isla emerge desde el centro del reparto real. El relieve crece por regiones. Las aspas giran, llegan los barcos y el Nazgûl desciende a Minas Morgul. Las fichas aparecen al final para reservar el primer plano al paisaje. La banda sonora se sintetiza en la propia página.
 
 En el plano inicial, el iris de fuego del atlas se mueve sobre la cima original. La pupila sigue el haz mientras barre el mar. Su extremo se difumina sobre el agua y acaba en Minas Morgul. La onda de la isla se deshace antes de detenerse para que el océano recupere su oleaje habitual.

@@ -706,8 +706,8 @@
     A.mode = 'local'; A.me = 'local'; A.mems = {};
     begin(R.newGame(seats, { balanced: A.set.balanced }));
   }
-  /* el tablero aparece al empezar: losetas que caen y se dan la vuelta; la interfaz entra al terminar (un toque la salta) */
-  async function begin(st) {
+  /* La interfaz aparece al terminar o saltar la entrada. Continuar abre el tablero directamente. */
+  async function begin(st, resume = false) {
     if (A.intro) return;
     // Copia independiente: al continuar, el motor modifica el estado recibido.
     previousSave = A.mode === 'local' ? (A.saved ? { ...A.saved, st: JSON.stringify(A.saved.st) } : ls.get('tm-save')) : null;
@@ -719,7 +719,7 @@
     cover.hidden = false;
     S.pause(true);
     try {
-      await S.build(st, { intro: true, onDone: () => { A.intro = false; enterHud(); } });
+      await S.build(st, { intro: !resume, resume, onDone: () => { A.intro = false; enterHud(); } });
       if (!A.st || A.st.gid !== st.gid) return;
       S.pause(false);
     } catch (err) {
@@ -983,8 +983,8 @@
   function receive(st) {
     const first = !A.st || A.st.gid !== st.gid;
     if (!first && st.seq < A.st.seq) return;
-    if (first) { closeModal(); begin(st); }
-    else { A.st = st; render(true); narrate(); }
+    if (first) { closeModal(); begin(st, st.seq > 0); }
+    else { A.st = st; if (!A.intro) { render(true); narrate(); } }
   }
 
   async function showOnline() {
@@ -1070,7 +1070,7 @@
     $('#bOnline').onclick = showOnline;
     $('#bSettings').onclick = showSettings;
     $('#bRules').onclick = showRules;
-    $('#bResume').onclick = () => { const s = A.saved; if (!s) return; A.mode = 'local'; A.me = 'local'; A.mems = {}; begin(s.st); };
+    $('#bResume').onclick = () => { const s = A.saved; if (!s) return; A.mode = 'local'; A.me = 'local'; A.mems = {}; begin(s.st, true); };
     $('#bMenu').onclick = showPause;
     $('#bLog').onclick = () => $('#logp').classList.toggle('on');
     $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !['discard', 'steal', 'offer', 'over', 'lobby', 'wait'].includes(A.modalKind)) closeModal(); });

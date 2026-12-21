@@ -1,41 +1,30 @@
-// Ensayo de cámara. No se carga app.js, ni se abre una partida guardada.
+// Entrada compartida por el tablero y el visor de ensayo.
 (() => {
   'use strict';
-  const T = THREE, S = Scene3D;
-  const $ = q => document.querySelector(q);
+  const T=THREE;
   const clamp = x => Math.max(0,Math.min(1,x));
   const ease = (a,b,t) => { const u=clamp((t-a)/(b-a)); return u*u*(3-2*u); };
   const mix = (a,b,t) => a+(b-a)*t;
   const duration = 6;
-  let time=0, speed=1, playing=false, audible=true;
-  const play=$('#play'), skip=$('#skip'), slider=$('input'), sound=$('#sound');
-  const terrain=['fields','forest','pasture','mountains','desert','hills','forest',
-    'hills','forest','pasture','mountains','pasture','fields','mountains','fields',
-    'hills','pasture','fields','forest'];
-  const numbers=[5,4,8,9,0,10,3,6,9,6,11,5,12,4,10,8,3,11,2];
-  const state={
-    players:[],b:{},r:{},evn:0,robber:terrain.indexOf('desert'),
-    hexes:terrain.map((t,i)=>({t,n:numbers[i]})),
-    ports:['any','ore','any','wheat','sheep','any','wood','any','brick']
-      .map((type,i)=>({type,e:Rules.G.coast[[0,3,7,10,13,17,20,23,27][i]].id}))
-  };
-
   // La costa real se revela desde el centro. El frente de espuma aprovecha
   // el mismo ruido que las rompientes, sin añadir otra superficie ni texturas.
   function tide(ocean) {
     const m=ocean.water.material;
-    m.uniforms.front={value:-2};
-    m.uniforms.surge={value:1};
-    m.fragmentShader='uniform float front, surge;\n'+m.fragmentShader
-      .replace('// Oleaje largo', 'd = mix(d, 3.9, surge * smoothstep(front - 1.65,front + .6,length(p)));\n// Oleaje largo')
-      .replace('// Bruma en coordenadas',`
-        if (surge > 0.) {
-          float delta = length(p) - front + .21*swell + .085*sin(7.*p.x+5.*p.y+tide*2.3);
-          float head = 1. - smoothstep(.015,.22,abs(delta));
-          float lace = 1. - smoothstep(.02,.12,abs(delta+.34+.11*b.x));
-          sea = mix(sea, vec3(.56,.86,.81), surge*(head+.4*lace)*(.33+.5*sky));
-        }
-        // Bruma en coordenadas`);
+    if(!m.uniforms.surge){
+      m.uniforms.front={value:-2};
+      m.uniforms.surge={value:1};
+      m.fragmentShader='uniform float front, surge;\n'+m.fragmentShader
+        .replace('// Oleaje largo', 'd = mix(d, 3.9, surge * smoothstep(front - 1.65,front + .6,length(p)));\n// Oleaje largo')
+        .replace('// Bruma en coordenadas',`
+          if (surge > 0.) {
+            float delta = length(p) - front + .21*swell + .085*sin(7.*p.x+5.*p.y+tide*2.3);
+            float head = 1. - smoothstep(.015,.22,abs(delta));
+            float lace = 1. - smoothstep(.02,.12,abs(delta+.34+.11*b.x));
+            sea = mix(sea, vec3(.56,.86,.81), surge*(head+.4*lace)*(.33+.5*sky));
+          }
+          // Bruma en coordenadas`);
+      m.needsUpdate=true;
+    }
     return t=>{
       // Disipar la estela antes de que su radio deje de crecer.
       m.uniforms.front.value=mix(-2,8,ease(.12,3.54,t));
@@ -46,11 +35,12 @@
 
   // Tres poses de crecimiento por geometría, compartidas por las casillas
   // del mismo tipo. Three las interpola también en el pase de sombras.
-  function prepareRelief() {
-    const cache=new Set();
-    function prepare(geo,type,layer) {
-      if(cache.has(geo))return;
-      cache.add(geo);
+  function prepareRelief(terrain) {
+    const cache=new Map();
+    function prepare(base,type,layer) {
+      if(cache.has(base))return;
+      const geo=base.clone();
+      cache.set(base,geo);
       const pos=geo.attributes.position;
       // La superficie de N anillos se hornea primero (6N² triángulos).
       // El resto emerge desde debajo del césped, evitando caras coplanares.
@@ -79,12 +69,14 @@
         Terrenos.prepare(type,level).forEach((geo,layer)=>prepare(geo,type,layer));
       }
     }
+    return cache;
   }
 
   // Las aspas están horneadas en la loseta de trigo. Extraerlas solo aquí
   // permite hacerlas girar en torno al eje real del molino.
-  function sails() {
-    const geo=Terrenos.prepare('fields')[0];
+  function sails(cache) {
+    const geo=cache.get(Terrenos.prepare('fields')[0]);
+    if(!geo)return null;
     const p=geo.attributes.position, indices=geo.index.array;
     const blades=[], body=[], bounds=new T.Box3(), v=new T.Vector3();
     const onBlade=i=>Math.abs(p.getZ(i)+.36)<.013 && p.getY(i)>.12;
@@ -120,30 +112,36 @@
     }
   }
 
-  // Solo en el ensayo. La textura del iris viaja con la cima del GLB.
+  // La textura del iris viaja con la cima del GLB.
   function watch(eye,camera,coneShape) {
-    const canvas=document.createElement('canvas');
-    canvas.width=192;canvas.height=128;
-    const ctx=canvas.getContext('2d'), center={x:96,y:64};
-    const tex=new T.CanvasTexture(canvas);
-    tex.encoding=T.sRGBEncoding;
-    tex.generateMipmaps=false;
-    tex.minFilter=T.LinearFilter;
-    const iris=eye.eyeS;
-    iris.material=new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false,
-      depthTest:false,toneMapped:false,fog:false});
-    // El cono se disuelve antes del suelo, como en la vista «Solo la cima».
-    eye.cm.fragmentShader=eye.cm.fragmentShader.replace('vec4(col, a)',
-      'vec4(col, a * smoothstep(0., .26, vH))');
-    const pool=document.createElement('canvas');
-    pool.width=pool.height=128;
-    const paint=pool.getContext('2d'), wash=paint.createRadialGradient(64,64,0,64,64,64);
-    for(const [at,color] of [[0,'#ffb459e0'],[.28,'#ff983ea0'],[.58,'#ff772658'],
-      [.82,'#ff712014'],[1,'#ff712000']])wash.addColorStop(at,color);
-    paint.fillStyle=wash;paint.fillRect(0,0,128,128);
-    eye.pm.map=new T.CanvasTexture(pool);
-    eye.pm.map.encoding=T.sRGBEncoding;
+    if(!eye.atlas){
+      const canvas=document.createElement('canvas');
+      canvas.width=192;canvas.height=128;
+      const ctx=canvas.getContext('2d'), center={x:96,y:64};
+      const tex=new T.CanvasTexture(canvas);
+      tex.encoding=T.sRGBEncoding;
+      tex.generateMipmaps=false;
+      tex.minFilter=T.LinearFilter;
+      const iris=eye.eyeS;
+      iris.material=new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false,
+        depthTest:false,toneMapped:false,fog:false});
+      // El cono se disuelve antes del suelo, como en la vista «Solo la cima».
+      eye.cm.fragmentShader=eye.cm.fragmentShader.replace('vec4(col, a)',
+        'vec4(col, a * smoothstep(0., .26, vH))');
+      const pool=document.createElement('canvas');
+      pool.width=pool.height=128;
+      const paint=pool.getContext('2d'), wash=paint.createRadialGradient(64,64,0,64,64,64);
+      for(const [at,color] of [[0,'#ffb459e0'],[.28,'#ff983ea0'],[.58,'#ff772658'],
+        [.82,'#ff712014'],[1,'#ff712000']])wash.addColorStop(at,color);
+      paint.fillStyle=wash;paint.fillRect(0,0,128,128);
+      eye.pm.map=new T.CanvasTexture(pool);
+      eye.pm.map.encoding=T.sRGBEncoding;
 
+      eye.cm.needsUpdate=true;
+      eye.pm.needsUpdate=true;
+      eye.atlas={ctx,center,tex,iris};
+    }
+    const {ctx,center,tex,iris}=eye.atlas;
     const goal=eye.pos.clone(), origin=eye.light.position.clone();
     const right=new T.Vector3(), offset=new T.Vector3(), projected=new T.Vector3();
     const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -188,21 +186,29 @@
     };
   }
 
-  function sequence({camera,controls,homeCam,ocean,sun,hemi,hexGroups,tokens,
-      portGroups,robber,shadowHex,morgul,eye,fxG,flock,coneShape}) {
-    const sea=tide(ocean), rotor=sails(), gaze=watch(eye,camera,coneShape);
+  function create({camera,controls,homeCam,ocean,sun,hemi,hexGroups,tokens,
+      portGroups,robber,shadowHex,morgul,eye,fxG,flock,coneShape,lowFx},terrain) {
+    const cache=prepareRelief(terrain);
+    const sea=tide(ocean), rotor=sails(cache), gaze=watch(eye,camera,coneShape);
     if(flock)flock.mesh.material.transparent=true;
-    prepareRelief();
-    shadowHex.updateMorphTargets();
+    // Cambiar sólo la geometría de los objetos de esta toma, también al cambiar el LOD.
+    const originals=new Map();
+    function attach(mesh){
+      const temp=cache.get(mesh.geometry);
+      if(!temp)return;
+      originals.set(mesh,mesh.geometry);
+      mesh.geometry=temp;
+      mesh.updateMorphTargets();
+    }
     const end=robber.position.clone(), axis=new T.Vector3(0,1,0);
     const key=sun.intensity, fill=hemi.intensity;
     const tiles=hexGroups.map((g,i)=>{
       const h=g.userData.relief;
-      const layers=h.children.slice();
-      for(const m of layers)m.updateMorphTargets();
+      const layers=h?h.children.slice():[];
+      layers.forEach(attach);
       const r=Math.hypot(g.position.x,g.position.z);
       const bearing=Math.atan2(g.position.z,g.position.x);
-      const wind=terrain[i]==='fields' && rotor ? rotor.clone() : null;
+      const wind=h && terrain[i]==='fields' && rotor ? rotor.clone() : null;
       if(wind)h.add(wind);
       const lift=.48+.31*r+.075*Math.sin(bearing*3+i*1.6);
       const birth=terrain[i]==='desert'?3.19:1.55+.33*r+.12*Math.sin(i*3);
@@ -230,13 +236,8 @@
       camera.lookAt(controls.target);
       controls.enabled=released=t===duration;
     }
-    return (dt,fine,clock)=>{
-      if(playing){
-        time=Math.min(duration,Math.max(0,performance.now()-start)*speed/1000);
-        if(time===duration){ playing=false; stopAudio(); }
-        display();
-      }
-      const t=time, after=t===duration;
+    function render(t,dt,fine,clock){
+      const after=t===duration;
       if(!after)idleTime=0;else idleTime+=dt;
       frame(t);
       sea(t);
@@ -250,12 +251,15 @@
         g.visible=rise>0;
         g.position.y=-.45*(1-rise);
         const life=clamp((t-birth)/1.21);
+        for(const m of tile.layers)attach(m);
         grow(tile,life);
         if(wind){
           const open=ease(.6,.95,life);
           wind.visible=open>0;
           wind.scale.setScalar(Math.max(.001,open));
-          wind.rotation.z=-1.3*Math.max(0,t+idleTime-birth-.73);
+          // Al devolver el molino a la malla original, las aspas coinciden.
+          const phase=Math.max(0,t-birth-.73)/(duration-birth-.73);
+          wind.rotation.z=-2*Math.PI*phase-1.3*idleTime;
         }
         if(tk){
           const show=ease(arrival,arrival+.46,t);
@@ -282,6 +286,7 @@
       for(const m of morgul.beams)m.scale.setScalar(Math.max(.0001,ignite));
       if(morgul.u)morgul.u.uF.value=.9*eclipse;
       gaze(t,clock);
+      if(lowFx)eye.light.intensity=0;
       const flight=ease(4.05,5.39,t);
       robber.visible=flight>0;
       if(!after){
@@ -292,7 +297,7 @@
         robber.rotation.set(0,-1.7*(1-flight),-.27*Math.sin(2*Math.PI*flight));
         robber.scale.setScalar(.05+.95*ease(0,.3,flight));
       }else{
-        robber.position.x=end.x;robber.position.z=end.z;
+        if(lastTime!==duration)robber.position.copy(end);
         robber.rotation.set(0,0,0);robber.scale.setScalar(1);
       }
       shadowHex.visible=flight>.8;
@@ -300,16 +305,25 @@
       const grazing=ease(3.82,4.15,t);
       if(flock){
         flock.update(t+idleTime,fine,grazing>0,!after || lastTime!==t);
-        lastTime=t;
         flock.mesh.visible=grazing>0;
         flock.mesh.material.opacity=grazing;
       }
+      lastTime=t;
+    }
+    render.release=()=>{
+      for(const [mesh,base] of originals){
+        mesh.geometry=base;
+        delete mesh.morphTargetInfluences;
+        delete mesh.morphTargetDictionary;
+      }
+      for(const tile of tiles)if(tile.wind)tile.wind.removeFromParent();
+      if(rotor){rotor.geometry.dispose();rotor.material.dispose();}
+      for(const geo of cache.values())geo.dispose();
+      if(flock)flock.mesh.material.transparent=false;
     };
+    return render;
   }
 
-  // Banda breve y original. Renderizarla una vez permite saltar, pausar
-  // y cambiar la velocidad sin encadenar temporizadores de sonido.
-  let context, track, source, start;
   function score(){
     const rate=24000;
     const c=new OfflineAudioContext(1,rate*duration,rate);
@@ -345,78 +359,5 @@
     }
     return c.startRendering();
   }
-  function stopAudio(){
-    if(source){source.stop();source.disconnect();source=null;}
-  }
-  function audio(){
-    stopAudio();
-    if(!playing||!audible||!track)return;
-    try{
-      context ||= new AudioContext();
-      context.resume().catch(()=>{});
-      source=context.createBufferSource();
-      source.buffer=track;source.playbackRate.value=speed;
-      source.connect(context.destination);
-      source.start(0,time);
-    }catch{sound.hidden=true;}
-  }
-  function display(){
-    slider.value=time;
-    $('#time').textContent=time.toFixed(1).replace('.',',');
-    const label=playing?'Pausa':time===duration?'Repetir':time===0?'Ver entrada':'Seguir';
-    if(play.textContent!==label)play.textContent=label;
-    $('header').style.opacity=(!playing && time===0)?1:0;
-    skip.disabled=time===duration;
-    skip.style.opacity=skip.disabled?.42:1;
-  }
-  function change(run){
-    playing=run;
-    start=performance.now()-1000*time/speed;
-    S.freeze(false);
-    display();
-    audio();
-  }
-  async function init() {
-    const music=Promise.resolve().then(score).catch(()=>null);
-    await S.init($('#stage'),null);
-    $('#status').textContent='Preparando las regiones…';
-    await document.fonts.ready;
-    await S.build(state,{sequence});
-    track=await music;
-    play.onclick=()=>{
-      if(time===duration)time=0;
-      change(!playing);
-      if(!playing)S.freeze(true);
-    };
-    skip.onclick=()=>{time=duration;change(false);};
-    slider.oninput=()=>{time=Number(slider.value);change(false);};
-    slider.onchange=()=>{
-      // Dejar que se pinte el plano elegido antes de detener el reloj.
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{
-        if(!playing && time>0 && time<duration)S.freeze(true);
-      }));
-    };
-    $('#speed').onclick=e=>{
-      speed=speed===1?.5:1;
-      e.currentTarget.textContent=speed===1?'1×':'½×';
-      if(playing)change(true);
-    };
-    sound.onclick=()=>{
-      audible=!audible;
-      sound.setAttribute('aria-pressed',String(audible));
-      audio();
-    };
-    document.addEventListener('visibilitychange',()=>{
-      if(document.hidden && playing){change(false);S.freeze(true);}
-    });
-    S.pause(false);
-    display();
-    $('footer').hidden=false;
-    sound.hidden=!track;
-    $('#status').hidden=true;
-  }
-  init().catch(error=>{
-    console.error(error);
-    $('#status').textContent='No se ha podido iniciar la vista 3D. '+error.message;
-  });
+  window.Despertar={duration,create,score};
 })();

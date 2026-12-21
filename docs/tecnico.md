@@ -1,12 +1,14 @@
 # Técnico
 
-## Ensayo de entrada (21-12-2026)
+## Entrada en partida (21-12-2026)
 
-`despertar.html` carga `js/despertar.js` y usa `Scene3D.build` con la opción `sequence`. La página no carga `app.js`. Prepara el mar y tres poses de crecimiento por geometría antes de arrancar la reproducción. El ensayo adapta los buffers del molino y el material del mar solo en su propia página. El motor conserva el bucle y el cambio de nivel de detalle. El reloj de reproducción permite saltar, pausar, arrastrar y repetir. Al terminar se devuelve el control de cámara. No hay interfaz de partida ni turnos en esta muestra.
+`js/despertar.js` contiene la secuencia de seis segundos y su música. `Scene3D.build` recibe el estado de la partida. `Despertar.create` anima sus hexágonos, barcos, números y destino del Nazgûl. Solo `js/ensayo.js`, cargado desde `despertar.html`, define un reparto fijo y controles de reproducción.
 
-El ensayo reutiliza `dibujarOjoAtlas` de `js/mirada.js` en una textura de 192 × 128. Actualiza el iris cuando cambia la mirada o transcurren 1/24 s con la cima en plano. La secuencia dirige el cono desde la pupila y fija su destino en Minas Morgul a los 4,52 s. El control habitual del haz sigue activo en partida. En el material del agua, `surge` atenúa tanto la espuma como la alteración de la profundidad entre 2,24 y 3,24 s. Al saltar al final vale cero. Al repetir se calcula de nuevo a partir del tiempo de la secuencia.
+Tras preparar los materiales se dibuja dos veces el primer plano con el tiempo detenido. La música se sintetiza una vez y usa el volumen de `Sfx`. Al terminar o tocar la pantalla, `finishIntro` dibuja el estado final, libera las copias temporales del relieve y del molino y devuelve el control a la partida. Continuar y «Reducir movimiento» omiten la secuencia. Durante la entrada online se conserva el último estado recibido para aplicarlo al abrir la interfaz.
 
-Prueba a 400 × 820 en Canvas con pausa, media velocidad, desplazamiento, repetición y salto. Comprobados el encuadre final y los pesos de las geometrías en 361 instantes. El fragmento del mar compiló en GLES. Quedan por validar la reproducción WebGL completa y el sonido en Safari de iPhone.
+La entrada reutiliza `dibujarOjoAtlas` de `js/mirada.js` en una textura de 192 × 128. Actualiza el iris cuando cambia la mirada o transcurren 1/24 s con la cima en plano. La secuencia dirige el cono desde la pupila y fija su destino en Minas Morgul a los 4,52 s. Al terminar, el control habitual del haz permite volver a apuntar. En el material del agua, `surge` atenúa tanto la espuma como la alteración de la profundidad entre 2,24 y 3,24 s. Al saltar al final vale cero. Al repetir se calcula de nuevo a partir del tiempo de la secuencia.
+
+Prueba desde la raíz con `node tests/despertar.cjs /ruta/three.min.js` y Three r147. Cubre 361 instantes para cada posición de Minas Morgul, cambios de detalle, salto y restauración. El fragmento del agua compiló en GLES. En proyección Canvas a 400 × 820 se comprobaron la entrada completa, el salto y la carga directa. Queda validar WebGL y audio en Safari de iPhone.
 
 ## Comparar caminos y poblados (21-12-2026)
 
@@ -121,14 +123,14 @@ Hasta el 18-12-2026 el original estaba en un artifact de claude.ai; las mencione
 - `aimEye(ids)` (desde `spots()` de app.js en la fase `robber`) activa el modo apuntar; `aimEye(null)` lo quita. El arrastre se escucha en **fase de captura** del lienzo y pone `controls.enabled = false` antes de que OrbitControls empiece a girar. Al soltar, se ajusta a la región válida más cercana y llama a `onPick('aim', hex)`; app.js guarda `A.aim` y la barra de estado muestra «Enviar al Nazgûl» (`data-x="robber-ok"`).
 - En `sync`, si el Nazgûl cambia de región, la luz barre hasta allí (salvo que ya esté apuntada ahí).
 - Pruebas: `Scene3D.eyeHex()` (−2 fuera del modo apuntar) y `Scene3D.eyePos()`.
-- v12: el cono es una malla propia (`coneShape`) con el aro de abajo horizontal sobre el suelo y el de arriba en el Ojo. `eye.k` (0→1 en 1,4 s) baja el haz al acabar la entrada. La torre (`makeTower`/`towerStep`) carga mordor.glb, la desvanece por altura con `onBeforeCompile` (uniform `uCut`, `discard` por debajo) y la rodea de 22 sprites oscuros; se apaga si la cámara mira desde su lado.
+- v12: el cono es una malla propia (`coneShape`) con el aro de abajo horizontal sobre el suelo y el de arriba en el Ojo. La entrada mantiene `eye.k` en 1 desde el primer plano. La torre (`makeTower`/`towerStep`) carga mordor.glb, la desvanece por altura con `onBeforeCompile` (uniform `uCut`, `discard` por debajo) y la rodea de 22 sprites oscuros; se apaga si la cámara mira desde su lado.
 - Lecho de la isla: llano hasta 0,11 del borde de las losetas, luego baja (SHORE = 0,21). Si baja desde el mismo borde salen dientes de sierra.
 - Sombras: mapa 4096 si la pantalla mide ≥ 700 px de lado corto, si no 2048; cámara de sombra ±5,6.
 - Cámara en vertical: fov 52 y `homeCam` calcula la distancia para que quepan 4,75 u a lo ancho; la niebla sigue a la distancia de la cámara.
 
 ## Rendimiento (scene.js)
 - Esperar a `init` y `build`. La costa y las ondas se calculan por tramos. En `begin`, mantener la cubierta y el bucle parado hasta que `build` termine. El primer plano se dibuja con `drawFrame(0, …)`. Una página oculta no avanza el tiempo de escena.
-- `warm(st)` incluye muestras de efectos y figuras de los reinos elegidos. `compileMaterials` replica las luces y la niebla para compilar por partes en Three r147. Las texturas se suben en tandas y se dibuja a 1×1 para preparar sombras. La luz del Ojo sigue en la escena con intensidad cero durante la entrada. Comparar `Scene3D.progs()` antes y después de la animación.
+- `warm(st)` incluye muestras de efectos y figuras de los reinos elegidos. `compileMaterials` replica las luces y la niebla para compilar por partes en Three r147. Las texturas se suben en tandas y se dibuja a 1×1 para preparar sombras. En calidad ligera se conserva el haz visible sin luz dinámica del Ojo. Comparar `Scene3D.progs()` antes y después de la animación.
 - Efectos (polvo, anillo, humo, chispas, cohetes): **no llamar a `material.dispose()`**; three.js borra el programa al liberar el último material que lo usa.
 - `adapt(real)` en el bucle: resolución adaptativa (baja 0,25 hasta 1× si los fotogramas pasan de 25 ms durante 1,5 s).
 - Minas Morgul: objeto `morgul` (`f` destello 0→1, `u.uF`, `beams`); `morgulFlare()` desde `sync` al cambiar de región el Nazgûl y en su bajada de la entrada.
