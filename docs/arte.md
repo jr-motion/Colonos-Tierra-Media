@@ -90,3 +90,7 @@ La geometría del atlas pasa a `js/terrenos.js`. La partida mantiene una silueta
 En la partida y en «Propuesta» de `caminos.html`, La Comarca concentra una casa, un árbol y dos ovejas en el prado. Lothlórien usa grupos de coníferas y una copa dorada. Erebor concentra las cumbres sobre roca azul grisácea. El perímetro desciende hasta la base. Los puentes descansan sobre soportes biselados con borde oscuro y color de reino. Los GLB conservan su escala. Las peanas de poblados y ciudades repiten el color de la ruta. Gondor conserva el marfil y Erebor el naranja. Se respetan los colores personalizados. Minas Morgul, colinas y sembrados sirven de referencia sin cambios.
 
 Los prados claros se reconocen por la puerta redonda y las dos ovejas, que caminan y se paran a pacer a ritmos distintos. Al acercarse se ven el frutal, las flores y las calabazas detrás de la valla. En el verde oscuro de Lothlórien destacan el mallorn dorado y el arroyo. Los faroles, las piedras y la pasarela aparecen de cerca. La madera clara queda en el interior para distinguir la pasarela de las rutas de los jugadores.
+
+## Ensayo de entrada (21-12-2026)
+
+«El despertar» abre con Barad-dûr entre la bruma. La cámara baja la mirada al mar, gira y asciende mientras la isla emerge desde La Comarca. El relieve crece por regiones. Las aspas giran, llegan los barcos y el Nazgûl desciende a Minas Morgul. Las fichas aparecen al final para reservar el primer plano al paisaje. La banda sonora se sintetiza en la propia página.

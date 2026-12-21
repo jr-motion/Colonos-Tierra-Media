@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09171c">
+<title>El despertar · Colonos de la Tierra Media</title>
+<link rel="icon" href="assets/ui/colonos-64.png">
+<style>
+@font-face{font-family:Cinzel;src:url(fonts/cinzel-Cinzel.ttf)}
+@font-face{font-family:Alegreya;src:url(fonts/alegreya-Alegreya.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#05090f;color:#f4e4c3;overflow:hidden;text-align:center;font:17px Alegreya,Georgia,serif}
+main,canvas,#shade{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#shade{pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 40%,#02060b70 98%),linear-gradient(#03070c70,transparent 23% 69%,#02070cde)}
+header{pointer-events:none;position:absolute;top:51%;width:100%;transform:translateY(-25%);text-shadow:0 2px 12px #000;transition:opacity .45s}
+h1{font:500 clamp(31px,9vw,66px)/1.14 Cinzel,serif;letter-spacing:.025em;margin:10px 0;color:#ffedc9}
+header span{font:500 clamp(11px,3vw,16px) Cinzel,serif;letter-spacing:.3em;color:#ebc58b}
+.ornament{display:flex;align-items:center;justify-content:center;gap:12px;color:#ebbf7b;font-size:12px}
+.ornament:before,.ornament:after{content:'';height:1px;width:min(22vw,132px);background:linear-gradient(90deg,transparent,#ebbf7b)}
+.ornament:after{transform:rotate(180deg)}
+#status{position:absolute;bottom:15%;width:100%;color:#e2c89a}
+button{color:inherit;font:600 14px Cinzel,Georgia,serif;background:#081015e8;border:1px solid #8e7547;border-radius:8px;min-height:44px;min-width:44px;padding:0 13px;cursor:pointer;touch-action:manipulation;box-shadow:0 4px 14px #0004}
+button:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:2px solid #fff}
+#play{background:linear-gradient(#fce4aa,#d4a45c);color:#281807;min-width:125px;box-shadow:inset 0 0 0 1px #ffefb9}
+footer{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,520px);padding:10px 16px calc(21px + env(safe-area-inset-bottom))}
+nav{display:flex;justify-content:center;gap:9px}
+#progress{display:flex;align-items:center;gap:10px;color:#f7dca8;font:14px Alegreya,serif;font-variant-numeric:tabular-nums;margin:0 auto 6px}
+input{width:100%;height:38px;accent-color:#e3ba76;cursor:pointer;touch-action:none;margin:0}
+#sound{position:absolute;right:calc(16px + env(safe-area-inset-right));top:calc(16px + env(safe-area-inset-top));padding:0 9px;border-radius:50%}
+svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#sound[aria-pressed=true] .muted,#sound[aria-pressed=false] .loud{display:none}
+[hidden]{display:none!important}
+@media(max-height:500px){footer{padding:0 14px max(5px,env(safe-area-inset-bottom))}header{top:43%}h1{font-size:28px;margin:1px}#progress{margin-bottom:0}#status{bottom:4%}header span{font-size:11px}}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Secuencia 3D del tablero de Colonos"></main>
+<div id="shade"></div>
+<header><div class="ornament">◆</div><h1>El despertar</h1><span>de la Tierra Media</span></header>
+<p id="status" role="status">Preparando el océano…</p>
+<button id="sound" hidden aria-pressed="true" aria-label="Sonido">
+<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="loud" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path class="muted" d="m16 10 5 5m0-5-5 5"/></svg>
+</button>
+<footer hidden>
+  <div id="progress"><output id="time">0,0</output><input type="range" min="0" max="6" step=".01" value="0" aria-label="Posición en la secuencia"><span>6,0</span></div>
+  <nav aria-label="Reproducción">
+    <button id="speed" aria-label="Velocidad">1×</button>
+    <button id="play">Ver entrada</button>
+    <button id="skip">Saltar</button>
+  </nav>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/terrenos.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/rebano.js"></script>
+<script src="js/despertar.js"></script>
+</body>
+</html>

@@ -28,6 +28,7 @@
   const anims = [], timers = [], wobbles = [], smokers = [];
   const pulses = [];
   const levelTiles = [];
+  let ocean, sequence = null;
   let flock = null, fine = false, viewportHeight = 1, shortSide = 1;
   let reducedMotion;
   let morgul = null; // Minas Morgul: { i, g, f (destello 0-1), beams, u }
@@ -148,7 +149,7 @@
     scene.add(boardG, pieceG, spotG, fxG);
     loadTextures();
     loadDefaultModels();
-    await makeWater();
+    ocean = await makeWater();
     robber = makeRobber(); robber.visible = false; scene.add(robber);
     /* sombra del Nazgûl: la región bloqueada se oscurece */
     shadowHex = new T.Mesh(new T.CircleGeometry(TILE_R * 0.99, 6), new T.MeshBasicMaterial({ color: '#05000a', transparent: true, opacity: 0.0, depthWrite: false }));
@@ -377,6 +378,7 @@
     water.rotation.x = -Math.PI / 2;
     water.renderOrder = 1;
     scene.add(water);
+    return {water, bed:bedM};
   }
 
   function skyEnv() {
@@ -412,7 +414,7 @@
   async function build(st, opts) {
     if (opts === false) opts = { fly: false };
     opts = opts || {};
-    if (opts.intro || opts.study) {
+    if (opts.intro || opts.study || opts.sequence) {
       await nextFrame();
       await nextFrame();
       await Promise.all(models);
@@ -461,6 +463,14 @@
       flock = root.createFlock(meadows);
       boardG.add(flock.mesh);
       flock.update(0,fine);
+    }
+    // Ensayo independiente. La partida conserva su entrada y sus propios tiempos.
+    sequence = null;
+    if (opts.sequence) {
+      sequence = opts.sequence({camera, controls, homeCam, ocean, sun:sunL, hemi:hemiL,
+        hexGroups, tokens, portGroups, robber, shadowHex, morgul, eye, fxG, flock, coneShape});
+      await warm(st);
+      return;
     }
     if (opts.study) opts.study(hexGroups, pieces, (fid,kind) => makePiece(fid,kind,true));
     if (opts.intro) {
@@ -1765,7 +1775,7 @@
       if (cap && cap.parent.setDetail) shadowHex.geometry = cap.geometry;
       if (!lowFx) renderer.shadowMap.needsUpdate = true;
     }
-    if (flock) flock.update(reducedMotion.matches ? 0 : simTime,fine,true,!!intro);
+    if (flock && !sequence) flock.update(reducedMotion.matches ? 0 : simTime,fine,true,!!intro);
   }
 
   function drawFrame(dt, t) {
@@ -1825,9 +1835,10 @@
     towerStep(t, dt);
     controls.update();
     { const cd = camera.position.distanceTo(controls.target); updateTerrain(cd); scene.fog.near = Math.max(25, cd + 8); scene.fog.far = Math.max(44, cd + 26); }
+    if (sequence) sequence(dt,fine);
     if (!renderer.shadowMap.autoUpdate && !lowFx && simTime >= nextShadow) {
       renderer.shadowMap.needsUpdate = true;
-      nextShadow = simTime + (intro || robberFly || anims.length ? 1 / 30 : 1 / 15);
+      nextShadow = simTime + (intro || sequence || robberFly || anims.length ? 1 / 30 : 1 / 15);
     }
     if (shakeAmp > 0.001) { camOff.set((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5)).multiplyScalar(shakeAmp); camera.position.add(camOff); renderer.render(scene, camera); camera.position.sub(camOff); shakeAmp *= 0.86; }
     else renderer.render(scene, camera);

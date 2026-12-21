@@ -1,5 +1,11 @@
 # Técnico
 
+## Ensayo de entrada (21-12-2026)
+
+`despertar.html` carga `js/despertar.js` y usa `Scene3D.build` con la opción `sequence`. La página no carga `app.js`. Prepara el mar y tres poses de crecimiento por geometría antes de arrancar la reproducción. El ensayo adapta los buffers del molino y el material del mar solo en su propia página. El motor conserva el bucle y el cambio de nivel de detalle. El reloj de reproducción permite saltar, pausar, arrastrar y repetir. Al terminar se devuelve el control de cámara. No hay interfaz de partida ni turnos en esta muestra.
+
+Prueba a 400 × 820 en Canvas con pausa, media velocidad, desplazamiento, repetición y salto. Comprobados el encuadre final y los pesos de las geometrías en 361 instantes. El fragmento del mar compiló en GLES. Quedan por validar la reproducción WebGL completa y el sonido en Safari de iPhone.
+
 ## Comparar caminos y poblados (21-12-2026)
 
 Abrir `caminos.html`. La prueba carga Three r147 y reutiliza `Scene3D.init` y `build` con un estado fijo, sin arrancar la IA ni cargar o escribir partidas. La opción `study` espera los modelos y permite montar las variantes tras sincronizar la escena. El botón «Tablero» aleja la cámara y «Detalle» vuelve al cruce entre las casillas 8, 9 y 13. «Actual» muestra el diseño de la fase 2 anterior a la prueba.

@@ -33,6 +33,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
+| 21-12-2026 | Codex | Fase 2. Ensayo de entrada «El despertar» con el tablero 3D, sonido y controles de reproducción en una página independiente. |
 | 21-12-2026 | Codex | Fase 2. La partida incorpora el relieve aprobado de La Comarca, Lothlórien y Erebor, las ovejas animadas, dos niveles de detalle y soportes para los seis reinos. |
 | 21-12-2026 | Codex | Fase 2, comparador. Ovejas animadas, huerto en La Comarca y pasarela bajo el mallorn en Lothlórien. Dos niveles de detalle según el encuadre. |
 | 21-12-2026 | Codex | Fase 2, prueba de legibilidad. Comparador en caminos.html con tres regiones, dos niveles de detalle y caminos de cuatro reinos. |
