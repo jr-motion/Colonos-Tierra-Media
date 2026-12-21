@@ -1660,12 +1660,12 @@
   }
   /* rellena el cono oblicuo: k (0-1) = cuánto ha bajado el haz desde el Ojo (entrada suave al terminar de montar el tablero) */
   const cv = new T.Vector3(), cw = new T.Vector3();
-  function coneShape(P, r, k) {
+  function coneShape(P, r, k, origin = EYE_O) {
     const geo = eye.cone.geometry, pos = geo.attributes.position, [NR, NL] = eye.cone.userData.n;
-    const r0 = 0.07, bot = cw.copy(EYE_O).lerp(P, Math.max(0.02, k));
+    const r0 = 0.07, bot = cw.copy(origin).lerp(P, Math.max(0.02, k));
     for (let j = 0; j <= NL; j++) {
       const v = j / NL; // 0 = suelo, 1 = Ojo
-      cv.copy(bot).lerp(EYE_O, v); const rr = r + (r0 - r) * v;
+      cv.copy(bot).lerp(origin, v); const rr = r + (r0 - r) * v;
       for (let i = 0; i <= NR; i++) { const a = i / NR * Math.PI * 2; pos.setXYZ(j * (NR + 1) + i, cv.x + Math.cos(a) * rr, cv.y, cv.z + Math.sin(a) * rr); }
     }
     pos.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere();
@@ -1820,7 +1820,7 @@
       const k = (1 + Math.sin(t * 5 + i) * 0.12) * e; s.scale.set(k, s.userData.kind === 'e' ? e : k, k);
     });
     if (robber.visible && !robberFly) robber.position.y = robber.userData.rest + Math.sin(t * 2) * 0.03;
-    if (eye) {
+    if (eye && !sequence) {
       const on = !intro && (robber.visible || !!aim);
       /* al acabar la entrada el haz no aparece de golpe: baja desde el Ojo hasta la región y el círculo se enciende */
       const k0 = eye.k; eye.k = on ? Math.min(1, eye.k + dt / 1.4) : 0;
@@ -1835,7 +1835,7 @@
     towerStep(t, dt);
     controls.update();
     { const cd = camera.position.distanceTo(controls.target); updateTerrain(cd); scene.fog.near = Math.max(25, cd + 8); scene.fog.far = Math.max(44, cd + 26); }
-    if (sequence) sequence(dt,fine);
+    if (sequence) sequence(dt,fine,t);
     if (!renderer.shadowMap.autoUpdate && !lowFx && simTime >= nextShadow) {
       renderer.shadowMap.needsUpdate = true;
       nextShadow = simTime + (intro || sequence || robberFly || anims.length ? 1 / 30 : 1 / 15);

@@ -4,6 +4,8 @@
 
 La muestra de seis segundos usa un reparto fijo para comparar el ritmo y el encuadre en cada repetición. Se abre aparte y se inicia con un toque para poder escucharla desde el primer plano. La partida conserva su entrada y sus guardados. La integración depende de la revisión de la muestra.
 
+En «El despertar» el haz ya ilumina el mar antes de tocar «Ver entrada». El Ojo sigue el barrido hasta Minas Morgul. La onda de aparición es transitoria y se disipa mientras avanza. Estos cambios se limitan al ensayo.
+
 ## Movimiento y detalle en partida (21-12-2026)
 
 La partida mantiene dos ovejas por prado a cualquier distancia. Reservamos el huerto y los detalles del bosque para el plano cercano y mantenemos quieto el bosque para que el movimiento identifique los prados. La opción de reducir movimiento también se aplica al rebaño. Las ocho ovejas comparten una malla y siguen la transformación de su loseta durante la entrada. Un prado sustituido por una imagen personalizada conserva esa imagen sin el rebaño.

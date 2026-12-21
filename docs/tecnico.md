@@ -4,6 +4,8 @@
 
 `despertar.html` carga `js/despertar.js` y usa `Scene3D.build` con la opción `sequence`. La página no carga `app.js`. Prepara el mar y tres poses de crecimiento por geometría antes de arrancar la reproducción. El ensayo adapta los buffers del molino y el material del mar solo en su propia página. El motor conserva el bucle y el cambio de nivel de detalle. El reloj de reproducción permite saltar, pausar, arrastrar y repetir. Al terminar se devuelve el control de cámara. No hay interfaz de partida ni turnos en esta muestra.
 
+El ensayo reutiliza `dibujarOjoAtlas` de `js/mirada.js` en una textura de 192 × 128. Actualiza el iris cuando cambia la mirada o transcurren 1/24 s con la cima en plano. La secuencia dirige el cono desde la pupila y fija su destino en Minas Morgul a los 4,52 s. El control habitual del haz sigue activo en partida. En el material del agua, `surge` atenúa tanto la espuma como la alteración de la profundidad entre 2,24 y 3,24 s. Al saltar al final vale cero. Al repetir se calcula de nuevo a partir del tiempo de la secuencia.
+
 Prueba a 400 × 820 en Canvas con pausa, media velocidad, desplazamiento, repetición y salto. Comprobados el encuadre final y los pesos de las geometrías en 361 instantes. El fragmento del mar compiló en GLES. Quedan por validar la reproducción WebGL completa y el sonido en Safari de iPhone.
 
 ## Comparar caminos y poblados (21-12-2026)

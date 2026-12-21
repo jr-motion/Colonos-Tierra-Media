@@ -94,3 +94,5 @@ Los prados claros se reconocen por la puerta redonda y las dos ovejas, que camin
 ## Ensayo de entrada (21-12-2026)
 
 «El despertar» abre con Barad-dûr entre la bruma. La cámara baja la mirada al mar, gira y asciende mientras la isla emerge desde La Comarca. El relieve crece por regiones. Las aspas giran, llegan los barcos y el Nazgûl desciende a Minas Morgul. Las fichas aparecen al final para reservar el primer plano al paisaje. La banda sonora se sintetiza en la propia página.
+
+En el plano inicial, el iris de fuego del atlas se mueve sobre la cima original. La pupila sigue el haz mientras barre el mar. Su extremo se difumina sobre el agua y acaba en Minas Morgul. La onda de la isla se deshace antes de detenerse para que el océano recupere su oleaje habitual.

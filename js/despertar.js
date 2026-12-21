@@ -25,16 +25,21 @@
   function tide(ocean) {
     const m=ocean.water.material;
     m.uniforms.front={value:-2};
-    m.fragmentShader='uniform float front;\n'+m.fragmentShader
-      .replace('// Oleaje largo', 'd = mix(d, 3.9, smoothstep(front - 1.65,front + .6,length(p)));\n// Oleaje largo')
+    m.uniforms.surge={value:1};
+    m.fragmentShader='uniform float front, surge;\n'+m.fragmentShader
+      .replace('// Oleaje largo', 'd = mix(d, 3.9, surge * smoothstep(front - 1.65,front + .6,length(p)));\n// Oleaje largo')
       .replace('// Bruma en coordenadas',`
-        float delta = length(p) - front + .15*swell + .055*sin(7.*p.x+5.*p.y);
-        float head = 1. - smoothstep(.015,.22,abs(delta));
-        float lace = 1. - smoothstep(.02,.12,abs(delta+.34+.11*b.x));
-        sea = mix(sea, vec3(.56,.86,.81), (head+.4*lace)*(.33+.5*sky));
+        if (surge > 0.) {
+          float delta = length(p) - front + .21*swell + .085*sin(7.*p.x+5.*p.y+tide*2.3);
+          float head = 1. - smoothstep(.015,.22,abs(delta));
+          float lace = 1. - smoothstep(.02,.12,abs(delta+.34+.11*b.x));
+          sea = mix(sea, vec3(.56,.86,.81), surge*(head+.4*lace)*(.33+.5*sky));
+        }
         // Bruma en coordenadas`);
     return t=>{
+      // Disipar la estela antes de que su radio deje de crecer.
       m.uniforms.front.value=mix(-2,8,ease(.12,3.54,t));
+      m.uniforms.surge.value=1-ease(2.24,3.24,t);
       ocean.bed.position.y=-1.05*(1-ease(1.95,3.04,t));
     };
   }
@@ -115,9 +120,77 @@
     }
   }
 
+  // Solo en el ensayo. La textura del iris viaja con la cima del GLB.
+  function watch(eye,camera,coneShape) {
+    const canvas=document.createElement('canvas');
+    canvas.width=192;canvas.height=128;
+    const ctx=canvas.getContext('2d'), center={x:96,y:64};
+    const tex=new T.CanvasTexture(canvas);
+    tex.encoding=T.sRGBEncoding;
+    tex.generateMipmaps=false;
+    tex.minFilter=T.LinearFilter;
+    const iris=eye.eyeS;
+    iris.material=new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false,
+      depthTest:false,toneMapped:false,fog:false});
+    // El cono se disuelve antes del suelo, como en la vista «Solo la cima».
+    eye.cm.fragmentShader=eye.cm.fragmentShader.replace('vec4(col, a)',
+      'vec4(col, a * smoothstep(0., .26, vH))');
+    const pool=document.createElement('canvas');
+    pool.width=pool.height=128;
+    const paint=pool.getContext('2d'), wash=paint.createRadialGradient(64,64,0,64,64,64);
+    for(const [at,color] of [[0,'#ffb459e0'],[.28,'#ff983ea0'],[.58,'#ff772658'],
+      [.82,'#ff712014'],[1,'#ff712000']])wash.addColorStop(at,color);
+    paint.fillStyle=wash;paint.fillRect(0,0,128,128);
+    eye.pm.map=new T.CanvasTexture(pool);
+    eye.pm.map.encoding=T.sRGBEncoding;
+
+    const goal=eye.pos.clone(), origin=eye.light.position.clone();
+    const right=new T.Vector3(), offset=new T.Vector3(), projected=new T.Vector3();
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let last=-Infinity, lastX=0, fixed=false;
+    return (t,clock)=>{
+      // Barrido continuo sobre el mar y los primeros hexágonos. Al final el
+      // foco queda en el destino real del Nazgûl incluso al saltar la toma.
+      const settle=ease(2.48,4.52,t);
+      const drift=still?0:.32*Math.sin(clock*1.96)+.08*Math.sin(clock*4.8);
+      const x=-2.76+3.71*ease(.08,1.62,t)-2.09*ease(1.45,2.7,t)+drift;
+      const z=-.64+1.15*ease(.24,1.41,t)-1.12*ease(1.48,2.74,t);
+      eye.pos.set(mix(x,goal.x,settle),mix(.018,goal.y,ease(1.34,1.96,t)),mix(z,goal.z,settle));
+      camera.updateMatrixWorld();
+      right.setFromMatrixColumn(camera.matrixWorld,0);
+      const dx=Math.tanh(offset.subVectors(eye.pos,origin).dot(right)*.88)*(1-settle);
+      const pulse=still?1:.94+.055*Math.sin(clock*2.8)+.035*Math.sin(clock*10);
+      projected.copy(origin).project(camera);
+      // No volver a subir la textura a la GPU si la torre está fuera de plano.
+      if(Math.abs(projected.x)<1.32 && Math.abs(projected.y)<1.32 && projected.z<1 &&
+        (last===-Infinity || Math.abs(dx-lastX)>.07 || (!still && clock-last>=1/24))){
+        ctx.clearRect(0,0,192,128);
+        window.dibujarOjoAtlas(ctx,clock*1000,pulse,center,90,dx);
+        tex.needsUpdate=true;
+        last=clock;lastX=dx;
+      }
+      iris.scale.set(1.28,.94,1);
+      iris.material.opacity=clamp(eye.halo.material.opacity*4);
+      eye.halo.material.opacity*=1.35;
+      eye.light.position.copy(origin).addScaledVector(right,dx*.082);
+      eye.light.target.position.copy(eye.pos);
+      eye.light.angle=Math.atan(.9*eye.r/eye.light.position.distanceTo(eye.pos));
+      eye.g.visible=true;
+      eye.k=1;
+      if(!fixed || settle<1)coneShape(eye.pos,eye.r*.97,1,eye.light.position);
+      fixed=settle===1;
+      eye.pool.position.copy(eye.pos);
+      eye.pool.scale.setScalar(eye.r*1.13);
+      eye.pm.opacity=.42*pulse;
+      eye.cm.uniforms.uT.value=clock;
+      eye.cm.uniforms.uA.value=mix(.43,.3,settle)*pulse;
+      eye.light.intensity=mix(1.18,.45,settle)*pulse;
+    };
+  }
+
   function sequence({camera,controls,homeCam,ocean,sun,hemi,hexGroups,tokens,
       portGroups,robber,shadowHex,morgul,eye,fxG,flock,coneShape}) {
-    const sea=tide(ocean), rotor=sails();
+    const sea=tide(ocean), rotor=sails(), gaze=watch(eye,camera,coneShape);
     if(flock)flock.mesh.material.transparent=true;
     prepareRelief();
     shadowHex.updateMorphTargets();
@@ -157,7 +230,7 @@
       camera.lookAt(controls.target);
       controls.enabled=released=t===duration;
     }
-    return (dt,fine)=>{
+    return (dt,fine,clock)=>{
       if(playing){
         time=Math.min(duration,Math.max(0,performance.now()-start)*speed/1000);
         if(time===duration){ playing=false; stopAudio(); }
@@ -208,9 +281,7 @@
       spark.material.opacity*=ignite;
       for(const m of morgul.beams)m.scale.setScalar(Math.max(.0001,ignite));
       if(morgul.u)morgul.u.uF.value=.9*eclipse;
-      const flame=.38+.82*ease(.08,.72,t)*(1-ease(.75,1.48,t))+.62*ease(3.58,4.42,t);
-      eye.eyeS.material.opacity*=flame;
-      eye.halo.material.opacity*=flame;
+      gaze(t,clock);
       const flight=ease(4.05,5.39,t);
       robber.visible=flight>0;
       if(!after){
@@ -226,13 +297,6 @@
       }
       shadowHex.visible=flight>.8;
       shadowHex.material.opacity=.34*ease(.8,1,flight);
-      const ray=ease(4.24,5.68,t);
-      eye.g.visible=ray>0;eye.k=ray;
-      coneShape(eye.pos,eye.r*(.15+.85*ray),ray);
-      eye.pool.scale.setScalar(eye.r*(.4+.6*ray));
-      eye.pm.opacity=.36*ray;
-      eye.cm.uniforms.uA.value=.3*ray;
-      eye.light.intensity=.45*ray;
       const grazing=ease(3.82,4.15,t);
       if(flock){
         flock.update(t+idleTime,fine,grazing>0,!after || lastTime!==t);
