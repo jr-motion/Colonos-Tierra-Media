@@ -33,6 +33,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
+| 21-12-2026 | Codex | Fase 2, comparador. Ovejas animadas, huerto en La Comarca y pasarela bajo el mallorn en Lothlórien. Dos niveles de detalle según el encuadre. |
 | 21-12-2026 | Codex | Fase 2, prueba de legibilidad. Comparador en caminos.html con tres regiones, dos niveles de detalle y caminos de cuatro reinos. |
 | 21-12-2026 | Codex | Motor gráfico, fase 2. Seis terrenos 3D del tablero, geometría compartida con el atlas e icono de Colonos para iPhone y navegador. |
 | 21-12-2026 | Codex | Motor gráfico, fase 1. Mar con oleaje cruzado, rompientes, bruma oscura en Barad-dûr, luz del atlas y sombras adaptadas a móvil en la partida |

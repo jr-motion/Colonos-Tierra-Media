@@ -47,3 +47,44 @@ for (const type of ['pasture','forest','mountains']) {
     console.log(label,triangles,'triángulos');
   }
 }
+
+
+// Recorrer al menos un ciclo de las ocho ovejas en cada plano.
+require(path.resolve('js/rebano.js'));
+const prados = Array.from({length:4}, (_,i) => {
+  const tile = new T.Group();
+  tile.position.set(i*2,0,0);
+  tile.userData.relief = Terrenos.boardTile('pasture','near');
+  return tile;
+});
+const {mesh,update} = createFlock(prados);
+const instance = new T.Matrix4(), point = new T.Vector3();
+for (const fine of [true,false]) {
+  const parts = fine ? 12 : 3;
+  const paths = Array.from({length:8},() => new T.Box3());
+  let clearance=2,sideClearance=2;
+  for (let frame=0;frame<=320;frame++) {
+    update(frame/20,fine);
+    assert.equal(mesh.count,parts*8);
+    for(let i=0;i<mesh.count;i++){
+      const sheep = Math.floor(i/parts);
+      mesh.getMatrixAt(i,instance);
+      if (i%parts===0) paths[sheep].expandByPoint(point.setFromMatrixPosition(instance));
+      const vertices = mesh.geometry.attributes.position;
+      for(let j=0;j<vertices.count;j++){
+        point.fromBufferAttribute(vertices,j).applyMatrix4(instance);
+        const x=point.x-2*Math.floor(sheep/2), z=point.z;
+        clearance = Math.min(clearance,Math.hypot(x-.20,z-.346));
+        sideClearance=Math.min(sideClearance,Math.sqrt(3)/2-Math.max(Math.abs(z),Math.abs(x)*Math.sqrt(3)/2+Math.abs(z)/2));
+      }
+    }
+  }
+  console.log(fine?'near':'far',clearance,sideClearance);
+  assert(clearance>.27,'La oveja invade la ficha');
+  assert(sideClearance>.146,'La oveja invade un camino');
+  assert(paths.every(box => box.getSize(point).length()>.20),'Deben caminar todas');
+}
+update(17,true,false);
+assert(!mesh.visible);
+update(17,true,true);
+assert(mesh.visible && mesh.count===96);

@@ -4,9 +4,11 @@
 
 Abrir `caminos.html`. La prueba carga Three r147 y reutiliza `Scene3D.init` y `build` con un estado fijo, sin arrancar la IA ni cargar o escribir partidas. La opción `study` espera los modelos y permite montar las variantes tras sincronizar la escena. El botón «Tablero» aleja la cámara y «Detalle» vuelve al cruce entre las casillas 8, 9 y 13. «Actual» muestra el diseño de la fase 2 anterior a la prueba.
 
-Las dos variantes de relieve se guardan por tipo y nivel. El ancho estimado en pantalla activa los detalles al superar 118 px y los oculta por debajo de 104 px. Solo se dibuja un nivel a la vez. El juego y el atlas no generan las variantes. El comparador mantiene ambas en memoria.
+Las dos variantes de relieve se guardan por tipo y nivel. En la propuesta, el ancho estimado de la loseta activa los detalles al superar tanto 112 px como el 28 % del lado corto de la pantalla. Se ocultan al bajar a 98 px o al 24,5 %. El margen evita parpadeos durante el zoom. Solo se dibuja un nivel a la vez. El juego y el atlas no generan las variantes. El comparador mantiene ambas en memoria.
 
-Ejecutar `node tests/caminos.cjs /ruta/a/three.min.js` con la versión UMD r147. Se comprueban las alturas en números y vértices y se lanzan 369 rayos por arista en cada nivel. Las seis combinaciones pasan. El muestreo vertical no mide la oclusión desde ángulos rasantes. Se han contrastado los botones y la composición a 400 × 820 mediante una proyección local en Canvas, sin reproducir los materiales, las sombras ni el mar de WebGL. Falta validar en iPhone.
+El comparador carga `js/rebano.js`. Las ocho ovejas comparten un `InstancedMesh` con 96 instancias en detalle y 24 en plano general. El reloj de la escena actualiza sus poses como máximo 30 y 14 veces por segundo, respectivamente. Con `prefers-reduced-motion` se mantienen quietas. Al elegir «Actual» se oculta el grupo y se omiten los cálculos de pose.
+
+Ejecutar `node tests/caminos.cjs /ruta/a/three.min.js` con la versión UMD r147. Se comprueban las alturas en números y vértices y se lanzan 369 rayos por arista en cada nivel. Las seis combinaciones pasan. Además, se muestrean 16 segundos de movimiento en cada nivel y se verifica la separación de las ocho ovejas respecto a fichas y caminos. El muestreo vertical no mide la oclusión desde ángulos rasantes. Se han contrastado los botones y la composición a 400 × 820 mediante una proyección local en Canvas, sin reproducir los materiales, las sombras ni el mar de WebGL. Falta validar en iPhone.
 
 ## Losetas de partida (21-12-2026)
 

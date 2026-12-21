@@ -27,6 +27,7 @@
   const hexMeshes = [], hexCaps = [], hexGroups = [], tokens = [], portGroups = [];
   const anims = [], timers = [], wobbles = [], smokers = [];
   const pulses = [];
+  let updateStudy = null;
   let morgul = null; // Minas Morgul: { i, g, f (destello 0-1), beams, u }
   let lastEv = 0, st0 = null, onPick = null, custom = { models: {}, tiles: {}, colors: {} };
   let spots = [], running = false, simTime = 0, busyT = 0, intro = null;
@@ -448,7 +449,7 @@
     lastEv = st.evn; robberHex = -1;
     sync(st, false);
     // El comparador conserva la cámara y las piezas entre las dos vistas.
-    if (opts.study) opts.study(hexGroups, pieces);
+    updateStudy = opts.study ? opts.study(hexGroups, pieces) : null;
     if (opts.intro) {
       await warm(st);
       startIntro(opts.onDone);
@@ -1710,6 +1711,7 @@
   }
   function drawFrame(dt, t) {
     simTime += dt;
+    if (updateStudy) updateStudy(simTime);
     for (let i = timers.length - 1; i >= 0; i--) { const tm = timers[i]; if (tm && tm.t <= simTime) { timers.splice(i, 1); tm.fn(); } }
     for (let i = anims.length - 1; i >= 0; i--) {
       const a = anims[i]; if (!a) continue; a.t += dt; const k = Math.min(1, a.t / a.dur);

@@ -1,8 +1,9 @@
 # Pendientes (en orden de prioridad)
 
 ## Ahora
+- [x] Animar las ovejas y ampliar los detalles de La Comarca y Lothlórien en la propuesta del comparador.
 - [x] Probar una variante de La Comarca, Erebor y Lothlórien con construcciones de cuatro reinos en `caminos.html`.
-- [ ] Revisar el comparador en iPhone. Comprobar la lectura de los caminos en el plano general, los cruces al girar y la transición de detalle. Decidir qué cambios trasladar al tablero jugable y a las demás regiones.
+- [ ] Revisar el comparador en iPhone. Comprobar la lectura de los caminos en el plano general, los cruces al girar, el movimiento de las ovejas y la transición de detalle en prados y bosques. Probar también con «Reducir movimiento». Decidir qué cambios trasladar al tablero jugable y a las demás regiones.
 - [x] Motor gráfico, fase 1. Océano animado, luces del atlas, sombras y bruma en el tablero jugable.
 - [ ] Validar en Safari de iPhone la fluidez de entrada, giro y zoom, los reflejos en los puertos, las sombras de las piezas y la pausa con ambas calidades.
 - [x] Fase 2 del motor gráfico. Integrar los seis terrenos en las 19 losetas y añadir el icono aportado por Juanlu.

@@ -1,5 +1,9 @@
 # Decisiones
 
+## Movimiento y detalle en el comparador (21-12-2026)
+
+La propuesta mantiene dos ovejas por prado a cualquier distancia. Reservamos el huerto y los detalles del bosque para el plano cercano y mantenemos quieto el bosque para que el movimiento identifique los prados. La opción de reducir movimiento también se aplica al rebaño. La partida conserva las ovejas estáticas hasta revisar la propuesta en iPhone.
+
 ## Legibilidad de las rutas (21-12-2026)
 
 La comparación se mantiene separada de las partidas. Los dos diseños usan las mismas posiciones, luz y cámara para distinguir las diferencias de relieve y contraste. El espacio de los caminos y los vértices tiene prioridad sobre la vegetación. La propuesta aclara los soportes de Isengard para que el puente oscuro se distinga de la roca. Se espera la revisión en móvil antes de aplicar esta dirección al juego.

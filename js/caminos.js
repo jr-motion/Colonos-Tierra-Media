@@ -121,20 +121,28 @@
         g.add(near,far);
         variants.push({near,far,original:g.userData.relief});
       });
+      const flock = createFlock(groups.filter((g,i) => st.hexes[i].t==='pasture'));
+      groups[0].parent.add(flock.mesh);
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
       const faction = p => st.players[p].faction;
       for (const [e,p] of Object.entries(st.r)) marker(models.e[e].o,faction(p),true);
       for (const {o,p} of Object.values(models.v)) marker(o,faction(p),false);
+      return t => flock.update(reduced.matches ? 0 : t,detail,proposed);
     }});
-    controls.addEventListener('change',() => {
+    function updateDetail() {
       const width = innerHeight/(cam.position.distanceTo(controls.target)*Math.tan(cam.fov*Math.PI/360));
-      const next = width > (detail ? 104 : 118);
+      // Usar también la proporción de pantalla para distinguir el plano general en tablet.
+      const ratio = width/Math.min(innerHeight,innerWidth);
+      const next = width > (detail ? 98 : 112) && ratio > (detail ? .245 : .28);
       if (detail === next) return;
       detail = next;
       for (const v of variants) {
         v.near.visible = proposed && detail;
         v.far.visible = proposed && !detail;
       }
-    });
+    }
+    controls.addEventListener('change',updateDetail);
+    window.addEventListener('resize',updateDetail);
     byId('before').onclick = () => compare(false);
     byId('after').onclick = () => compare(true);
     byId('frame').onclick = () => { close = !close; frame(); };

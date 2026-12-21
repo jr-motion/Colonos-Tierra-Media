@@ -65,7 +65,7 @@ function tile(id){
     part('hex',X,y,Z,r,h,r,c);
   }
   const edge=(x,z)=>max(abs(x)/.8660254,abs(z)+abs(x)*.57735);
-  const river=(x,z)=>abs(x-.23-.18*sin(5*z)-.08*z);
+  const river=(x,z)=>study&&forest ? abs(x-.388-.067*sin(6*z+.3)) : abs(x-.23-.18*sin(5*z)-.08*z);
   function height(x,z){
     if(study){
       const pad=min(1,max(0,(hypot(x,z)-.309)*9),max(0,(hypot(x-.52,z+.12)-.16)*8));
@@ -120,7 +120,9 @@ function tile(id){
       color=y>.37+.07*ridge?0xe7eff1:y>.14?(ridge>0?0x65768a:0x455468):
         (ridge>.5?0x87908a:0x768287);
     }else if(study){
-      color=river(x,z)<.063&&edge(x,z)<.74&&hypot(x,z)>.31?0x4ca3a0:
+      const stream=river(x,z);
+      color=stream<.066&&edge(x,z)<.756&&hypot(x,z)>.31?
+        (near&&stream<.035?0x65c5bd:0x398d94):
         sin(6*x+4*z)+cos(7*z)>0?0x487654:0x386949;
     }else if(mountain)color=y>(board?.39:.52)+.13*sin(21*x+z*5)+rand()*.09?0xebf6ff:
       y<.102&&noise>0?0x717c51:noise<0?0x535665:noise>1.3?0x92867d:0x746e6c;
@@ -188,21 +190,59 @@ function tile(id){
   }
   if(study){
     if(forest){
-      // Dos arboledas y una copa dorada. La orilla derecha se reserva al Nazgûl.
-      for(const [x,z,h] of [[-.46,-.24,.35],[-.28,-.43,.45],[-.13,-.54,.32],
-        [-.51,0,.4],[-.42,.19,.31],[-.32,.37,.38],[-.12,.51,.28],
-        [.07,.48,.35],[.25,.4,.29],[.42,.23,.33],[.4,-.33,.32]]){
-        const y=height(x,z);
-        part('log',x,y+h*.23,z,.024,h*.46,.024,0x563d26);
-        const tones=x===-.28?[0x9d6022,0xd18d25,0xf2bd47]:
-          h>.34?[0x173f32,0x206046,0x398353]:[0x1d5135,0x397542,0x729345];
-        for(let i=0;i<3;i++){
-          const w=h*(.34-.066*i);
-          part('pine',x,y+h*(.41+.18*i),z,w,h*.48,w,tones[i],i+x);
+      // Mallorn de tronco claro. La copa escalonada es visible en ambos planos.
+      const mx=-.266,mz=-.383;
+      part('log',mx,.245,mz,.044,.41,.044,0xb6b8a5);
+      for(const [dx,dz,y,r,color] of [[-.069,.026,.419,.146,0xa65d19],
+        [.072,-.021,.444,.144,0xd78b20],[.001,.017,.527,.134,0xffc64a]]){
+        part('rock',mx+dx,y,mz+dz,r,.115,r*.9,color,dx*15);
+      }
+      if(near){
+        // Ramas plateadas, racimos de hojas y dos faroles bajo las ramas.
+        for(let j=0;j<7;j++){
+          const a=j*tau/7, x=mx+.098*cos(a),z=mz+.098*sin(a);
+          part('log',mx+.057*cos(a),.33,mz+.057*sin(a),.013,.191,.013,
+            0xdcd6ad,-a,-.74);
+          part('rock',x,.462+.033*sin(2*a),z,.084,.085,.075,
+            [0xe8a928,0xffcf51,0xc17a1b][j%3],a);
+          if(j===1||j===3){
+            part('log',x,.311,z,.004,.103,.004,0x684d27);
+            part('slit',x,.253,z,.027,.049,.027,0xffda85,a);
+            part('pine',x,.288,z,.032,.031,.032,0x654222);
+          }
         }
       }
-      if(near)for(const z of [.34,.40,.46,.51]){
-        part('rock',.23+.18*sin(5*z)+.08*z+.079,.053,z,.035,.029,.03,0xb6ae96);
+      const pines=[[-.50,-.14,.36],[-.478,.098,.413],[-.33,.327,.36],
+        [-.115,.49,.328],[.109,.487,.367],[.066,-.49,.353],[.48,-.305,.31]];
+      if(near)pines.push([-.497,.251,.235],[-.202,.367,.24],[.205,-.413,.239]);
+      for(const [x,z,h] of pines){
+        const y=height(x,z);
+        part('log',x,y+h*.23,z,.024,h*.46,.024,0x563d26);
+        const tones=h>.34?[0x143d34,0x1e6048,0x38805a]:[0x20533b,0x397542,0x729345];
+        for(let i=0;i<3;i+=near?1:2){
+          const w=h*(.34-.066*i);
+          part('pine',x,y+h*(.41+.18*i),z,w,h*(near?.48:.58),w,tones[i],i+x);
+        }
+      }
+      if(near){
+        // Pasarela curva de madera clara, dentro del bosque y sin color de jugador.
+        for(let j=-4;j<=4;j++){
+          const x=.442+.031*j,y=.115-.0025*j*j;
+          part('box',x,y,.175,.028,.021,.111,0xc59961,0,-.153*j);
+          if(j%2===0)for(const z of [.12,.23]){
+            part('log',x,y+.018,z,.009,.093,.009,0x775134);
+            if(j<4)part('box',x+.031,y+.052-.005*(j+1),z,.069,.009,.01,0xe8bc79,0,-.154*(j+1));
+          }
+        }
+        for(const z of [-.365,-.31,-.224,.29,.357,.414]){
+          const x=.388+.067*sin(6*z+.3)+(z<0?.075:-.075);
+          part('rock',x,height(x,z),z,.039,.037,.046,0x89a194,z);
+        }
+        for(const [x,z] of [[-.49,-.28],[-.44,.22],[-.24,.443],[.193,.428]]){
+          for(let j=0;j<3;j++)
+            part('rock',x+.034*cos(j*2.1),height(x,z)+.021,z+.031*sin(j*2.1),
+              .056,.055,.049,j===1?0x648436:0x3e713e,j);
+        }
       }
     }else if(near){
       for(const [x,z] of [[-.44,.17],[-.38,.29],[-.31,.38],[.31,.35],[.41,.24]])
@@ -432,24 +472,26 @@ function landscape(id){
     }
     // Fachada semicircular, cubierta de hierba y puertas de tablones.
     box(x,y-.038*s,z-.081*s,.53*s,.207*s,.228*s,0xb98a50);
-    for(let i=-14;i<=14;i+=board?2:1){
+    const distant=study&&!near;
+    for(let i=-14;i<=14;i+=distant?4:board?2:1){
       const u=i/14,v=Math.sqrt(1-u*u);
-      box(x+.258*u*s,y+(.016+.1*v)*s,z-.105*s,(board?.048:.032)*s,(.12+.135*v)*s,.287*s,0xd3a36a);
+      box(x+.258*u*s,y+(.016+.1*v)*s,z-.105*s,(distant?.085:board?.048:.032)*s,(.12+.135*v)*s,.287*s,0xd3a36a);
       for(let k=0;k<6;k+=board?2:1){
         const turf=pick([0x829e24,0x78972b,0x849e25,0x698923]);
         const ry=.085+.162*v+.01*sin(4*u+k)+.005*cos(i*k);
-        rock(x+.264*u*s,y+ry*s,z+(.041-k*.054)*s,(board?.067:.048)*s,.05*s,(board?.10:.062)*s,turf,k);
+        rock(x+.264*u*s,y+ry*s,z+(.041-k*.054)*s,(distant?.099:board?.067:.048)*s,.05*s,(board?.10:.062)*s,turf,k);
         if(!board&&k%2===0)part('pine',X+x+.254*u*s,y+(ry+.041)*s,z+(.041-k*.054)*s,.008,.036,.009,0xb3bd39,k,.2);
       }
-      box(x+.255*u*s,y+(.078+.145*v)*s,z+.063*s,(board?.06:.039)*s,.042*s,.04*s,0x673e23,0,-u*.8);
+      box(x+.255*u*s,y+(.078+.145*v)*s,z+.063*s,(distant?.098:board?.06:.039)*s,.042*s,.04*s,0x673e23,0,-u*.8);
     }
     disc(0,0,.068,.142,0x482d18);disc(0,0,.086,.117,door);
-    for(let j=-3;j<=3;j++)box(x+j*.03*s,y,z+.099*s,.002*s,2*s*Math.sqrt(.116**2-(j*.03)**2),.003,0x382a1e);
+    if(!distant)for(let j=-3;j<=3;j++)box(x+j*.03*s,y,z+.099*s,.002*s,2*s*Math.sqrt(.116**2-(j*.03)**2),.003,0x382a1e);
     disc(0,0,.103,.119,0x9b682c,'ring');
-    rock(x,y,z+.121*s,.014,.014,.014,brass);
+    if(!distant)rock(x,y,z+.121*s,.014,.014,.014,brass);
     for(const k of [-1,1]){
       disc(k*.197,.003,.064,.053,0x482a19);
       disc(k*.197,.003,.08,.04,amber,'lamp');
+      if(distant)continue;
       box(x+k*.197*s,y,z+.094*s,.008,.088*s,.009,0x603417);
       box(x+k*.197*s,y,z+.094*s,.085*s,.008,.009,0x603417);
       mist(x+k*.197*s,y,z+.11*s,.19,0xffac37,.37,0);
@@ -463,13 +505,32 @@ function landscape(id){
   function shire(){
     if(study){
       cottage(.04,-.15,1.04,0x0b5937);
-      tree(-.362,-.17,.348,false);
-      sheep(-.38,height(-.38,.18),.18,-.34);
-      sheep(.414,height(.414,.13),.13,2.4);
-      if(near)for(const side of [-1,1])for(let i=0;i<6;i++){
-        const x=side*(.29+.022*sin(3*i)),z=-.09+i*.025;
-        rock(x,.064,z,.024,.036,.022,0x5b7a24,i);
-        part('gem',x,.106,z,.012,.014,.012,i%2?0xffdda3:0xfffaeb);
+      // El rebaño animado se dibuja aparte, sin duplicarlo al cambiar de nivel.
+      if(near){
+        tree(-.362,-.17,.348,false);
+        // Frutal, setos en flor y un pequeño huerto al otro lado de la puerta.
+        for(const [x,y,z] of [[-.48,.319,-.071],[-.351,.395,-.018],[-.287,.336,-.042],
+          [-.494,.379,-.154],[-.389,.465,-.132]])
+          rock(x,y,z,.025,.028,.026,0xd34325);
+        for(const side of [-1,1])for(let i=0;i<7;i++){
+          const x=.028+side*(.258+.031*sin(3*i)),z=-.09+i*.026;
+          rock(x,.078,z,.041,.046,.039,0x518132,i);
+          part('gem',x,.119,z,.023,.024,.024,[0xffd77e,0xffeee0,0xfa8280][i%3]);
+        }
+        for(const [x,z,r] of [[.366,-.092,.039],[.441,-.077,.059],[.508,-.113,.041],
+          [.389,-.017,.036],[.509,-.024,.031]]){
+          rock(x,height(x,z)+r*.67,z,r,r*.86,r,0xda7023,x*20);
+          cyl(x,height(x,z)+r*1.52,z,.009,.027,0x466626,'log');
+        }
+        for(let j=0;j<4;j++){
+          const x=.343+.078*j,z=-.224+.022*j;
+          box(x,.119,z,.021,.154,.021,0x8c542d);
+          if(j<3)for(const y of [.109,.159])box(x+.039,y,z+.011,.084,.017,.016,0xd49d61,-.275);
+        }
+      }else{
+        part('log',-.362,.179,-.17,.039,.281,.039,0x624329);
+        rock(-.386,.325,-.177,.198,.155,.176,0x76952d);
+        rock(-.319,.399,-.139,.152,.117,.141,0x9dae31);
       }
       return;
     }
