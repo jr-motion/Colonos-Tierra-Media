@@ -84,3 +84,7 @@ La vista «Torre completa» usa `barad-dur.glb` y «Solo la cima» usa `54d56d7e
 ## Tablero e icono (21-12-2026)
 
 La geometría del atlas pasa a `js/terrenos.js`. La partida mantiene una silueta más baja y reserva los bordes para los caminos. Las imágenes de `assets/tiles/` se conservan. El emblema de Juanlu se exporta sin recortar en `assets/ui/colonos-180.png` para iOS y en 64 y 192 px para navegador.
+
+## Estudio de legibilidad (21-12-2026)
+
+En `caminos.html`, La Comarca concentra una casa, un árbol y dos ovejas en el prado. Lothlórien usa grupos de coníferas y una copa dorada. Erebor concentra las cumbres sobre roca azul grisácea. El perímetro desciende hasta la base. Los puentes descansan sobre soportes biselados con borde oscuro y color de reino. Los GLB conservan su escala. Minas Morgul, colinas y sembrados sirven de referencia sin cambios.

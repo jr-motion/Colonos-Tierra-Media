@@ -1,5 +1,9 @@
 # Decisiones
 
+## Legibilidad de las rutas (21-12-2026)
+
+La comparación se mantiene separada de las partidas. Los dos diseños usan las mismas posiciones, luz y cámara para distinguir las diferencias de relieve y contraste. El espacio de los caminos y los vértices tiene prioridad sobre la vegetación. La propuesta aclara los soportes de Isengard para que el puente oscuro se distinga de la roca. Se espera la revisión en móvil antes de aplicar esta dirección al juego.
+
 ## Motor gráfico de la partida, fase 2 (21-12-2026)
 
 La partida comparte la geometría del atlas. Se reduce el detalle fino y se dejan estáticas las ovejas para no animar cuatro rebaños a la vez. La torre conserva sus tres recintos y el haz verde de la partida. Se adelanta la ficha de La Comarca para dejar visibles las puertas. Los sembrados llevan un molino y las colinas tienen terrazas rojizas para distinguir trigo y arcilla desde la cámara alta. Ninguna construcción decorativa da puntos ni ocupa un vértice.

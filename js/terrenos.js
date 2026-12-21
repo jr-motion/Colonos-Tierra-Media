@@ -2,7 +2,13 @@
 (function(root){
 'use strict';
 const T=root.THREE, cache=new Map();
-function generate(scene,original,board){
+function generate(scene,original,board,study){
+const near=study==='near';
+// El anillo exterior se queda por debajo del camino incluso en los vértices.
+function bank(d){
+  const u=min(1,max(0,(.76-d)/.19));
+  return u*u*(3-2*u);
+}
 const tau=2*Math.PI,{sin,cos,abs,max,min,hypot}=Math;
 let seed=712;
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -61,6 +67,17 @@ function tile(id){
   const edge=(x,z)=>max(abs(x)/.8660254,abs(z)+abs(x)*.57735);
   const river=(x,z)=>abs(x-.23-.18*sin(5*z)-.08*z);
   function height(x,z){
+    if(study){
+      const pad=min(1,max(0,(hypot(x,z)-.309)*9),max(0,(hypot(x-.52,z+.12)-.16)*8));
+      let y=.067+.014*sin(7*x+3*z)*cos(8*z);
+      if(mountain){
+        for(const [u,v,h] of [[-.12,-.45,.78],[-.44,-.15,.51],[.27,-.41,.47]]){
+          const a=Math.atan2(z-v,x-u);
+          y=max(y,h-hypot(x-u,z-v)*(1.77+.22*sin(4*a)+.17*cos(7*a)));
+        }
+      }else y=min(y,.02+1.25*max(0,river(x,z)-.055));
+      return .008+bank(edge(x,z))*(.062+pad*(y-.07));
+    }
     const fade=min(1,max(0,(.97-edge(x,z))*6));
     let y=.066+.022*sin(7*x+5*z)+.018*cos(9*z-2*x)+.009*sin(18*x+z*4);
     if(mountain){
@@ -83,7 +100,7 @@ function tile(id){
     if(mountain)y=.07+(y-.07)*min(1,max(0,(hypot(x,z)-.225)*8));
     return fade*max(.007,y);
   }
-  const vertices=[],colors=[],N=board?13:35,grid=new Map();
+  const vertices=[],colors=[],N=study?16:board?13:35,grid=new Map();
   function point(i,j){
     const k=i*200+j;
     if(!grid.has(k)){
@@ -98,13 +115,20 @@ function tile(id){
     const [x,y,z]=a.map((v,k)=>(v+b[k]+c[k])/3);
     const noise=sin(x*14+cos(z*9))+cos(z*12+x*5)+rand()*.85;
     let color;
-    if(mountain)color=y>(board?.39:.52)+.13*sin(21*x+z*5)+rand()*.09?0xebf6ff:
+    if(study&&mountain){
+      const ridge=sin(10*x+6*z)+.48*cos(12*z);
+      color=y>.37+.07*ridge?0xe7eff1:y>.14?(ridge>0?0x65768a:0x455468):
+        (ridge>.5?0x87908a:0x768287);
+    }else if(study){
+      color=river(x,z)<.063&&edge(x,z)<.74&&hypot(x,z)>.31?0x4ca3a0:
+        sin(6*x+4*z)+cos(7*z)>0?0x487654:0x386949;
+    }else if(mountain)color=y>(board?.39:.52)+.13*sin(21*x+z*5)+rand()*.09?0xebf6ff:
       y<.102&&noise>0?0x717c51:noise<0?0x535665:noise>1.3?0x92867d:0x746e6c;
     else if(forest)color=river(x,z)<.075?pick([0x42c8cf,0x279caf,0x57d4cb]):river(x,z)<.11?0xb5a375:noise<0?0x45622d:0x738a37;
     else if(id===4)color=y>.31?0xf8b16a:y>.16?0xc55330:noise>0?0xb04325:0xe37840;
     else if(id===5)color=abs(z+.18*x)<.055?0xae7134:sin(24*x+6*z)>0?0xffdc57:0xe9a528;
     else color=noise<-.4?0x82a43a:noise>1.4?0xb6cb59:0x99b941;
-    const rgb=new T.Color(color).multiplyScalar(.82+rand()*.26);
+    const rgb=new T.Color(color).multiplyScalar(study?.95+rand()*.08:.82+rand()*.26);
     for(const [u,v,w] of [a,b,c]){vertices.push(X+u,v,Z+w);colors.push(rgb.r,rgb.g,rgb.b)}
   }
   for(let i=-N;i<N;i++)for(let j=-N;j<N;j++){
@@ -161,6 +185,30 @@ function tile(id){
         part('pine',a,y+h*(.36+j*.16),b,w,h*.4,w,tones[j],j+z);
       }
     }
+  }
+  if(study){
+    if(forest){
+      // Dos arboledas y una copa dorada. La orilla derecha se reserva al Nazgûl.
+      for(const [x,z,h] of [[-.46,-.24,.35],[-.28,-.43,.45],[-.13,-.54,.32],
+        [-.51,0,.4],[-.42,.19,.31],[-.32,.37,.38],[-.12,.51,.28],
+        [.07,.48,.35],[.25,.4,.29],[.42,.23,.33],[.4,-.33,.32]]){
+        const y=height(x,z);
+        part('log',x,y+h*.23,z,.024,h*.46,.024,0x563d26);
+        const tones=x===-.28?[0x9d6022,0xd18d25,0xf2bd47]:
+          h>.34?[0x173f32,0x206046,0x398353]:[0x1d5135,0x397542,0x729345];
+        for(let i=0;i<3;i++){
+          const w=h*(.34-.066*i);
+          part('pine',x,y+h*(.41+.18*i),z,w,h*.48,w,tones[i],i+x);
+        }
+      }
+      if(near)for(const z of [.34,.40,.46,.51]){
+        part('rock',.23+.18*sin(5*z)+.08*z+.079,.053,z,.035,.029,.03,0xb6ae96);
+      }
+    }else if(near){
+      for(const [x,z] of [[-.44,.17],[-.38,.29],[-.31,.38],[.31,.35],[.41,.24]])
+        part('rock',x,height(x,z),z,.065,.068,.053,0x596572,x);
+    }
+    return;
   }
   for(let i=0;i<(board?155:1200);i++){
     const x=rand()*1.8-.9,z=rand()*2-1;
@@ -310,6 +358,10 @@ function landscape(id){
   }
   function height(x,z){
     const fade=min(1,max(0,(.96-edge(x,z))*12));
+    if(study){
+      const mound=max(0,1-((x-.04)/.48)**2-((z+.34)/.34)**2);
+      return .008+bank(edge(x,z))*(.047+.30*Math.sqrt(mound)*min(1,max(0,(-.135-z)*15)));
+    }
     if(dark)return .008+fade*terrain(x,z);
     const cut=abs(x)<.282?.08:-.047;
     return .008+fade*(.047+.01*sin(x*14+z*2)*cos(z*9)+.358*Math.sqrt(hill(x,z))*min(1,max(0,(cut-z)*17)));
@@ -339,8 +391,9 @@ function landscape(id){
       else if(h>.098)color=vein>1?0x56595a:vein<0?0x32353e:0x42454b;
       else color=vein>.74?0x706961:0x57534f;
     }
+    else if(study)color=sin(x*5)+cos(z*7)>.3?0xa9bf58:0x99b24d;
     else color=vein>1?0x92ad39:vein<-.5?0x597c1b:0x76952a;
-    const rgb=new T.Color(color).multiplyScalar(.82+rand()*.26);
+    const rgb=new T.Color(color).multiplyScalar(study?.95+rand()*.08:.82+rand()*.26);
     for(const [u,y,v] of [a,b,c]){verts.push(X+u,y,v);colors.push(rgb.r,rgb.g,rgb.b)}
   }
   for(let i=-N;i<N;i++)for(let j=-N;j<N;j++){
@@ -408,6 +461,18 @@ function landscape(id){
     for(let j=0;j<6;j++)mist(chimney,top,z-.15,.143,0xe8e3d6,.22,.33);
   }
   function shire(){
+    if(study){
+      cottage(.04,-.15,1.04,0x0b5937);
+      tree(-.362,-.17,.348,false);
+      sheep(-.38,height(-.38,.18),.18,-.34);
+      sheep(.414,height(.414,.13),.13,2.4);
+      if(near)for(const side of [-1,1])for(let i=0;i<6;i++){
+        const x=side*(.29+.022*sin(3*i)),z=-.09+i*.025;
+        rock(x,.064,z,.024,.036,.022,0x5b7a24,i);
+        part('gem',x,.106,z,.012,.014,.012,i%2?0xffdda3:0xfffaeb);
+      }
+      return;
+    }
     tree(-.44,-.456,.534,false);tree(.48,-.41,.462,false);
     cottage(-.49,-.091,.75,0xf5b22b);cottage(.49,-.091,.75,0xb63923);cottage(0,.044,1,0x116c42);
     for(const u of [-.694,-.287,.287,.694]){
@@ -689,13 +754,15 @@ function bake(group){
 function prepare(type){
   if(!cache.has(type))cache.set(type,generate(new T.Group(),false,type));
 }
-function boardTile(type){
-  prepare(type);
+function boardTile(type,study){
+  const key=study?type+'/'+study:type;
+  if(!study)prepare(type);
+  else if(!cache.has(key))cache.set(key,generate(new T.Group(),false,type,study));
   const group=new T.Group();
   group.rotation.y=Math.PI/6;
   group.scale.set(.952,type==='desert'?.75:.68,.952);
   group.position.y=.252;
-  cache.get(type).forEach((geo,i)=>{
+  cache.get(key).forEach((geo,i)=>{
     const material=i?new T.MeshBasicMaterial({vertexColors:true}):
       new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.96});
     const mesh=new T.Mesh(geo,material);

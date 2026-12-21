@@ -407,7 +407,7 @@
   async function build(st, opts) {
     if (opts === false) opts = { fly: false };
     opts = opts || {};
-    if (opts.intro) {
+    if (opts.intro || opts.study) {
       await nextFrame();
       await nextFrame();
       await Promise.all(models);
@@ -447,6 +447,8 @@
     st.ports.forEach(pt => { const g = makePort(pt); portGroups.push(g); boardG.add(g); });
     lastEv = st.evn; robberHex = -1;
     sync(st, false);
+    // El comparador conserva la cámara y las piezas entre las dos vistas.
+    if (opts.study) opts.study(hexGroups, pieces);
     if (opts.intro) {
       await warm(st);
       startIntro(opts.onDone);

@@ -1,5 +1,13 @@
 # Técnico
 
+## Comparar caminos y poblados (21-12-2026)
+
+Abrir `caminos.html`. La prueba carga Three r147 y reutiliza `Scene3D.init` y `build` con un estado fijo, sin arrancar la IA ni cargar o escribir partidas. La opción `study` espera los modelos y permite montar las variantes tras sincronizar la escena. El botón «Tablero» aleja la cámara y «Detalle» vuelve al cruce entre las casillas 8, 9 y 13. «Actual» muestra el diseño de la fase 2 anterior a la prueba.
+
+Las dos variantes de relieve se guardan por tipo y nivel. El ancho estimado en pantalla activa los detalles al superar 118 px y los oculta por debajo de 104 px. Solo se dibuja un nivel a la vez. El juego y el atlas no generan las variantes. El comparador mantiene ambas en memoria.
+
+Ejecutar `node tests/caminos.cjs /ruta/a/three.min.js` con la versión UMD r147. Se comprueban las alturas en números y vértices y se lanzan 369 rayos por arista en cada nivel. Las seis combinaciones pasan. El muestreo vertical no mide la oclusión desde ángulos rasantes. Se han contrastado los botones y la composición a 400 × 820 mediante una proyección local en Canvas, sin reproducir los materiales, las sombras ni el mar de WebGL. Falta validar en iPhone.
+
 ## Losetas de partida (21-12-2026)
 
 `js/terrenos.js` se carga antes de `scene.js` y de `paisajes.js`. El atlas mantiene su detalle y la partida prepara un terreno por fotograma tras activar sRGB. Se agrupan las piezas estáticas en geometrías indexadas con color de vértice. Las 19 losetas comparten seis plantillas con 24 mallas de relieve en total, incluidas las ventanas y el foso luminosos. Los materiales son independientes por casilla para el destello de producción. La sombra del Nazgûl reutiliza la malla opaca. Los dados usan volúmenes aproximados en las casas, la montaña y la torre.
