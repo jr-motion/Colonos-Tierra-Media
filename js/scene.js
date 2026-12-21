@@ -27,7 +27,9 @@
   const hexMeshes = [], hexCaps = [], hexGroups = [], tokens = [], portGroups = [];
   const anims = [], timers = [], wobbles = [], smokers = [];
   const pulses = [];
-  let updateStudy = null;
+  const levelTiles = [];
+  let flock = null, fine = false, viewportHeight = 1, shortSide = 1;
+  let reducedMotion;
   let morgul = null; // Minas Morgul: { i, g, f (destello 0-1), beams, u }
   let lastEv = 0, st0 = null, onPick = null, custom = { models: {}, tiles: {}, colors: {} };
   let spots = [], running = false, simTime = 0, busyT = 0, intro = null;
@@ -107,6 +109,7 @@
   const SUN_POWER = 1.02;
   async function init(el, pick) {
     container = el; onPick = pick;
+    reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     if (T.ColorManagement) T.ColorManagement.legacyMode = false;
     renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     const mobile = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700;
@@ -389,6 +392,7 @@
   function resize() {
     if (!renderer) return;
     const w = container.clientWidth || window.innerWidth, h = container.clientHeight || window.innerHeight;
+    viewportHeight = h; shortSide = Math.min(w,h);
     renderer.setSize(w, h); camera.aspect = w / h;
     /* en vertical (móvil) un ángulo algo más abierto: el tablero cabe a lo ancho sin alejar tanto la cámara */
     camera.fov = camera.aspect < 0.8 ? 52 : 42; camera.updateProjectionMatrix();
@@ -417,6 +421,10 @@
     timers.length = anims.length = 0;
     scene.remove(robber); robber = makeRobber(); scene.add(robber);
     st0 = st;
+    if (flock) flock.dispose();
+    flock = null;
+    fine = false;
+    levelTiles.length = 0;
     clear(boardG); clear(pieceG); clear(spotG); clear(fxG);
     morgul = null;
     pieces.v = {}; pieces.e = {}; hexMeshes.length = 0; hexCaps.length = 0; hexGroups.length = 0; tokens.length = 0; pulses.length = 0; portGroups.length = 0; smokers.length = 0; wobbles.length = 0;
@@ -448,8 +456,13 @@
     st.ports.forEach(pt => { const g = makePort(pt); portGroups.push(g); boardG.add(g); });
     lastEv = st.evn; robberHex = -1;
     sync(st, false);
-    // El comparador conserva la cámara y las piezas entre las dos vistas.
-    updateStudy = opts.study ? opts.study(hexGroups, pieces) : null;
+    const meadows = hexGroups.filter((g,i) => st.hexes[i].t === 'pasture' && g.userData.relief);
+    if (meadows.length) {
+      flock = root.createFlock(meadows);
+      boardG.add(flock.mesh);
+      flock.update(0,fine);
+    }
+    if (opts.study) opts.study(hexGroups, pieces, (fid,kind) => makePiece(fid,kind,true));
     if (opts.intro) {
       await warm(st);
       startIntro(opts.onDone);
@@ -550,7 +563,11 @@
       const cap = new T.Mesh(new T.CircleGeometry(TILE_R, 6), new T.MeshStandardMaterial({ map: art, roughness: 0.9, emissive: '#000000' }));
       cap.rotation.x = -Math.PI / 2; cap.position.y = 0.2505; cap.receiveShadow = true; cap.castShadow = true; gh.add(cap); hexCaps[i] = cap;
     } else {
-      const relief = root.Terrenos.boardTile(h.t);
+      const relief = root.Terrenos.playTile(h.t);
+      if (relief.setDetail) {
+        levelTiles.push(relief);
+        relief.setDetail(fine);
+      }
       gh.add(relief);
       gh.userData.relief = relief;
       hexCaps[i] = relief.children[0];
@@ -832,7 +849,28 @@
     g.add(f); return g;
   }
 
-  function makePiece(fid, kind) {
+  // Los GLB se conservan. Se cambia el soporte y se reserva el color para el propietario.
+  const enamel = {mordor:0xdf4333, elfos:0x4c9fdd, rohan:0x44bc78, isengard:0xbcbccb};
+
+  // Extremos biselados para que las franjas no se solapen al girar 120°.
+  function paving(length,width,height) {
+    const x = length/2, z = width/2, b = .052;
+    const shape = new T.Shape([[-x+b,-z],[x-b,-z],[x,-z+b],[x,z-b],
+      [x-b,z],[-x+b,z],[-x,z-b],[-x,-z+b]].map(([u,v]) => new T.Vector2(u,v)));
+    return new T.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false})
+      .rotateX(-Math.PI/2).translate(0,-height/2,0);
+  }
+  const roadBase = paving(.82,.292,.035);
+  const roadBand = paving(.789,.261,.029);
+  function support(g,fid,road,r) {
+    const color = custom.colors[fid] || enamel[fid] || colorOf(fid);
+    const ink = mat(0x231e21,{roughness:.82,metalness:0,flatShading:false});
+    const paint = mat(color,{emissive:color,emissiveIntensity:.34,roughness:.62,metalness:0,flatShading:false});
+    const base = road ? roadBase : new T.CylinderGeometry(r+.033,r+.043,.042,32);
+    const band = road ? roadBand : new T.CylinderGeometry(r+.012,r+.018,.035,32);
+    g.add(mesh(base,ink,0,road?.018:.021,0),mesh(band,paint,0,road?.049:.059,0));
+  }
+  function makePiece(fid, kind, classic = false) {
     const col = colorOf(fid);
     const H = { s: 0.36, c: 0.7, r: 'road' }[kind];
     let g = customModel(fid + ':' + kind, H, fid), r = 0.19;
@@ -840,11 +878,11 @@
       if (kind !== 'r') {
         const sz = new T.Vector3(); new T.Box3().setFromObject(g).getSize(sz);
         r = Math.max(0.19, Math.max(sz.x, sz.z) * 0.5 + 0.03);
-        g.children[0].position.y += 0.055;
-        g.add(mesh(new T.CylinderGeometry(r - 0.015, r + 0.005, 0.055, 28), mat(col, { metalness: 0.35, roughness: 0.45 }), 0, 0.027, 0));
+        g.children[0].position.y += classic ? .055 : .077;
+        if (classic) g.add(mesh(new T.CylinderGeometry(r - 0.015, r + 0.005, 0.055, 28), mat(col, { metalness: 0.35, roughness: 0.45 }), 0, 0.027, 0));
       } else {
-        g.add(mesh(new T.BoxGeometry(0.66, 0.035, 0.27), mat(col, { roughness: 0.55, emissive: col, emissiveIntensity: 0.12 }), 0, 0.016, 0));
-        g.children[0].position.y += 0.024;
+        if (classic) g.add(mesh(new T.BoxGeometry(0.66, 0.035, 0.27), mat(col, { roughness: 0.55, emissive: col, emissiveIntensity: 0.12 }), 0, 0.016, 0));
+        g.children[0].position.y += classic ? .024 : .063;
       }
     } else {
       g = builtin(fid, kind, col);
@@ -852,17 +890,21 @@
         const sz = new T.Vector3(); new T.Box3().setFromObject(g).getSize(sz); r = Math.max(0.19, Math.max(sz.x, sz.z) * 0.5 + 0.02);
         g.traverse(m => { if (m.isMesh && !Array.isArray(m.material) && !(m.material.emissive && m.material.emissive.getHex())) m.material = tinted(m.material, fid, 0.42); }); // figuras provisionales: también con el color del reino
       }
+      if (!classic) for (const child of g.children) child.position.y += .06;
     }
+    if (!classic) support(g,fid,kind === 'r',r);
     if (kind === 'r') {
       // Medir el puente y su franja antes de girar el conjunto sobre la arista.
       g.userData.bridgeSize = new T.Box3().setFromObject(g).getSize(new T.Vector3());
     } else {
       /* tamaño real para los choques de los dados (antes eran cajas fijas más pequeñas que el modelo y los dados se metían dentro) */
-      { const sz = new T.Vector3(); new T.Box3().setFromObject(g).getSize(sz); g.userData.hit = { r, h: Math.max(0.2, sz.y) }; }
-      /* aro brillante del color del reino: se ve desde lejos aunque la figura quede de espaldas */
-      const rc = fid === 'isengard' && !custom.colors[fid] ? '#9aa3b0' : col;
-      const ring = new T.Mesh(new T.TorusGeometry(r + 0.004, 0.014, 6, 36), mat(rc, { emissive: rc, emissiveIntensity: 0.5, roughness: 0.4, metalness: 0.4, flatShading: false }));
-      ring.rotation.x = Math.PI / 2; ring.position.y = 0.05; g.add(ring);
+      { const sz = new T.Vector3(); new T.Box3().setFromObject(g).getSize(sz); g.userData.hit = { r: classic ? r : r+.043, h: Math.max(0.2, sz.y) }; }
+      if (classic) {
+        /* aro brillante del color del reino: se ve desde lejos aunque la figura quede de espaldas */
+        const rc = fid === 'isengard' && !custom.colors[fid] ? '#9aa3b0' : col;
+        const ring = new T.Mesh(new T.TorusGeometry(r + 0.004, 0.014, 6, 36), mat(rc, { emissive: rc, emissiveIntensity: 0.5, roughness: 0.4, metalness: 0.4, flatShading: false }));
+        ring.rotation.x = Math.PI / 2; ring.position.y = 0.05; g.add(ring);
+      }
       const b = makeBanner(fid, kind === 'c' ? 0.98 : 0.66); b.position.set(r * 0.72, 0, -r * 0.62); g.add(b); g.userData.banner = b;
     }
     return g;
@@ -930,6 +972,7 @@
     const H = G.H[i], relief = hexGroups[i].userData.relief;
     // La sombra se ajusta al relieve en vez de quedar enterrada bajo él.
     if (!shadowHex.userData.flat) shadowHex.userData.flat = shadowHex.geometry;
+    shadowHex.userData.hex = i;
     shadowHex.geometry = relief ? relief.children[0].geometry : shadowHex.userData.flat;
     shadowHex.rotation.set(relief ? 0 : -Math.PI / 2, relief ? relief.rotation.y : 0, 0);
     shadowHex.position.set(H.x, relief ? relief.position.y + .003 : .258, H.z);
@@ -1210,7 +1253,8 @@
         if (!hexGroups[i].userData.relief) return;
         // Volúmenes simplificados para que los dados no atraviesen los hitos altos.
         if (h.t === 'desert') box(.165,.43,.165,H.x,.68,H.z-.1,0,{ k:'g' });
-        if (h.t === 'pasture') box(.62,.16,.19,H.x-.15,.41,H.z-.26,Math.PI/6,{ k:'g' });
+        if (h.t === 'pasture') box(.48,.16,.18,H.x-.15,.41,H.z-.09,Math.PI/6,{ k:'g' });
+        if (h.t === 'forest') box(.15,.23,.15,H.x-.40,.48,H.z-.19,0,{ k:'g' });
         if (h.t === 'mountains') box(.42,.21,.15,H.x-.26,.46,H.z-.32,Math.PI/6,{ k:'g' });
       });
       { const sz = new T.Vector3(); new T.Box3().setFromObject(robber).getSize(sz); const hw = Math.min(0.3, Math.max(0.16, Math.max(sz.x, sz.z) * 0.4)), hh = Math.max(0.32, sz.y / 2);
@@ -1709,9 +1753,23 @@
     adapt(real);
     drawFrame(Math.min(real, 0.05), clock.elapsedTime);
   }
+  function updateTerrain(distance) {
+    if (!levelTiles.length) return;
+    const width = viewportHeight / (distance * Math.tan(camera.fov * Math.PI / 360));
+    const next = root.Terrenos.detailAt(width,shortSide,fine);
+    if (fine !== next) {
+      fine = next;
+      for (const tile of levelTiles) tile.setDetail(fine);
+      // Conservar la opacidad incluso si el Nazgûl está en vuelo.
+      const cap = hexCaps[shadowHex.userData.hex];
+      if (cap && cap.parent.setDetail) shadowHex.geometry = cap.geometry;
+      if (!lowFx) renderer.shadowMap.needsUpdate = true;
+    }
+    if (flock) flock.update(reducedMotion.matches ? 0 : simTime,fine,true,!!intro);
+  }
+
   function drawFrame(dt, t) {
     simTime += dt;
-    if (updateStudy) updateStudy(simTime);
     for (let i = timers.length - 1; i >= 0; i--) { const tm = timers[i]; if (tm && tm.t <= simTime) { timers.splice(i, 1); tm.fn(); } }
     for (let i = anims.length - 1; i >= 0; i--) {
       const a = anims[i]; if (!a) continue; a.t += dt; const k = Math.min(1, a.t / a.dur);
@@ -1766,7 +1824,7 @@
     }
     towerStep(t, dt);
     controls.update();
-    { const cd = camera.position.distanceTo(controls.target); scene.fog.near = Math.max(25, cd + 8); scene.fog.far = Math.max(44, cd + 26); }
+    { const cd = camera.position.distanceTo(controls.target); updateTerrain(cd); scene.fog.near = Math.max(25, cd + 8); scene.fog.far = Math.max(44, cd + 26); }
     if (!renderer.shadowMap.autoUpdate && !lowFx && simTime >= nextShadow) {
       renderer.shadowMap.needsUpdate = true;
       nextShadow = simTime + (intro || robberFly || anims.length ? 1 / 30 : 1 / 15);

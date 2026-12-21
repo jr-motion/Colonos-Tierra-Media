@@ -85,8 +85,8 @@ La vista «Torre completa» usa `barad-dur.glb` y «Solo la cima» usa `54d56d7e
 
 La geometría del atlas pasa a `js/terrenos.js`. La partida mantiene una silueta más baja y reserva los bordes para los caminos. Las imágenes de `assets/tiles/` se conservan. El emblema de Juanlu se exporta sin recortar en `assets/ui/colonos-180.png` para iOS y en 64 y 192 px para navegador.
 
-## Estudio de legibilidad (21-12-2026)
+## Legibilidad en partida (21-12-2026)
 
-En `caminos.html`, La Comarca concentra una casa, un árbol y dos ovejas en el prado. Lothlórien usa grupos de coníferas y una copa dorada. Erebor concentra las cumbres sobre roca azul grisácea. El perímetro desciende hasta la base. Los puentes descansan sobre soportes biselados con borde oscuro y color de reino. Los GLB conservan su escala. Minas Morgul, colinas y sembrados sirven de referencia sin cambios.
+En la partida y en «Propuesta» de `caminos.html`, La Comarca concentra una casa, un árbol y dos ovejas en el prado. Lothlórien usa grupos de coníferas y una copa dorada. Erebor concentra las cumbres sobre roca azul grisácea. El perímetro desciende hasta la base. Los puentes descansan sobre soportes biselados con borde oscuro y color de reino. Los GLB conservan su escala. Las peanas de poblados y ciudades repiten el color de la ruta. Gondor conserva el marfil y Erebor el naranja. Se respetan los colores personalizados. Minas Morgul, colinas y sembrados sirven de referencia sin cambios.
 
-En la propuesta, los prados claros se reconocen por la puerta redonda y las dos ovejas, que caminan y se paran a pacer a ritmos distintos. Al acercarse se ven el frutal, las flores y las calabazas detrás de la valla. En el verde oscuro de Lothlórien destacan el mallorn dorado y el arroyo. Los faroles, las piedras y la pasarela aparecen de cerca. La madera clara queda en el interior para distinguir la pasarela de las rutas de los jugadores.
+Los prados claros se reconocen por la puerta redonda y las dos ovejas, que caminan y se paran a pacer a ritmos distintos. Al acercarse se ven el frutal, las flores y las calabazas detrás de la valla. En el verde oscuro de Lothlórien destacan el mallorn dorado y el arroyo. Los faroles, las piedras y la pasarela aparecen de cerca. La madera clara queda en el interior para distinguir la pasarela de las rutas de los jugadores.

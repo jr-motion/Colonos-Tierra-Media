@@ -3,8 +3,8 @@
   'use strict';
   const T = THREE, S = Scene3D;
   const byId = id => document.getElementById(id);
-  const variants = [], pieces = [];
-  let proposed = true, close = true, detail = true;
+  const variants = [];
+  let close = true;
 
   function sample() {
     // Mismo reparto y misma costa en todos los dispositivos.
@@ -27,68 +27,10 @@
     return state;
   }
 
-  // Los GLB se conservan. Se cambia el soporte y se reserva el color para el propietario.
-  const enamel = {mordor:0xdf4333, elfos:0x4c9fdd, rohan:0x44bc78, isengard:0xbcbccb};
-  const ink = new T.MeshStandardMaterial({color:0x231e21,roughness:.82});
-  // Extremos biselados para que las franjas no se solapen al girar 120°.
-  function paving(length,width,height) {
-    const x = length/2, z = width/2, b = .052;
-    const shape = new T.Shape([[-x+b,-z],[x-b,-z],[x,-z+b],[x,z-b],
-      [x-b,z],[-x+b,z],[-x,z-b],[-x,-z+b]].map(([u,v]) => new T.Vector2(u,v)));
-    return new T.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false})
-      .rotateX(-Math.PI/2).translate(0,-height/2,0);
-  }
-  const base = paving(.82,.292,.035);
-  const band = paving(.789,.261,.029);
-  const paints = new Map();
-  function marker(o, faction, road) {
-    const color = enamel[faction];
-    if (!paints.has(color)) paints.set(color,new T.MeshStandardMaterial({
-      color,emissive:color,emissiveIntensity:.34,roughness:.62
-    }));
-    const paint = paints.get(color);
-    const foot = new T.Group();
-    function add(geo,mat,y) {
-      const m = new T.Mesh(geo,mat);
-      m.position.y = y;
-      m.castShadow = true;
-      foot.add(m);
-    }
-    const original = o.children.slice();
-    if (road) {
-      add(base,ink,.018);
-      add(band,paint,.049);
-    } else {
-      const r = o.userData.hit.r;
-      add(new T.CylinderGeometry(r+.033,r+.043,.042,32),ink,.021);
-      add(new T.CylinderGeometry(r+.012,r+.018,.035,32),paint,.059);
-    }
-    o.add(foot);
-    const model = original[0], heights = original.map(child => child.position.y);
-    // Si una descarga falla, las figuras de reserva ya incluyen su peana.
-    const glb = model.isGroup === true;
-    pieces.push(on => {
-      foot.visible = on;
-      if (glb) {
-        for (const child of original) {
-          if (child !== model && child !== o.userData.banner) child.visible = !on;
-        }
-        model.position.y = heights[0] + (on ? (road ? .039 : .022) : 0);
-      } else {
-        original.forEach((child,i) => {
-          if (child !== o.userData.banner) child.position.y = heights[i] + (on ? .06 : 0);
-        });
-      }
-    });
-  }
-
   function compare(on) {
-    proposed = on;
-    for (const update of pieces) update(on);
-    for (const v of variants) {
-      v.original.visible = !on;
-      v.near.visible = on && detail;
-      v.far.visible = on && !detail;
+    for (const {original,current} of variants) {
+      original.visible = !on;
+      current.visible = on;
     }
     byId('before').setAttribute('aria-pressed',String(!on));
     byId('after').setAttribute('aria-pressed',String(on));
@@ -111,38 +53,26 @@
   async function start() {
     const st = sample();
     await S.init(byId('stage'),null);
-    const [cam,controls] = S.cam();
-    controls.minDistance = 2.45;
-    await S.build(st,{fly:false,study(groups,models) {
+    S.cam()[1].minDistance = 2.45;
+    await S.build(st,{fly:false,study(groups,models,classicPiece) {
+      // La propuesta es la propia partida. Solo esta página monta la referencia antigua.
       groups.forEach((g,i) => {
         const type = st.hexes[i].t;
-        if (!['pasture','forest','mountains'].includes(type)) return;
-        const near = Terrenos.boardTile(type,'near'), far = Terrenos.boardTile(type,'far');
-        g.add(near,far);
-        variants.push({near,far,original:g.userData.relief});
+        if (!Terrenos.hasLevels(type)) return;
+        const original = Terrenos.boardTile(type);
+        g.add(original);
+        variants.push({original,current:g.userData.relief});
       });
-      const flock = createFlock(groups.filter((g,i) => st.hexes[i].t==='pasture'));
-      groups[0].parent.add(flock.mesh);
-      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-      const faction = p => st.players[p].faction;
-      for (const [e,p] of Object.entries(st.r)) marker(models.e[e].o,faction(p),true);
-      for (const {o,p} of Object.values(models.v)) marker(o,faction(p),false);
-      return t => flock.update(reduced.matches ? 0 : t,detail,proposed);
-    }});
-    function updateDetail() {
-      const width = innerHeight/(cam.position.distanceTo(controls.target)*Math.tan(cam.fov*Math.PI/360));
-      // Usar también la proporción de pantalla para distinguir el plano general en tablet.
-      const ratio = width/Math.min(innerHeight,innerWidth);
-      const next = width > (detail ? 98 : 112) && ratio > (detail ? .245 : .28);
-      if (detail === next) return;
-      detail = next;
-      for (const v of variants) {
-        v.near.visible = proposed && detail;
-        v.far.visible = proposed && !detail;
+      function pair(current,p,kind) {
+        const original = classicPiece(st.players[p].faction,kind);
+        original.position.copy(current.position);
+        original.rotation.copy(current.rotation);
+        current.parent.add(original);
+        variants.push({original,current});
       }
-    }
-    controls.addEventListener('change',updateDetail);
-    window.addEventListener('resize',updateDetail);
+      for (const [e,p] of Object.entries(st.r)) pair(models.e[e].o,p,'r');
+      for (const {o,p,k} of Object.values(models.v)) pair(o,p,k);
+    }});
     byId('before').onclick = () => compare(false);
     byId('after').onclick = () => compare(true);
     byId('frame').onclick = () => { close = !close; frame(); };

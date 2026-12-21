@@ -2,8 +2,8 @@
 (function(root){
 'use strict';
 const T=root.THREE, cache=new Map();
-function generate(scene,original,board,study){
-const near=study==='near';
+function generate(scene,original,board,level){
+const near=level==='near';
 // El anillo exterior se queda por debajo del camino incluso en los vértices.
 function bank(d){
   const u=min(1,max(0,(.76-d)/.19));
@@ -65,9 +65,9 @@ function tile(id){
     part('hex',X,y,Z,r,h,r,c);
   }
   const edge=(x,z)=>max(abs(x)/.8660254,abs(z)+abs(x)*.57735);
-  const river=(x,z)=>study&&forest ? abs(x-.388-.067*sin(6*z+.3)) : abs(x-.23-.18*sin(5*z)-.08*z);
+  const river=(x,z)=>level&&forest ? abs(x-.388-.067*sin(6*z+.3)) : abs(x-.23-.18*sin(5*z)-.08*z);
   function height(x,z){
-    if(study){
+    if(level){
       const pad=min(1,max(0,(hypot(x,z)-.309)*9),max(0,(hypot(x-.52,z+.12)-.16)*8));
       let y=.067+.014*sin(7*x+3*z)*cos(8*z);
       if(mountain){
@@ -100,7 +100,7 @@ function tile(id){
     if(mountain)y=.07+(y-.07)*min(1,max(0,(hypot(x,z)-.225)*8));
     return fade*max(.007,y);
   }
-  const vertices=[],colors=[],N=study?16:board?13:35,grid=new Map();
+  const vertices=[],colors=[],N=level?16:board?13:35,grid=new Map();
   function point(i,j){
     const k=i*200+j;
     if(!grid.has(k)){
@@ -115,11 +115,11 @@ function tile(id){
     const [x,y,z]=a.map((v,k)=>(v+b[k]+c[k])/3);
     const noise=sin(x*14+cos(z*9))+cos(z*12+x*5)+rand()*.85;
     let color;
-    if(study&&mountain){
+    if(level&&mountain){
       const ridge=sin(10*x+6*z)+.48*cos(12*z);
       color=y>.37+.07*ridge?0xe7eff1:y>.14?(ridge>0?0x65768a:0x455468):
         (ridge>.5?0x87908a:0x768287);
-    }else if(study){
+    }else if(level){
       const stream=river(x,z);
       color=stream<.066&&edge(x,z)<.756&&hypot(x,z)>.31?
         (near&&stream<.035?0x65c5bd:0x398d94):
@@ -130,7 +130,7 @@ function tile(id){
     else if(id===4)color=y>.31?0xf8b16a:y>.16?0xc55330:noise>0?0xb04325:0xe37840;
     else if(id===5)color=abs(z+.18*x)<.055?0xae7134:sin(24*x+6*z)>0?0xffdc57:0xe9a528;
     else color=noise<-.4?0x82a43a:noise>1.4?0xb6cb59:0x99b941;
-    const rgb=new T.Color(color).multiplyScalar(study?.95+rand()*.08:.82+rand()*.26);
+    const rgb=new T.Color(color).multiplyScalar(level?.95+rand()*.08:.82+rand()*.26);
     for(const [u,v,w] of [a,b,c]){vertices.push(X+u,v,Z+w);colors.push(rgb.r,rgb.g,rgb.b)}
   }
   for(let i=-N;i<N;i++)for(let j=-N;j<N;j++){
@@ -188,7 +188,7 @@ function tile(id){
       }
     }
   }
-  if(study){
+  if(level){
     if(forest){
       // Mallorn de tronco claro. La copa escalonada es visible en ambos planos.
       const mx=-.266,mz=-.383;
@@ -398,7 +398,7 @@ function landscape(id){
   }
   function height(x,z){
     const fade=min(1,max(0,(.96-edge(x,z))*12));
-    if(study){
+    if(level){
       const mound=max(0,1-((x-.04)/.48)**2-((z+.34)/.34)**2);
       return .008+bank(edge(x,z))*(.047+.30*Math.sqrt(mound)*min(1,max(0,(-.135-z)*15)));
     }
@@ -431,9 +431,9 @@ function landscape(id){
       else if(h>.098)color=vein>1?0x56595a:vein<0?0x32353e:0x42454b;
       else color=vein>.74?0x706961:0x57534f;
     }
-    else if(study)color=sin(x*5)+cos(z*7)>.3?0xa9bf58:0x99b24d;
+    else if(level)color=sin(x*5)+cos(z*7)>.3?0xa9bf58:0x99b24d;
     else color=vein>1?0x92ad39:vein<-.5?0x597c1b:0x76952a;
-    const rgb=new T.Color(color).multiplyScalar(study?.95+rand()*.08:.82+rand()*.26);
+    const rgb=new T.Color(color).multiplyScalar(level?.95+rand()*.08:.82+rand()*.26);
     for(const [u,y,v] of [a,b,c]){verts.push(X+u,y,v);colors.push(rgb.r,rgb.g,rgb.b)}
   }
   for(let i=-N;i<N;i++)for(let j=-N;j<N;j++){
@@ -472,7 +472,7 @@ function landscape(id){
     }
     // Fachada semicircular, cubierta de hierba y puertas de tablones.
     box(x,y-.038*s,z-.081*s,.53*s,.207*s,.228*s,0xb98a50);
-    const distant=study&&!near;
+    const distant=level&&!near;
     for(let i=-14;i<=14;i+=distant?4:board?2:1){
       const u=i/14,v=Math.sqrt(1-u*u);
       box(x+.258*u*s,y+(.016+.1*v)*s,z-.105*s,(distant?.085:board?.048:.032)*s,(.12+.135*v)*s,.287*s,0xd3a36a);
@@ -503,7 +503,7 @@ function landscape(id){
     for(let j=0;j<6;j++)mist(chimney,top,z-.15,.143,0xe8e3d6,.22,.33);
   }
   function shire(){
-    if(study){
+    if(level){
       cottage(.04,-.15,1.04,0x0b5937);
       // El rebaño animado se dibuja aparte, sin duplicarlo al cambiar de nivel.
       if(near){
@@ -812,18 +812,19 @@ function bake(group){
     return geo;
   });
 }
-function prepare(type){
-  if(!cache.has(type))cache.set(type,generate(new T.Group(),false,type));
+const hasLevels = type => ['pasture','forest','mountains'].includes(type);
+function prepare(type,level){
+  const key=level?type+'/'+level:type;
+  if(!cache.has(key))cache.set(key,generate(new T.Group(),false,type,level));
+  return cache.get(key);
 }
-function boardTile(type,study){
-  const key=study?type+'/'+study:type;
-  if(!study)prepare(type);
-  else if(!cache.has(key))cache.set(key,generate(new T.Group(),false,type,study));
+function boardTile(type,level){
+  const layers=prepare(type,level);
   const group=new T.Group();
   group.rotation.y=Math.PI/6;
   group.scale.set(.952,type==='desert'?.75:.68,.952);
   group.position.y=.252;
-  cache.get(key).forEach((geo,i)=>{
+  layers.forEach((geo,i)=>{
     const material=i?new T.MeshBasicMaterial({vertexColors:true}):
       new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.96});
     const mesh=new T.Mesh(geo,material);
@@ -832,5 +833,22 @@ function boardTile(type,study){
   });
   return group;
 }
-root.Terrenos={atlas:(scene,original)=>generate(scene,original,null),prepare,boardTile};
+// Conservar mallas y materiales al cambiar de plano, incluso durante la producción.
+function playTile(type){
+  if(!hasLevels(type))return boardTile(type);
+  const close=prepare(type,'near'), distant=prepare(type,'far');
+  const g=boardTile(type,'near');
+  g.setDetail=fine=>{
+    const layers=fine?close:distant;
+    g.children.forEach((m,i)=>{
+      m.visible=!!layers[i];
+      if(m.visible)m.geometry=layers[i];
+    });
+  };
+  return g;
+}
+function detailAt(width,shortSide,fine){
+  return width>(fine?98:112) && width/shortSide>(fine?.245:.28);
+}
+root.Terrenos={hasLevels,playTile,detailAt,atlas:(scene,original)=>generate(scene,original,null),prepare,boardTile};
 })(window);

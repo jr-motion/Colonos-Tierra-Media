@@ -12,23 +12,23 @@
   function flock(meadows) {
     const wool = new T.Color(0xfff6dc), shade = new T.Color(0xe4d1ad);
     const face = new T.Color(0x392b2b), hoof = new T.Color(0x291e22);
-    const animals = [];
+    const animals = [], tiles = [];
     meadows.forEach((g,i) => {
       g.userData.relief.updateMatrix();
-      const tile = new T.Matrix4().makeTranslation(g.position.x,0,g.position.z)
-        .multiply(g.userData.relief.matrix);
+      const tile = new T.Matrix4();
+      tiles.push({g,tile});
       for (const side of [-1,1]) {
-        animals.push({tile,side,offset:2.73*i+(side>0?5.33:0),speed:.9+.043*i+side*.047});
+        animals.push({g,tile,side,offset:2.73*i+(side>0?5.33:0),speed:.9+.043*i+side*.047});
       }
     });
     const mesh = new T.InstancedMesh(new T.IcosahedronGeometry(1),
-      new T.MeshStandardMaterial({roughness:1,flatShading:true}),animals.length*16);
+      new T.MeshStandardMaterial({roughness:1,flatShading:true}),animals.length*12);
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     const body = new T.Matrix4(), neck = new T.Matrix4(), part = new T.Object3D();
-    let index = 0, last = -Infinity, previousDetail;
+    let index = 0, colored = 0, last = -Infinity, previousDetail, wasMoving = false;
 
     function bead(parent,color,x,y,z,w,h,d,angle=0) {
       part.position.set(x,y,z);
@@ -37,7 +37,7 @@
       part.updateMatrix();
       part.matrix.premultiply(parent);
       mesh.setMatrixAt(index,part.matrix);
-      if (previousDetail === undefined) mesh.setColorAt(index,color);
+      if (index >= colored) mesh.setColorAt(index,color);
       index++;
     }
 
@@ -76,21 +76,39 @@
       }
     }
 
-    function update(t,fine,visible=true) {
+    function update(t,fine,visible=true,moving=false) {
+      visible = visible && meadows[0].userData.relief.visible;
       const wasVisible = mesh.visible;
       mesh.visible = visible;
-      if (!visible || (wasVisible && previousDetail===fine && t>=last && t-last<1/(fine?30:14))) return;
-      const recolor = previousDetail!==fine;
-      if (recolor) previousDetail = undefined;
+      if (!visible || (wasVisible && !moving && !wasMoving && previousDetail===fine && t>=last && t-last<1/(fine?30:14))) return;
+      if (previousDetail !== fine) colored = 0;
       index = 0;
-      for (const animal of animals) pose(animal,t,fine);
+      // En la entrada cada prado gira, cambia de escala y aterriza por separado.
+      if (moving || wasMoving || last === -Infinity) {
+        for (const {g,tile} of tiles) {
+          g.updateMatrix();
+          tile.multiplyMatrices(g.matrix,g.userData.relief.matrix);
+        }
+      }
+      wasMoving = moving;
+      for (const animal of animals) {
+        if (animal.g.visible) pose(animal,t,fine);
+      }
       mesh.count = index;
       mesh.instanceMatrix.needsUpdate = true;
-      if (recolor) mesh.instanceColor.needsUpdate = true;
+      if (index > colored) {
+        mesh.instanceColor.needsUpdate = true;
+        colored = index;
+      }
       previousDetail = fine;
       last = t;
     }
-    return {mesh,update};
+    function dispose() {
+      mesh.dispose();
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+    return {mesh,update,dispose};
   }
   root.createFlock = flock;
 })(window);

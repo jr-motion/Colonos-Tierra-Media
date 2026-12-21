@@ -1108,7 +1108,9 @@
   const UI_ART = ['inicio/maquina', 'inicio/online', 'inicio/ajustes', 'inicio/reglas', 'inicio/oro', 'inicio/oscuro', 'inicio/corto', 'btn-gold', 'btn-dark', 'btn-empezar', 'btn-cambiar', 'btn-tirar', 'panel', 'divider', 'status', 'name-frame2', 'plaque', 'tab-on', 'tab-off', 'sel-on', 'sel-off', 'juego/menu', 'juego/costes', 'juego/cronica', 'ico-reglas']
     .concat(Object.values(TILE).map(t => 'juego/' + t), ['juego/estado','juego/turno','juego/jugador','juego/dock','juego/oro'], ['gondor', 'rohan', 'mordor', 'elfos', 'isengard', 'enanos'].flatMap(f => ['plq-' + f, 'crest-' + f]));
   async function boot() {
-    let done = 0; const total = UI_ART.length + 17 + 6;
+    const terrainJobs = Object.keys(S.TERRAIN).flatMap(type =>
+      Terrenos.hasLevels(type) ? [[type,'far'],[type,'near']] : [[type]]);
+    let done = 0; const total = UI_ART.length + 17 + terrainJobs.length;
     const tick = () => progress(8 + 80 * (++done / total));
     progress(6);
     const prefs = ls.get('tm-prefs'); if (prefs) { A.name = prefs.name || ''; A.faction = prefs.faction || 'gondor'; }
@@ -1120,9 +1122,9 @@
     await uiArt;
     await S.init($('#stage'), onPick);
     // Una maqueta por fotograma, antes de la animación de entrada.
-    for (const t of Object.keys(S.TERRAIN)) {
+    for (const [t,level] of terrainJobs) {
       await new Promise(resolve => requestAnimationFrame(resolve));
-      Terrenos.prepare(t);
+      Terrenos.prepare(t,level);
       tick();
     }
     Save.init();

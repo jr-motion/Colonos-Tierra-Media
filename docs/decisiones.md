@@ -1,16 +1,16 @@
 # Decisiones
 
-## Movimiento y detalle en el comparador (21-12-2026)
+## Movimiento y detalle en partida (21-12-2026)
 
-La propuesta mantiene dos ovejas por prado a cualquier distancia. Reservamos el huerto y los detalles del bosque para el plano cercano y mantenemos quieto el bosque para que el movimiento identifique los prados. La opción de reducir movimiento también se aplica al rebaño. La partida conserva las ovejas estáticas hasta revisar la propuesta en iPhone.
+La partida mantiene dos ovejas por prado a cualquier distancia. Reservamos el huerto y los detalles del bosque para el plano cercano y mantenemos quieto el bosque para que el movimiento identifique los prados. La opción de reducir movimiento también se aplica al rebaño. Las ocho ovejas comparten una malla y siguen la transformación de su loseta durante la entrada. Un prado sustituido por una imagen personalizada conserva esa imagen sin el rebaño.
 
 ## Legibilidad de las rutas (21-12-2026)
 
-La comparación se mantiene separada de las partidas. Los dos diseños usan las mismas posiciones, luz y cámara para distinguir las diferencias de relieve y contraste. El espacio de los caminos y los vértices tiene prioridad sobre la vegetación. La propuesta aclara los soportes de Isengard para que el puente oscuro se distinga de la roca. Se espera la revisión en móvil antes de aplicar esta dirección al juego.
+La comparación se mantiene separada de las partidas. Los dos diseños usan las mismas posiciones, luz y cámara para distinguir las diferencias de relieve y contraste. El espacio de los caminos y los vértices tiene prioridad sobre la vegetación. La propuesta aclara los soportes de Isengard para que el puente oscuro se distinga de la roca. Tras la aprobación de Juanlu, el tablero jugable usa estos soportes en los seis reinos y el nuevo relieve en las tres regiones revisadas. El comparador conserva el diseño anterior como referencia.
 
 ## Motor gráfico de la partida, fase 2 (21-12-2026)
 
-La partida comparte la geometría del atlas. Se reduce el detalle fino y se dejan estáticas las ovejas para no animar cuatro rebaños a la vez. La torre conserva sus tres recintos y el haz verde de la partida. Se adelanta la ficha de La Comarca para dejar visibles las puertas. Los sembrados llevan un molino y las colinas tienen terrazas rojizas para distinguir trigo y arcilla desde la cámara alta. Ninguna construcción decorativa da puntos ni ocupa un vértice.
+La partida comparte la geometría del atlas. El nivel lejano reduce el detalle fino sin perder las siluetas. La torre conserva sus tres recintos y el haz verde de la partida. Se adelanta la ficha de La Comarca para dejar visibles las puertas. Los sembrados llevan un molino y las colinas tienen terrazas rojizas para distinguir trigo y arcilla desde la cámara alta. Ninguna construcción decorativa da puntos ni ocupa un vértice.
 
 Se mantienen los GLB, las ilustraciones originales en el repositorio y las imágenes personalizadas como sustitución plana. El icono usa el mapa y el emblema dorado entregados por Juanlu.
 

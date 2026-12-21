@@ -9,13 +9,22 @@ T.ColorManagement.legacyMode = false;
 require(path.resolve('js/terrenos.js'));
 
 for (const type of ['pasture','forest','mountains']) {
+  const group = Terrenos.playTile(type);
+  const surface = group.children[0];
+  const material = surface.material;
   for (const mode of ['near','far']) {
-    const group = Terrenos.boardTile(type,mode);
+    group.setDetail(mode === 'near');
+    assert.equal(group.children[0],surface);
+    assert.equal(surface.material,material);
+    const layers = group.children.filter(m => m.visible);
+    const expected = Terrenos.prepare(type,mode);
+    assert.equal(layers.length,expected.length);
+    layers.forEach((m,i) => assert.equal(m.geometry,expected[i]));
     group.updateMatrixWorld(true);
     const vertex = new T.Vector3();
     const label = type + '/' + mode;
     let triangles = 0;
-    for (const mesh of group.children) {
+    for (const mesh of layers) {
       const geo = mesh.geometry;
       triangles += geo.index.count/3;
       const pos = geo.attributes.position;
@@ -41,7 +50,7 @@ for (const type of ['pasture','forest','mountains']) {
       for (let i=-20; i<=20; i++) for (let k=0; k<=8; k++) {
         const l = i*.0205, d = Math.sqrt(3)/2-.146*k/8;
         ray.ray.origin.set(c*d+s*l,2,s*d-c*l);
-        assert.equal(ray.intersectObject(group,true).length,0,label+' camino '+j);
+        assert.equal(ray.intersectObjects(layers,false).length,0,label+' camino '+j);
       }
     }
     console.log(label,triangles,'triángulos');
@@ -54,10 +63,10 @@ require(path.resolve('js/rebano.js'));
 const prados = Array.from({length:4}, (_,i) => {
   const tile = new T.Group();
   tile.position.set(i*2,0,0);
-  tile.userData.relief = Terrenos.boardTile('pasture','near');
+  tile.userData.relief = Terrenos.playTile('pasture');
   return tile;
 });
-const {mesh,update} = createFlock(prados);
+const {mesh,update,dispose} = createFlock(prados);
 const instance = new T.Matrix4(), point = new T.Vector3();
 for (const fine of [true,false]) {
   const parts = fine ? 12 : 3;
@@ -88,3 +97,40 @@ update(17,true,false);
 assert(!mesh.visible);
 update(17,true,true);
 assert(mesh.visible && mesh.count===96);
+
+// Mismo encuadre relativo en móvil y tableta, sin oscilar entre los umbrales.
+assert(!Terrenos.detailAt(84,400,true));
+assert(!Terrenos.detailAt(170,820,true));
+assert(Terrenos.detailAt(180,400,false));
+assert(Terrenos.detailAt(105,400,true));
+assert(!Terrenos.detailAt(105,400,false));
+for (const type of ['desert','fields','hills']) {
+  assert(!Terrenos.playTile(type).setDetail);
+}
+
+// Con el reloj fijo, el rebaño debe acompañar el volteo y el salto de entrada.
+const first = prados[0];
+const rest = new T.Matrix4();
+mesh.getMatrixAt(0,rest);
+prados.forEach(g => { g.visible = false; });
+update(17,true,true,true);
+assert.equal(mesh.count,0);
+first.visible = true;
+first.rotation.x = Math.PI*.6;
+first.position.y = 1.2;
+first.scale.setScalar(.6);
+update(17,true,true,true);
+assert.equal(mesh.count,24);
+mesh.getMatrixAt(0,instance);
+const expected = first.matrix.clone().multiply(rest);
+assert(instance.elements.every((x,i) => Math.abs(x-expected.elements[i])<1e-5));
+first.rotation.x = first.position.y = 0;
+first.scale.setScalar(1);
+prados.forEach(g => { g.visible = true; });
+update(17,true);
+mesh.getMatrixAt(0,instance);
+assert(rest.equals(instance) && mesh.count === 96);
+const version = mesh.instanceMatrix.version;
+update(17,true);
+assert.equal(mesh.instanceMatrix.version,version);
+dispose();
