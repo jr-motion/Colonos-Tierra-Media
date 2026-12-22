@@ -73,10 +73,3 @@ body:has(.modal.on .local) #title{visibility:hidden}
 @media(prefers-reduced-motion:no-preference){#voz:not([hidden]){animation:voz 4s both}}
 @keyframes voz{0%,100%{opacity:0}6%,88%{opacity:1}}
 #hud:has(#voz:not([hidden])) ~ #toast{top:calc(212px + var(--sa-t))}
-
-.casting{font-family:var(--serif)}
-.casting label{display:block;margin:10px 0;color:var(--gold2)}
-.casting select{width:100%;margin-top:4px;background:#182225;border-color:var(--line)}
-.casting .quote{display:flex;gap:14px;align-items:center;margin:20px 0 14px;font-size:19px;line-height:1.25}
-.casting img{width:48px;height:56px;object-fit:contain}
-.casting .row{justify-content:space-between}

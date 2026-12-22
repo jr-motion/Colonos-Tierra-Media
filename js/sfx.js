@@ -80,8 +80,7 @@
     [38,45,53,[65,64,62]], [34,41,50,[62,65,69]], [36,43,52,[67,62,64,67]],
     [33,45,52,[69,71,72,67]], [38,45,50,[65,64,62]]
   ];
-  let active=false, music=false, voices=false, bus=null, timer=0, step=0, next=0;
-  let speaking=null, watchdog=0, sampling=false;
+  let active=false, music=false, bus=null, timer=0, step=0, next=0;
   function phrase() {
     if (!bus) return;
     if (next < ctx.currentTime) next=ctx.currentTime+.06;
@@ -117,7 +116,7 @@
     if (!ctx) return;
     const play=on && active && music;
     if (play && !bus && ctx.state==='running') {
-      bus=ctx.createGain(); bus.gain.value=speaking ? .22 : .68;
+      bus=ctx.createGain(); bus.gain.value=.68;
       bus.connect(master); next=0; phrase();
     } else if (!play && bus) {
       clearTimeout(timer);
@@ -126,76 +125,9 @@
       setTimeout(()=>old.disconnect(),250);
     }
   }
-  function hush() {
-    if (!speaking) return;
-    clearTimeout(watchdog);
-    speaking=null; sampling=false;
-    root.speechSynthesis?.cancel();
-    if (bus) bus.gain.setTargetAtTime(.68,ctx.currentTime,.3);
-  }
-  // Solo voces instaladas. Algunas indican la calidad en el nombre y otras en el URI.
-  const profiles={
-    gondor:[0,.99], rohan:[1,1.04], mordor:[2,.92],
-    elfos:[3,.96], enanos:[4,1.02], isengard:[5,.97]
-  };
-  function localVoices() {
-    try {
-      return (root.speechSynthesis?.getVoices() || [])
-        .filter(v=>v.localService && /^es(?:$|[-_])/i.test(v.lang))
-        .map(v=>{
-          const name=v.name || v.lang, key=v.voiceURI || name+'/'+v.lang;
-          const tag=name+' '+key;
-          const quality=/premium|pr[eé]mium/i.test(tag) ? 3 :
-            /enhanced|mejorad|natural|neural/i.test(tag) ? 2 :
-            /compact|basic|básic|espeak|novelty/i.test(tag) ? 0 : 1;
-          return {v,key,name,score:quality+(/^es[-_]ES(?:$|[-_])/i.test(v.lang)?4:0)};
-        }).sort((a,b)=>b.score-a.score || a.name.localeCompare(b.name));
-    } catch { return []; }
-  }
-  function choose(list,id,key) {
-    const manual=list.find(item=>item.key===key);
-    if (manual || !list.length) return manual;
-    // Alternar timbres únicamente si hay varias voces de la mejor categoría.
-    const best=list.filter(item=>item.score===list[0].score);
-    return best[(profiles[id]?.[0] || 0)%best.length];
-  }
-  function stopSample() { if (sampling) hush(); }
-  function read(text,id,key,preview=false) {
-    if (!on || !root.speechSynthesis || (!preview && (!active || !voices))) return false;
-    if (preview) stopSample();
-    if (speaking) return false;
-    try {
-      const synth=root.speechSynthesis;
-      if (synth.speaking || synth.pending) return false;
-      const voice=choose(localVoices(),id,key)?.v;
-      if (!voice) return false;
-      const line=new SpeechSynthesisUtterance(text.replace(/Nazgûl/g,'Nazgúl'));
-      line.lang=voice.lang; line.voice=voice; line.volume=.78;
-      // Conservar el timbre original y dejar que la voz interprete la puntuación.
-      line.pitch=1;
-      line.rate=profiles[id]?.[1] || 1;
-      line.onend=line.onerror=()=>{
-        if (speaking!==line) return;
-        clearTimeout(watchdog); speaking=null; sampling=false;
-        if (bus) bus.gain.setTargetAtTime(.68,ctx.currentTime,.32);
-      };
-      speaking=line; sampling=preview;
-      if (bus) bus.gain.setTargetAtTime(.18,ctx.currentTime,.07);
-      watchdog=setTimeout(hush,5400);
-      synth.speak(line);
-      return true;
-    } catch { hush(); return false; }
-  }
   root.Sfx = {
-    say:(text,id,key)=>read(text,id,key),
-    sample:(text,id,key)=>read(text,id,key,true),
-    stopSample, localVoices, choose,
-    session(playing, ambient, speech) {
-      active=playing; music=ambient; voices=speech;
-      if (active && on && voices) {
-        try { root.speechSynthesis?.getVoices(); } catch { /* Sólo subtítulos. */ }
-      }
-      if (!active || !voices) hush();
+    session(playing, ambient) {
+      active=playing; music=ambient;
       mix();
     },
     track(buffer, offset) {
@@ -217,7 +149,6 @@
     set(v) {
       on=!!v;
       if (master) master.gain.setTargetAtTime(on ? .55 : 0,ctx.currentTime,.025);
-      if (!on) hush();
       mix();
     },
     get on() { return on; },

@@ -4,7 +4,7 @@
 
 La pantalla de reinos sustituye a la portada sin fundido. Si falla la descarga de una placa se conserva el texto durante esa apertura, para evitar que el botón cambie ante el jugador.
 
-Durante la partida suena una composición propia. Música ambiente y voces se activan por defecto y tienen interruptores independientes bajo Sonido general. La voz local lee la misma frase del bot que aparece escrita. Si no está disponible o ya se está leyendo otra, se conserva el texto sin esperar. La IA nunca depende del audio.
+Durante la partida suena una composición propia. Música ambiente tiene un interruptor independiente bajo Sonido general. La IA nunca depende del audio.
 
 Se sustituye únicamente la torre del fondo por una corona creada en código para que el Ojo animado encaje entre las agujas. Se conservan los GLB del usuario, las vistas del atlas y la ciudad de Mordor. Un solo aro difuso sigue al haz y se aviva al encontrar destino. El centro queda despejado para leer el número.
 
@@ -146,6 +146,6 @@ Se mantienen los seis segundos de la secuencia y el reparto de la partida. Se el
 
 Los indicadores de selección crecen una sola vez por conjunto de destinos. Repetir la actualización del mismo conjunto conserva el progreso. La bruma del mar utiliza una sola transición para que la zona bajo la torre se funda con el horizonte.
 
-### 22-12-2026 · Voces locales de los reinos
+### 23-12-2026 · Diálogos solo en pantalla
 
-Se elimina el cambio artificial de tono que hacía sonar robóticas las frases. Se conserva la cadencia de cada reino con ajustes leves de velocidad. Se da prioridad al castellano de España y se permite escuchar y guardar una voz local por reino. La selección es propia de cada dispositivo y no se comparte con otros jugadores. Los diálogos se mantienen disponibles como texto y el juego no envía frases a servicios externos.
+Se retira la síntesis de voz porque los timbres del dispositivo no encajan con los personajes. Se conservan las frases de cada reino, las respuestas de comercio y la accesibilidad de los avisos. El doblaje queda aplazado.

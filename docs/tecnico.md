@@ -4,8 +4,8 @@
 
 - `prepareKingdoms` decodifica las doce caras y el marco durante la carga. Si al abrir faltan imágenes, espera como máximo 800 ms. Inserta ambas caras juntas o mantiene el texto. `partida.css` oculta la portada y anula el fundido solo para la configuración local.
 - `crownMesh` genera una malla de 1664 triángulos. La altura local controla el fundido hacia el horizonte. Doce velos rodean la cima. `Despertar.irisFrame` comparte una textura para la entrada y la partida, también al continuar. `poolTex` incluye el aro de luz y evita que el relieve lo oculte. La intensidad responde al estado del arrastre y a la distancia a la región válida más próxima.
-- `Sfx.session` gestiona el ambiente al entrar en partida, pausar, volver a la portada y ocultar la página. Web Audio programa un compás de seis pulsos por vez. `Sfx.say` selecciona una voz local en español, con preferencia por es-ES. Conserva el tono original, ajusta ligeramente la velocidad por reino y atenúa el ambiente durante la lectura. La pronunciación de Nazgûl se adapta solo en la lectura. No mantiene una cola. El límite de 5,4 s es inferior al intervalo mínimo entre frases.
-- `node tests/sonido.cjs` comprueba la lógica con dobles de audio y voz. La mezcla de los tres impactos simultáneos, el vuelo y la música también se renderizó con OfflineAudioContext. El selector a 400 × 820 se midió al abrir y en los dos fotogramas siguientes. La corona se renderizó por separado en GLES. Queda la revisión del conjunto en iPhone.
+- `Sfx.session` gestiona el ambiente al entrar en partida, pausar, volver a la portada y ocultar la página. Web Audio programa un compás de seis pulsos por vez.
+- `node tests/sonido.cjs` comprueba la lógica con dobles de audio. La mezcla de los tres impactos simultáneos, el vuelo y la música también se renderizó con OfflineAudioContext. El selector a 400 × 820 se midió al abrir y en los dos fotogramas siguientes. La corona se renderizó por separado en GLES. Queda la revisión del conjunto en iPhone.
 
 ## Entrada en partida (21-12-2026)
 
@@ -45,11 +45,9 @@ Con puntero grueso o lado corto inferior a 700 px, la resolución adaptativa par
 
 Verificado con Chromium y WebGL por software a 400 × 820 en partida local con cuatro jugadores, cámara inclinada y modo ligero a 820 × 400. Pasan `node --check js/scene.js` y `node tests/reinos.js 3 90000` (360 partidas). Falta medir en Safari de iPhone.
 
-## Selección de voces (22-12-2026)
+## Diálogos en pantalla (23-12-2026)
 
-En Ajustes → Elegir voces, `Sfx.localVoices` consulta las voces locales en español. La selección automática ordena primero por es-ES y después por indicios de calidad en el nombre o URI. Si hay empate reparte las voces entre reinos. Las etiquetas son orientativas y dependen del sistema. El menú escucha `voiceschanged` mientras está abierto. Cada elección se guarda en `tm-settings.cast` por reino. Si una voz deja de estar disponible, la partida usa la automática o mantiene los subtítulos.
-
-Las muestras usan frases de `Voces.sample`, se inician con un toque y se cancelan al salir o cambiar de selección. No modifican el turno ni el historial narrativo. Se probaron con voces simuladas en Node y a 400 × 820, incluida la recarga de las preferencias. La prueba auditiva depende del dispositivo.
+`Voces.create` decide las frases por contexto. La interfaz las muestra en el aviso de partida o en el comercio. Se ignoran las claves antiguas `voices` y `cast` de `tm-settings`. El juego no consulta el sintetizador ni atenúa la música al mostrar texto.
 
 ## Validación de voces (19-12-2026)
 
