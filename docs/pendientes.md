@@ -1,6 +1,8 @@
 # Pendientes (en orden de prioridad)
 
 ## Ahora
+- [x] Conservar el tono natural del sintetizador, priorizar voces de calidad en castellano y permitir escuchar y guardar una voz por reino en Ajustes.
+- [ ] En Safari de iPhone comprobar las opciones que ofrece el dispositivo en «Elegir voces» y escuchar los seis ejemplos. Revisar la naturalidad y la pronunciación de Nazgûl durante la partida. Las pruebas automáticas usan voces simuladas.
 - [x] Suavizar el crecimiento del relieve, el aterrizaje del Nazgûl y la transición de la bruma de Barad-dûr al agua. Eliminar el primer dibujo a escala completa de los puntos de poblado.
 - [ ] En un iPhone, revisar en frío el giro de la cámara frente a Barad-dûr y la fluidez de las losetas y del Nazgûl en ambas calidades. Comparar la primera selección de poblado al dejar terminar la entrada y al saltarla.
 - [x] Mostrar las placas juntas al abrir el selector, incorporar música y voces locales, renovar los impactos y el vuelo del Nazgûl. Modelar la cima de fondo y señalar el foco sobre el terreno.

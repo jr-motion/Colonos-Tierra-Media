@@ -33,6 +33,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
+| 22-12-2026 | Codex | Fase 2. Voces sin alteración de tono, preferencia por voces locales mejoradas y prueba por reino desde Ajustes. |
 | 22-12-2026 | Codex | Fase 2. Entrada continua del terreno y el Nazgûl, puntos de selección sin destello y transición de la bruma al mar. |
 | 22-12-2026 | Codex | Fase 2. Selector de reinos sin fundido, música ambiente y voces locales, efectos de caída y vuelo, cima de Barad-dûr en 3D y aro de luz. |
 | 21-12-2026 | Codex | Fase 2. «El despertar» abre cada partida nueva con su reparto real. Salto con un toque y acceso directo a guardados. |

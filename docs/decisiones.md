@@ -145,3 +145,7 @@ Se mantienen fijos la torre y el encuadre para comparar la silueta completa con 
 Se mantienen los seis segundos de la secuencia y el reparto de la partida. Se elige el detalle del plano final desde el inicio para evitar sustituir mallas durante el vuelo del Nazgûl. En móvil esto reduce el detalle fino de la toma cercana. Una vez en juego el detalle vuelve a depender del zoom.
 
 Los indicadores de selección crecen una sola vez por conjunto de destinos. Repetir la actualización del mismo conjunto conserva el progreso. La bruma del mar utiliza una sola transición para que la zona bajo la torre se funda con el horizonte.
+
+### 22-12-2026 · Voces locales de los reinos
+
+Se elimina el cambio artificial de tono que hacía sonar robóticas las frases. Se conserva la cadencia de cada reino con ajustes leves de velocidad. Se da prioridad al castellano de España y se permite escuchar y guardar una voz local por reino. La selección es propia de cada dispositivo y no se comparte con otros jugadores. Los diálogos se mantienen disponibles como texto y el juego no envía frases a servicios externos.
