@@ -1,5 +1,13 @@
 # Decisiones
 
+## Selector, sonido y mirada (22-12-2026)
+
+La pantalla de reinos sustituye a la portada sin fundido. Si falla la descarga de una placa se conserva el texto durante esa apertura, para evitar que el botón cambie ante el jugador.
+
+Durante la partida suena una composición propia. Música ambiente y voces se activan por defecto y tienen interruptores independientes bajo Sonido general. La voz local lee la misma frase del bot que aparece escrita. Si no está disponible o ya se está leyendo otra, se conserva el texto sin esperar. La IA nunca depende del audio.
+
+Se sustituye únicamente la torre del fondo por una corona creada en código para que el Ojo animado encaje entre las agujas. Se conservan los GLB del usuario, las vistas del atlas y la ciudad de Mordor. Un solo aro difuso sigue al haz y se aviva al encontrar destino. El centro queda despejado para leer el número.
+
 ## Entrada en partida (21-12-2026)
 
 «El despertar» sustituye a la caída en espiral. El juego sortea el tablero una sola vez. La animación lee ese reparto y el Ojo sigue al Nazgûl hasta Minas Morgul. Solo el visor de ensayo usa un tablero fijo para poder comparar tomas.

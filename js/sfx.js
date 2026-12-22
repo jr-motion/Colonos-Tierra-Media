@@ -3,10 +3,10 @@
   let ctx = null, master = null, on = true, nb = null;
   function ac() {
     if (!ctx) {
-      try { ctx = new (root.AudioContext || root.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination); }
+      try { ctx = new (root.AudioContext || root.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination); ctx.onstatechange=mix; }
       catch (e) { return null; }
     }
-    if (ctx.state === 'suspended') ctx.resume().catch(() => { });
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => { });
     return ctx;
   }
   function noiseBuf() {
@@ -36,17 +36,36 @@
     thud(v) { v = Math.min(1, v || 0.5); tone(110, 'sine', 0.1, 0.35 * v, 0, 70); noise('lowpass', 900, 1, 0.06, 0.25 * v); },
     coin() { tone(1320, 'sine', 0.12, 0.13); tone(1980, 'sine', 0.18, 0.09, 0.05); },
     card() { noise('highpass', 2500, 0.8, 0.13, 0.14, 0, 6000); },
-    build() { this.tok(1); tone(660, 'sine', 0.2, 0.08, 0.06); tone(990, 'sine', 0.25, 0.06, 0.12); },
+    build() { tone(660, 'sine', 0.2, 0.08, 0.06); tone(990, 'sine', 0.25, 0.06, 0.12); },
     whoosh() { noise('bandpass', 300, 1.2, 0.6, 0.35, 0, 2200); },
+    // Impacto, caja de resonancia y segundo contacto del rebote.
+    place(kind) {
+      const base = {r:308,s:204,c:145}[kind] * (.97 + .06*Math.random());
+      const mass = kind === 'r' ? .74 : 1;
+      for (const [at,v] of [[0,mass],[.265,.23*mass]]) {
+        noise('bandpass',base*6,1.3,.049,.35*v,at,base*2);
+        tone(base,'sine',.17,.39*v,at,base*.69);
+        tone(base*2.36,'sine',.095,.13*v,at+.004,base*2.1);
+        tone(base*3.71,'sine',.072,.07*v,at+.009);
+      }
+    },
     shriek() {
-      const t = ctx.currentTime, o = ctx.createOscillator(), o2 = ctx.createOscillator(), fl = ctx.createBiquadFilter(), lfo = ctx.createOscillator(), lg = ctx.createGain();
-      o.type = 'sawtooth'; o2.type = 'square'; fl.type = 'bandpass'; fl.Q.value = 6; fl.frequency.value = 1800;
-      o.frequency.setValueAtTime(700, t); o.frequency.exponentialRampToValueAtTime(1600, t + 0.35); o.frequency.exponentialRampToValueAtTime(900, t + 1.2);
-      o2.frequency.setValueAtTime(733, t); o2.frequency.exponentialRampToValueAtTime(1690, t + 0.4); o2.frequency.exponentialRampToValueAtTime(860, t + 1.2);
-      lfo.frequency.value = 23; lg.gain.value = 60; lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
-      const g = gainEnv(t, 0.08, 1.15, 0.16); o.connect(fl); o2.connect(fl); fl.connect(g);
-      [o, o2, lfo].forEach(x => { x.start(t); x.stop(t + 1.35); });
-      noise('bandpass', 3000, 2, 1.1, 0.1, 0, 1200);
+      // Dos silbidos que se separan en el ascenso y caen sobre el aire grave.
+      const t=ctx.currentTime;
+      for (const [ratio,delay,peak] of [[1,0,.129],[1.49,.062,.047],[2.013,.11,.027]]) {
+        const osc=ctx.createOscillator(), at=t+delay;
+        osc.type='sine';
+        osc.frequency.setValueAtTime(268*ratio,at);
+        for (const [s,hz] of [[.28,543],[.44,781],[.54,714],[.61,744],[.94,418],[1.36,171]])
+          osc.frequency.exponentialRampToValueAtTime(hz*ratio,at+s);
+        const env=ctx.createGain();
+        env.gain.setValueAtTime(0,at);
+        env.gain.linearRampToValueAtTime(peak,at+.38);
+        env.gain.exponentialRampToValueAtTime(.0001,at+1.43);
+        osc.connect(env);env.connect(master);osc.start(at);osc.stop(at+1.46);
+      }
+      noise('lowpass',570,.8,1.5,.4,0,94);
+      noise('bandpass',1700,1.4,1.2,.23,.27,490);
     },
     rumble() { tone(46, 'sine', 2.2, 0.5, 0, 38); tone(69, 'sawtooth', 1.6, 0.06, 0.1, 50); noise('lowpass', 160, 0.7, 2.2, 0.45); },
     boom() { noise('lowpass', 1400, 0.7, 0.5, 0.4, 0, 120); for (let i = 0; i < 9; i++) noise('highpass', 4000, 1, 0.03, 0.12, 0.25 + Math.random() * 0.6); },
@@ -55,7 +74,98 @@
     flip() { noise('bandpass', 1200, 2, 0.12, 0.12, 0, 3000); }
   };
   let lastClack = 0;
+  // Sobre un pedal de re. Cada compás tiene seis pulsos y sólo se programa el siguiente.
+  const bars = [
+    [38,45,53, [62,69,72,76]], [36,43,52,[74,67,64]], [31,43,50,[59,62,69,67]],
+    [38,45,53,[65,64,62]], [34,41,50,[62,65,69]], [36,43,52,[67,62,64,67]],
+    [33,45,52,[69,71,72,67]], [38,45,50,[65,64,62]]
+  ];
+  let active=false, music=false, voices=false, bus=null, timer=0, step=0, next=0;
+  let speaking=null, watchdog=0;
+  function phrase() {
+    if (!bus) return;
+    if (next < ctx.currentTime) next=ctx.currentTime+.06;
+    if (next < ctx.currentTime+1) {
+      const [bass,fifth,third,melody]=bars[step%bars.length];
+      const beat=.92, pass=Math.floor(step/bars.length)%3;
+      function note(key,offset,attack,length,volume,wave='sine',detune=0) {
+        const t=next+beat*offset, end=t+length;
+        const o=ctx.createOscillator(), env=ctx.createGain();
+        o.type=wave; o.frequency.value=440*2**((key-69)/12);
+        o.detune.value=detune;
+        env.gain.setValueAtTime(0,t);
+        env.gain.linearRampToValueAtTime(volume,t+attack);
+        env.gain.exponentialRampToValueAtTime(.0001,end);
+        o.connect(env); env.connect(bus); o.start(t); o.stop(end+.03);
+      }
+      note(bass,0,1.72,8.6,.096,'triangle');
+      note(fifth,.07,2.4,9,.063);
+      note(third,.42,2.1,7.8,.051);
+      note(third,.45,2.5,8.1,.035,'sine',-6);
+      if (pass!==1 || step%2) melody.forEach((key,i)=>{
+        const at=[.35,1.85,3.35,4.1][i];
+        note(key,at,.026,3.2,.064/(1+i*.24));
+        note(key+12,at,.009,1.14,.017);
+        note(key,at+.54,.11,2.7,.013);
+      });
+      if (pass && step%2===0) note(melody[0]-12,1,1.3,5.7,.047,'triangle');
+      step++; next+=6*beat;
+    }
+    timer=setTimeout(phrase,Math.max(250,1000*(next-ctx.currentTime-.7)));
+  }
+  function mix() {
+    if (!ctx) return;
+    const play=on && active && music;
+    if (play && !bus && ctx.state==='running') {
+      bus=ctx.createGain(); bus.gain.value=speaking ? .22 : .68;
+      bus.connect(master); next=0; phrase();
+    } else if (!play && bus) {
+      clearTimeout(timer);
+      const old=bus;bus=null;
+      old.gain.setTargetAtTime(0,ctx.currentTime,.045);
+      setTimeout(()=>old.disconnect(),250);
+    }
+  }
+  function hush() {
+    if (!speaking) return;
+    clearTimeout(watchdog);
+    speaking=null;
+    root.speechSynthesis?.cancel();
+    if (bus) bus.gain.setTargetAtTime(.68,ctx.currentTime,.3);
+  }
+  function say(text,id) {
+    if (!active || !voices || !on || speaking || !root.speechSynthesis) return;
+    try {
+      const synth=root.speechSynthesis;
+      if (synth.speaking || synth.pending) return;
+      const available=synth.getVoices().filter(v=>v.localService && /^es[-_]/i.test(v.lang));
+      const voice=available.find(v=>/^es[-_]ES$/i.test(v.lang)) || available[0];
+      if (!voice) return;
+      const line=new SpeechSynthesisUtterance(text);
+      line.lang=voice.lang; line.voice=voice; line.volume=.78;
+      [line.pitch,line.rate]=({gondor:[.94,.97],rohan:[1,1.02],elfos:[1.07,.94],
+        enanos:[.88,1.01],mordor:[.81,.91],isengard:[.91,.94]})[id] || [1,1];
+      line.onend=line.onerror=()=>{
+        if (speaking!==line) return;
+        clearTimeout(watchdog); speaking=null;
+        if (bus) bus.gain.setTargetAtTime(.68,ctx.currentTime,.32);
+      };
+      speaking=line;
+      if (bus) bus.gain.setTargetAtTime(.18,ctx.currentTime,.07);
+      watchdog=setTimeout(hush,5400);
+      synth.speak(line);
+    } catch { hush(); }
+  }
   root.Sfx = {
+    say,
+    session(playing, ambient, speech) {
+      active=playing; music=ambient; voices=speech;
+      if (active && on && voices) {
+        try { root.speechSynthesis?.getVoices(); } catch { /* Sólo subtítulos. */ }
+      }
+      if (!active || !voices) hush();
+      mix();
+    },
     track(buffer, offset) {
       if (!on || !ac() || ctx.state !== 'running' || offset >= buffer.duration) return;
       const node = ctx.createBufferSource();
@@ -72,8 +182,13 @@
         if (S[name]) S[name](a);
       } catch (e) { }
     },
-    set(v) { on = !!v; },
+    set(v) {
+      on=!!v;
+      if (master) master.gain.setTargetAtTime(on ? .55 : 0,ctx.currentTime,.025);
+      if (!on) hush();
+      mix();
+    },
     get on() { return on; },
-    unlock() { if (on) ac(); }
+    unlock() { if (on && ac()) mix(); }
   };
 })(window);

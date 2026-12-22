@@ -1,6 +1,8 @@
 # Pendientes (en orden de prioridad)
 
 ## Ahora
+- [x] Mostrar las placas juntas al abrir el selector, incorporar música y voces locales, renovar los impactos y el vuelo del Nazgûl. Modelar la cima de fondo y señalar el foco sobre el terreno.
+- [ ] En Safari de iPhone comprobar la primera apertura del selector en frío, la disponibilidad de voz española y el balance entre voz, música y efectos. Revisar la bruma de la cima y el aro al arrastrar por montañas y bosques.
 - [x] Disipar la onda de «El despertar» y sincronizar el Ojo animado del atlas con el haz desde el primer plano.
 - [x] Preparar el ensayo independiente de entrada «El despertar» en `despertar.html`.
 - [x] Integrar «El despertar» con el reparto real, el ajuste de sonido y el salto al primer turno. Comprobar los 19 destinos del haz.
@@ -8,7 +10,7 @@
 - [x] Animar las ovejas y ampliar los detalles de La Comarca y Lothlórien en la propuesta del comparador.
 - [x] Probar una variante de La Comarca, Erebor y Lothlórien con construcciones de cuatro reinos en `caminos.html`.
 - [x] Integrar la propuesta aprobada en la partida. La Comarca, Lothlórien y Erebor cambian de detalle al acercar la cámara. Los seis reinos usan los nuevos soportes.
-- [ ] En Safari de iPhone, revisar la transición de detalle durante la producción y el vuelo del Nazgûl. Verificar las ovejas al voltear las losetas y con «Reducir movimiento». Comprobar la lectura de las rutas en una partida avanzada.
+- [ ] En Safari de iPhone, revisar la transición de detalle durante la producción y el vuelo del Nazgûl. Verificar las ovejas al emerger las losetas y con «Reducir movimiento». Comprobar la lectura de las rutas en una partida avanzada.
 - [x] Motor gráfico, fase 1. Océano animado, luces del atlas, sombras y bruma en el tablero jugable.
 - [ ] Validar en Safari de iPhone la fluidez de entrada, giro y zoom, los reflejos en los puertos, las sombras de las piezas y la pausa con ambas calidades.
 - [x] Fase 2 del motor gráfico. Integrar los seis terrenos en las 19 losetas y añadir el icono aportado por Juanlu.

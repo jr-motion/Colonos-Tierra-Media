@@ -1,5 +1,12 @@
 # Técnico
 
+## Selector, corona y audio (22-12-2026)
+
+- `prepareKingdoms` decodifica las doce caras y el marco durante la carga. Si al abrir faltan imágenes, espera como máximo 800 ms. Inserta ambas caras juntas o mantiene el texto. `partida.css` oculta la portada y anula el fundido solo para la configuración local.
+- `crownMesh` genera una malla de 1664 triángulos. La altura local controla el fundido hacia el horizonte. Doce velos rodean la cima. `Despertar.irisFrame` comparte una textura para la entrada y la partida, también al continuar. `poolTex` incluye el aro de luz y evita que el relieve lo oculte. La intensidad responde al estado del arrastre y a la distancia a la región válida más próxima.
+- `Sfx.session` gestiona el ambiente al entrar en partida, pausar, volver a la portada y ocultar la página. Web Audio programa un compás de seis pulsos por vez. `Sfx.say` selecciona una voz local en español, con preferencia por es-ES. Ajusta tono y velocidad por reino y atenúa el ambiente durante la lectura. No mantiene una cola. El límite de 5,4 s es inferior al intervalo mínimo entre frases.
+- `node tests/sonido.cjs` comprueba la lógica con dobles de audio y voz. La mezcla de los tres impactos simultáneos, el vuelo y la música también se renderizó con OfflineAudioContext. El selector a 400 × 820 se midió al abrir y en los dos fotogramas siguientes. La corona se renderizó por separado en GLES. Queda la revisión del conjunto en iPhone.
+
 ## Entrada en partida (21-12-2026)
 
 `js/despertar.js` contiene la secuencia de seis segundos y su música. `Scene3D.build` recibe el estado de la partida. `Despertar.create` anima sus hexágonos, barcos, números y destino del Nazgûl. Solo `js/ensayo.js`, cargado desde `despertar.html`, define un reparto fijo y controles de reproducción.
@@ -123,7 +130,7 @@ Hasta el 18-12-2026 el original estaba en un artifact de claude.ai; las mencione
 - `aimEye(ids)` (desde `spots()` de app.js en la fase `robber`) activa el modo apuntar; `aimEye(null)` lo quita. El arrastre se escucha en **fase de captura** del lienzo y pone `controls.enabled = false` antes de que OrbitControls empiece a girar. Al soltar, se ajusta a la región válida más cercana y llama a `onPick('aim', hex)`; app.js guarda `A.aim` y la barra de estado muestra «Enviar al Nazgûl» (`data-x="robber-ok"`).
 - En `sync`, si el Nazgûl cambia de región, la luz barre hasta allí (salvo que ya esté apuntada ahí).
 - Pruebas: `Scene3D.eyeHex()` (−2 fuera del modo apuntar) y `Scene3D.eyePos()`.
-- v12: el cono es una malla propia (`coneShape`) con el aro de abajo horizontal sobre el suelo y el de arriba en el Ojo. La entrada mantiene `eye.k` en 1 desde el primer plano. La torre (`makeTower`/`towerStep`) carga mordor.glb, la desvanece por altura con `onBeforeCompile` (uniform `uCut`, `discard` por debajo) y la rodea de 22 sprites oscuros; se apaga si la cámara mira desde su lado.
+- v12: el cono es una malla propia (`coneShape`) con el aro de abajo horizontal sobre el suelo y el de arriba en el Ojo. La entrada mantiene `eye.k` en 1 desde el primer plano. La corona de fondo usa la malla de `crownMesh` y mantiene el Ojo en su centro.
 - Lecho de la isla: llano hasta 0,11 del borde de las losetas, luego baja (SHORE = 0,21). Si baja desde el mismo borde salen dientes de sierra.
 - Sombras: mapa 4096 si la pantalla mide ≥ 700 px de lado corto, si no 2048; cámara de sombra ±5,6.
 - Cámara en vertical: fov 52 y `homeCam` calcula la distancia para que quepan 4,75 u a lo ancho; la niebla sigue a la distancia de la cámara.

@@ -975,7 +975,7 @@
       o.rotation.y = Math.atan2(V.x, V.z) + Math.PI;
       o.userData.ry = o.rotation.y;
       pieceG.add(o); pieces.v[v] = { k: b.k, p: b.p, o };
-      if (animate) { drop(o, 0.25); if (b.k === 'c') after(0.55, () => sparkle(V.x, V.z, '#ffd36a', 46)); }
+      if (animate) { drop(o, 0.25, b.k); if (b.k === 'c') after(0.55, () => sparkle(V.x, V.z, '#ffd36a', 46)); }
     }
     for (const v in pieces.v) if (!st.b[v]) { pieceG.remove(pieces.v[v].o); delete pieces.v[v]; }
     for (const e in st.r) {
@@ -983,7 +983,7 @@
       const E = G.E[e], o = makePiece(fac(st.r[e]), 'r');
       o.position.set(E.x, 0.25, E.z); o.rotation.y = -E.ang; o.userData.ry = o.rotation.y;
       pieceG.add(o); pieces.e[e] = { o };
-      if (animate) drop(o, 0.25);
+      if (animate) drop(o, 0.25, 'r');
     }
     for (const e in pieces.e) if (st.r[e] === undefined) { pieceG.remove(pieces.e[e].o); delete pieces.e[e]; }
     // El Nazgûl solo se mueve si cambia de región (antes comparaba la posición, y el balanceo en reposo la hacía distinta en cada sync)
@@ -1020,10 +1020,10 @@
   const easeInOut = x => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
   const easeOutBack = x => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
 
-  function drop(o, y0) {
+  function drop(o, y0, kind) {
     o.position.y = y0 + 2.2; o.scale.setScalar(0.4);
     tween(0.75, k => { o.position.y = y0 + 2.2 * (1 - easeOutBounce(k)); o.scale.setScalar(0.4 + 0.6 * Math.min(1, k * 1.6)); });
-    after(0.28, () => SFX('tok', 0.9));
+    after(0.273, () => SFX('place', kind));
     dust(o.position.x, o.position.z, 0.3);
   }
   const dustGeo = new T.SphereGeometry(0.03, 5, 4);
@@ -1498,19 +1498,20 @@
      Haz de luz (como el foco de la película) que sale del Ojo, al fondo del tablero, y alumbra la región del Nazgûl de forma continua.
      Al mover el Nazgûl, el jugador arrastra el círculo de luz hasta la región que quiere vigilar. */
   const EYE_O = new T.Vector3(0, 6.4, -10.2);
-  const TOWER_URL = '54d56d7e6d299437296c8cf723be1087'; // mordor.glb: la primera Barad-dûr del usuario, con el Ojo en la cima
   let eye = null, aim = null;
   function poolTex() {
     const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d');
     let gr = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
-    gr.addColorStop(0, 'rgba(255,214,140,.95)'); gr.addColorStop(0.45, 'rgba(255,170,70,.6)'); gr.addColorStop(0.78, 'rgba(255,110,30,.42)');
-    gr.addColorStop(0.86, 'rgba(255,150,60,.75)'); gr.addColorStop(0.92, 'rgba(255,90,20,.25)'); gr.addColorStop(1, 'rgba(255,60,0,0)');
+    // Un borde de ámbar con centro libre. Radio 0,68 dentro de la loseta.
+    for(const [at,color] of [[0,'#ffb5543a'],[.47,'#ff9b352a'],[.64,'#ff8b282e'],
+      [.69,'#ffaf4560'],[.735,'#ffdf95ef'],[.76,'#ffce78c8'],[.805,'#ff991f42'],
+      [.9,'#ff841014'],[1,'#ff771000']]) gr.addColorStop(at,color);
     g.fillStyle = gr; g.fillRect(0, 0, n, n);
     const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t;
   }
   function makeEyeBeam() {
     const g = new T.Group(); g.visible = false;
-    const pm = new T.MeshBasicMaterial({ map: poolTex(), transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+    const pm = new T.MeshBasicMaterial({ map: poolTex(), depthTest:false, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending, fog: false });
     const pool = new T.Mesh(new T.CircleGeometry(1, 48), pm); pool.rotation.x = -Math.PI / 2; pool.renderOrder = 4;
     const cm = new T.ShaderMaterial({
       uniforms: { uT: { value: 0 }, uA: { value: 0.3 }, uC: { value: new T.Color('#ff8a2a') } },
@@ -1523,7 +1524,7 @@
         '  float dust = 0.8 + 0.2 * sin(vH * 46.0 - uT * 5.0) * sin(vH * 13.0 + uT * 1.7);\n' +
         '  float a = uA * len * dust * (0.5 * body + 1.1 * core);\n' +
         '  vec3 col = mix(uC, vec3(1.0, 0.78, 0.45), core);\n' +
-        '  gl_FragColor = vec4(col, a); }',
+        '  gl_FragColor = vec4(col, a * smoothstep(0., .26, vH)); }',
       transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide
     });
     /* cono oblicuo: arriba un aro pequeño en el Ojo, abajo el círculo del suelo (horizontal). Así el haz acaba justo sobre el tablero
@@ -1539,73 +1540,150 @@
     const eyeS = new T.Sprite(em); eyeS.scale.setScalar(1.3); eyeS.position.copy(EYE_O); eyeS.renderOrder = 7;
     const halo = new T.Sprite(new T.SpriteMaterial({ map: smokeTex, color: '#ff2a00', transparent: true, opacity: 0.35, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
     halo.scale.setScalar(4.2); halo.position.copy(EYE_O); halo.renderOrder = 6;
-    const ring = new T.Mesh(new T.TorusGeometry(0.62, 0.035, 6, 6), new T.MeshBasicMaterial({ color: '#ffcf7a', transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
-    ring.rotation.x = Math.PI / 2; ring.visible = false;
     const light = new T.SpotLight('#ffa64d', 0, 0, 0.16, 0.6, 1.2);
-    // Intensidad cero durante la entrada. Mantener el número de luces evita compilar dos variantes.
-    g.add(pool, cone); scene.add(g, light, light.target); scene.add(ring);
-    eye = { g, pool, cone, cm, pm, eyeS, halo, ring, light, pos: new T.Vector3(0, 0.262, 0), r: 0.92, k: 0 };
+    // Mantener el número de luces evita compilar dos variantes.
+    g.add(pool, cone); scene.add(g, light, light.target);
+    eye = { g, pool, cone, cm, pm, eyeS, halo, light, pos: new T.Vector3(0, 0.262, 0), r: 0.92, k: 0 };
     makeTower();
+    // Incluir el material del iris en el precalentado, incluso al continuar.
+    root.Despertar?.irisFrame(eye,camera,EYE_O,0,1,0,reducedMotion.matches);
   }
-  /* Barad-dûr entre tinieblas: la torre se alza en el mar, al fondo, envuelta en nubes negras; solo se ven bien la cima y el Ojo.
-     Es el origen del haz. Si la cámara gira hacia ese lado, la torre se desvanece para no tapar el tablero. */
-  let tower = null;
-  function makeTower() {
-    const g = new T.Group(); g.position.set(EYE_O.x, 0, EYE_O.z);
-    const clouds = [], N = 22;
-    for (let i = 0; i < N; i++) {
-      const m = new T.SpriteMaterial({ map: smokeTex, color: i % 4 ? HORIZON : "#0b0a10", toneMapped: false, transparent: true, opacity: 0.9, depthWrite: false, fog: false });
-      const sp = new T.Sprite(m), a = i / N * Math.PI * 2 * 3.1, y = EYE_O.y - 2.15 + (i % 5) * 0.34;
-      sp.userData = { a, y, r: 0.5 + (i % 3) * 0.6, s: 3.8 - (i % 5) * 0.42, sp: (i % 2 ? 1 : -1) * (0.04 + (i % 4) * 0.015), op: 0.55 + (i % 3) * 0.1 };
-      sp.renderOrder = 2; g.add(sp); clouds.push(sp);
+  // La corona se modela en coordenadas del Ojo. Un solo buffer para la
+  // piedra, las aristas de las agujas y las saeteras iluminadas.
+  function crownMesh() {
+    const points=[], heat=[];
+    function face(a,b,c,ember) {
+      points.push(...a,...b,...c);
+      heat.push(ember,ember,ember);
     }
-    g.add(eye.halo, eye.eyeS); eye.halo.position.set(0, EYE_O.y, 0); eye.eyeS.position.set(0, EYE_O.y, 0);
-    scene.add(g);
-    tower = { g, clouds, model: null, mats: [], fade: 1 };
-    if (!T.GLTFLoader) return;
-    loadGlb(new T.GLTFLoader(), TOWER_URL, gl => {
-      const o = gl.scene; let b = new T.Box3().setFromObject(o), sz = new T.Vector3(); b.getSize(sz);
-      const H = (EYE_O.y + 0.35) / 0.9, sc = H / sz.y; // el Ojo del modelo está al 90 % de su altura
-      o.scale.multiplyScalar(sc); o.scale.x *= 0.78; o.scale.z *= 0.78; b = new T.Box3().setFromObject(o); const c = new T.Vector3(); b.getCenter(c);
-      o.position.set(-c.x, -b.min.y - 0.35, -c.z);
-      o.traverse(m => {
-        if (!m.isMesh) return;
-        m.castShadow = false; m.receiveShadow = false;
-        const mt = m.material.clone(); mt.transparent = true; mt.fog = true; mt.envMapIntensity = 0;
-        mt.color.set('#5a565c'); mt.emissive = new T.Color('#ff3a10'); mt.emissiveMap = mt.map; mt.emissiveIntensity = 0.06; // la lava y el Ojo del modelo brillan un poco en la oscuridad
-        /* solo se ve la cima: por debajo la torre se funde con la oscuridad (desvanecido por altura) */
-        mt.onBeforeCompile = sh => {
-          sh.uniforms.uCut = { value: EYE_O.y - 1.43 };
-          sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
-          sh.fragmentShader = 'uniform float uCut;\nvarying float vWY;\n' + sh.fragmentShader.replace('#include <output_fragment>', '#include <output_fragment>\n  float hk = smoothstep(uCut, uCut + 1.17, vWY);\n  if (hk < 0.01) discard;\n  gl_FragColor.rgb *= 0.35 + 0.65 * hk;\n  gl_FragColor.a *= hk;');
-        };
-        mt.customProgramCacheKey = () => 'towercut2';
-        m.material = mt; tower.mats.push(mt);
-      });
-      g.add(o); tower.model = o;
-    }, () => console.warn('No se pudo cargar la torre del Ojo'));
-  }
-  function towerStep(t, dt) {
-    if (!tower) return;
-    /* ¿la cámara mira desde el lado de la torre? entonces se desvanece */
-    const cx = camera.position.x - controls.target.x, cz = camera.position.z - controls.target.z, l = Math.hypot(cx, cz) || 1;
-    const facing = (cx * EYE_O.x + cz * EYE_O.z) / (l * Math.hypot(EYE_O.x, EYE_O.z)); // 1 = cámara entre el tablero y la torre
-    const want = facing > 0.05 ? 0 : 1;
-    tower.fade += (want - tower.fade) * Math.min(1, dt * 3);
-    const f = tower.fade;
-    tower.g.visible = f > 0.01;
-    tower.mats.forEach(m => { m.opacity = f; m.depthWrite = f > 0.95; });
-    tower.clouds.forEach((sp, i) => {
-      const u = sp.userData, a = u.a + t * u.sp;
-      sp.position.set(Math.cos(a) * u.r, u.y + Math.sin(t * 0.3 + i) * 0.25, Math.sin(a) * u.r * 0.8);
-      const size = u.s * (1 + Math.sin(t * 0.21 + i * 1.7) * 0.08);
-      sp.scale.set(size * 1.45, size, 1);
-      sp.material.opacity = u.op * f; sp.material.rotation = .13 * Math.sin(t * .14 + i);
+    // Perfil por pisos [altura, radio horizontal, fondo, eje x, eje z].
+    function loft(n,rows,ember=0) {
+      let prev;
+      for(const [y,rx,rz=rx,x=0,z=0] of rows){
+        const ring=Array.from({length:n},(_,i)=>{
+          const a=i*2*Math.PI/n;
+          return [x+rx*Math.sin(a),y,z+rz*Math.cos(a)];
+        });
+        if(prev)for(let i=0;i<n;i++){
+          const j=(i+1)%n;
+          face(prev[i],prev[j],ring[i],ember);
+          if(rx>0)face(ring[i],prev[j],ring[j],ember);
+        }
+        prev=ring;
+      }
+    }
+    loft(16,[[-4,.88],[-2.2,.72],[-1.42,.70],[-1.24,.84],[-1.20,.85],
+      [-1.17,.77],[-1.03,.82],[-.96,.97],[-.89,.97],[-.87,.85],
+      [-.81,.86],[-.78,.93],[-.74,.90],[-.69,.75],[-.56,.64],[-.51,0]]);
+    for(let i=0;i<16;i++){
+      const a=i*Math.PI/8, x=Math.sin(a), z=Math.cos(a);
+      const h=i%2 ? -.43 : -.24;
+      loft(5,[[-3.45,.115,.115,.81*x,.81*z],[-1.36,.1,.1,.76*x,.76*z],
+        [-.94,.13,.13,.93*x,.93*z],[-.69,.077,.077,.94*x,.94*z],
+        [h,.001,.001,1.01*x,1.01*z]]);
+      if(i%2){
+        loft(4,[[-1.99,.016,.016,.73*x,.73*z],[-1.51,.026,.026,.73*x,.73*z],
+          [-1.44,.001,.001,.73*x,.73*z]],.72);
+      }
+    }
+    for(const d of [-1,1]){
+      // Dos garras biseladas se cierran alrededor del iris.
+      loft(8,[[-1.32,.19,.28,d*.62],[-.8,.34,.37,d*.64],[-.51,.29,.30,d*.71],
+        [-.17,.163,.22,d*.79],[.14,.109,.155,d*.827],
+        [.55,.058,.094,d*.858],[1.04,.002,.003,d*.823]]);
+      for(const side of [-1,1]){
+        loft(5,[[-1.16,.114,.11,d*.69,side*.44],[-.74,.162,.13,d*.69,side*.38],
+          [-.45,.12,.08,d*.752,side*.31],[.29,.002,.002,d*.84,side*.106]]);
+        loft(5,[[-1.65,.084,.085,d*.87,side*.39],[-.89,.116,.12,d*1.01,side*.31],
+          [-.6,.089,.078,d*1.052,side*.27],[-.09,.002,.002,d*1.11,side*.25]]);
+      }
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
+    geo.setAttribute('heat',new T.Float32BufferAttribute(heat,1));
+    geo.computeVertexNormals();
+    const material=new T.ShaderMaterial({
+      uniforms:{mist:{value:new T.Color(HORIZON)},fire:{value:1},fade:{value:1},time:{value:0}},
+      vertexShader:`
+        attribute float heat;
+        varying vec3 vP, vN;
+        varying float vHeat;
+        void main(){
+          vP=position;vN=normal;vHeat=heat;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`
+        varying vec3 vP, vN;
+        varying float vHeat;
+        uniform vec3 mist;
+        uniform float fire, fade, time;
+        void main(){
+          vec3 n=normalize(vN);
+          float rim=pow(max(0.,dot(n,normalize(vec3(-.84,.32,.32)))),3.);
+          float iron=.14+.25*max(n.y,0.)+rim;
+          float ember=max(0.,dot(n,normalize(-vP)))*exp(-2.2*length(vP));
+          vec3 stone=vec3(.028,.036,.055)*iron;
+          stone+=vec3(1.,.165,.019)*fire*(ember*1.85+vHeat);
+          float y=vP.y+.12*sin(vP.x*3.1+time*.33)+.09*sin(vP.z*4.-time*.23);
+          float clearAir=smoothstep(-3.1,-.77,y);
+          vec3 fog=mist+vec3(.009,.009,.014)*smoothstep(-3.6,-1.7,y);
+          gl_FragColor=vec4(mix(fog,stone,clearAir),fade*smoothstep(-3.55,-1.35,y));
+          #include <encodings_fragment>
+        }`,
+      transparent:true,depthWrite:true
     });
-    eye.eyeS.material.opacity = (0.8 + Math.sin(t * 3.3) * 0.2) * Math.max(f, 0.35);
-    eye.halo.material.opacity = (0.28 + Math.sin(t * 1.7) * 0.07) * Math.max(f, 0.35);
-    if (eye.atlas) eye.eyeS.scale.set(1.28,.94,1);
-    else eye.eyeS.scale.setScalar(1.1 + Math.sin(t * 3.3) * 0.08);
+    const mesh=new T.Mesh(geo,material);
+    mesh.name='Corona de Barad-dûr';
+    mesh.renderOrder=1;
+    return mesh;
+  }
+  let tower=null;
+  function makeTower(){
+    const g=new T.Group(), model=crownMesh(), clouds=[];
+    g.position.copy(EYE_O);
+    g.add(model,eye.halo,eye.eyeS);
+    eye.halo.position.set(0,0,0);
+    eye.eyeS.position.set(0,0,0);
+    // Velos delante de la base y contraluz rojizo detrás de las agujas.
+    for(let i=0;i<12;i++){
+      const back=i<3;
+      const mat=new T.SpriteMaterial({map:smokeTex,color:back?'#912e14':i%3?HORIZON:'#1c202c',
+        transparent:true,depthWrite:false,toneMapped:false,fog:false});
+      const veil=new T.Sprite(mat);
+      veil.renderOrder=back?0:2;
+      veil.userData={back,phase:i*2.4,y:back?-.1:-1.55-(i%5)*.51,width:back?5.4:5+i%4};
+      clouds.push(veil);g.add(veil);
+    }
+    scene.add(g);
+    tower={g,clouds,model,fade:1};
+  }
+  function towerStep(t,dt){
+    if(!tower)return;
+    const dx=camera.position.x-controls.target.x, dz=camera.position.z-controls.target.z;
+    // Evita que la torre se interponga entre la cámara y las fichas.
+    const facing=dz/(Math.hypot(dx,dz)||1);
+    tower.fade+=(clamp((facing+.14)*4,0,1)-tower.fade)*Math.min(1,dt*4);
+    const f=tower.fade;
+    tower.g.visible=f>.01;
+    if(!tower.g.visible)return;
+    const clock=reducedMotion.matches?0:t;
+    const pulse=.96+.056*Math.sin(clock*2.8)+.035*Math.sin(clock*10);
+    const u=tower.model.material.uniforms;
+    u.fade.value=f;u.time.value=clock;u.fire.value=pulse;
+    tower.model.material.depthWrite=f>.96;
+    for(const sp of tower.clouds){
+      const {back,phase,y,width}=sp.userData;
+      const a=phase+clock*(back ? .11:.165);
+      sp.position.set(Math.sin(a)*(back ? .78:1.55),y+.21*Math.cos(a*1.25),back?-1.35:1.35);
+      sp.scale.set(width,back?width*.87:1.8+.4*Math.sin(a),1);
+      sp.material.opacity=f*(back ? .32*pulse:.69);
+      sp.material.rotation=.086*Math.cos(a);
+    }
+    eye.halo.material.opacity=.29*pulse*f;
+    if(!sequence && root.Despertar){
+      root.Despertar.irisFrame(eye,camera,EYE_O,clock,pulse,Math.tanh(eye.pos.x*.56),reducedMotion.matches);
+      eye.eyeS.material.opacity=f;
+    }
   }
   /* coloca el haz: círculo en el suelo, cono desde el Ojo hasta él */
   function eyeAt(x, z) {
@@ -1640,15 +1718,15 @@
   /* modo apuntar: ids = regiones válidas (o null para salir) */
   function aimEye(ids) {
     if (!eye) return;
-    if (!ids || !ids.length) { if (aim) { aim = null; eye.ring.visible = false; eye.r = 0.92; if (st0) eyeToHex(st0.robber, 0.35); } return; }
+    if (!ids || !ids.length) { if (aim) { aim = null; eye.r = 0.92; if (st0) eyeToHex(st0.robber, 0.35); } return; }
     if (aim && aim.ids.join() === ids.join()) return;
     aim = { ids, hex: -1, drag: false };
     eye.r = 0.98; eye.g.visible = true;
     if (st0) eyeToHex(st0.robber, 0);
   }
   function aimSet(i) {
-    aim.hex = i; eye.ring.visible = i >= 0;
-    if (i >= 0) { const H = G.H[i]; eye.ring.position.set(H.x, 0.3, H.z); SFX('tok', 0.5); }
+    aim.hex = i;
+    if (i >= 0) SFX('tok', 0.5);
     if (onPick) onPick('aim', i);
   }
 
@@ -1675,8 +1753,8 @@
       const p = ground(e); if (!p) return;
       let x = p.x + aim.drag.dx, z = p.z + aim.drag.dz; const d = Math.hypot(x, z); if (d > 4.2) { x *= 4.2 / d; z *= 4.2 / d; }
       eye.mv = (eye.mv || 0) + 1; eyeAt(x, z);
-      const h = nearestHex(x, z, aim.ids), H = G.H[h], near = Math.hypot(H.x - x, H.z - z) < 0.9;
-      eye.ring.visible = near; if (near) eye.ring.position.set(H.x, 0.3, H.z);
+      const H = G.H[nearestHex(x, z, aim.ids)];
+      aim.near = Math.hypot(H.x - x, H.z - z) < 1.2;
     });
     const endDrag = e => {
       if (!aim || !aim.drag || e.pointerId !== aim.drag.id) return false;
@@ -1785,9 +1863,9 @@
       const ke = easeInOut(eye.k), kp = clamp((eye.k - 0.55) / 0.45, 0, 1);
       if (on && eye.k !== k0 && !aim?.drag) { eye.pool.scale.setScalar(eye.r * (0.4 + 0.6 * kp)); coneShape(eye.pos, eye.r * 0.97 * (0.15 + 0.85 * ke), ke); }
       const fl = 0.9 + Math.sin(t * 2.1) * 0.06 + Math.sin(t * 9.3) * 0.03;
-      eye.pm.opacity = (aim ? 0.75 : 0.36) * fl * kp; eye.cm.uniforms.uT.value = t; eye.cm.uniforms.uA.value = (aim ? 0.42 : 0.3) * fl * Math.min(1, eye.k * 2);
+      eye.pm.opacity = (aim ? ((aim.drag ? aim.near : aim.hex >= 0) ? .87 : .64) : .48) * fl * kp; eye.cm.uniforms.uT.value = t; eye.cm.uniforms.uA.value = (aim ? 0.42 : 0.3) * fl * Math.min(1, eye.k * 2);
       eye.light.intensity = lowFx ? 0 : (aim ? 1.6 : 0.45) * fl * kp;
-      if (aim) { eye.ring.material.opacity = 0.55 + Math.sin(t * 6) * 0.3; eye.pool.scale.setScalar(eye.r * (1 + Math.sin(t * 4) * 0.03)); }
+      if (aim) eye.pool.scale.setScalar(eye.r * .96);
     }
     towerStep(t, dt);
     controls.update();

@@ -112,8 +112,8 @@
     }
   }
 
-  // La textura del iris viaja con la cima del GLB.
-  function watch(eye,camera,coneShape) {
+  // El mismo iris sigue vivo durante el juego y al recuperar una partida.
+  function irisFrame(eye,camera,origin,clock,pulse,dx,still){
     if(!eye.atlas){
       const canvas=document.createElement('canvas');
       canvas.width=192;canvas.height=128;
@@ -125,27 +125,26 @@
       const iris=eye.eyeS;
       iris.material=new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false,
         depthTest:false,toneMapped:false,fog:false});
-      // El cono se disuelve antes del suelo, como en la vista «Solo la cima».
-      eye.cm.fragmentShader=eye.cm.fragmentShader.replace('vec4(col, a)',
-        'vec4(col, a * smoothstep(0., .26, vH))');
-      const pool=document.createElement('canvas');
-      pool.width=pool.height=128;
-      const paint=pool.getContext('2d'), wash=paint.createRadialGradient(64,64,0,64,64,64);
-      for(const [at,color] of [[0,'#ffb459e0'],[.28,'#ff983ea0'],[.58,'#ff772658'],
-        [.82,'#ff712014'],[1,'#ff712000']])wash.addColorStop(at,color);
-      paint.fillStyle=wash;paint.fillRect(0,0,128,128);
-      eye.pm.map=new T.CanvasTexture(pool);
-      eye.pm.map.encoding=T.sRGBEncoding;
-
-      eye.cm.needsUpdate=true;
-      eye.pm.needsUpdate=true;
-      eye.atlas={ctx,center,tex,iris};
+      eye.atlas={ctx,center,tex,iris,projected:new T.Vector3(),last:-Infinity,lastX:0};
     }
-    const {ctx,center,tex,iris}=eye.atlas;
+    const {ctx,center,tex,iris,projected,last,lastX}=eye.atlas;
+    projected.copy(origin).project(camera);
+    // No volver a subir la textura a la GPU si la torre está fuera de plano.
+    if(Math.abs(projected.x)<1.32 && Math.abs(projected.y)<1.32 && projected.z<1 &&
+      (last===-Infinity || Math.abs(dx-lastX)>.07 || (!still && clock-last>=1/24))){
+      ctx.clearRect(0,0,192,128);
+      window.dibujarOjoAtlas(ctx,clock*1000,pulse,center,90,dx);
+      tex.needsUpdate=true;
+      eye.atlas.last=clock;eye.atlas.lastX=dx;
+    }
+    iris.scale.set(1.28,.94,1);
+
+  }
+  function watch(eye,camera,coneShape) {
     const goal=eye.pos.clone(), origin=eye.light.position.clone();
-    const right=new T.Vector3(), offset=new T.Vector3(), projected=new T.Vector3();
+    const right=new T.Vector3(), offset=new T.Vector3();
     const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let last=-Infinity, lastX=0, fixed=false;
+    let fixed=false;
     return (t,clock)=>{
       // Barrido continuo sobre el mar y los primeros hexágonos. Al final el
       // foco queda en el destino real del Nazgûl incluso al saltar la toma.
@@ -158,17 +157,8 @@
       right.setFromMatrixColumn(camera.matrixWorld,0);
       const dx=Math.tanh(offset.subVectors(eye.pos,origin).dot(right)*.88)*(1-settle);
       const pulse=still?1:.94+.055*Math.sin(clock*2.8)+.035*Math.sin(clock*10);
-      projected.copy(origin).project(camera);
-      // No volver a subir la textura a la GPU si la torre está fuera de plano.
-      if(Math.abs(projected.x)<1.32 && Math.abs(projected.y)<1.32 && projected.z<1 &&
-        (last===-Infinity || Math.abs(dx-lastX)>.07 || (!still && clock-last>=1/24))){
-        ctx.clearRect(0,0,192,128);
-        window.dibujarOjoAtlas(ctx,clock*1000,pulse,center,90,dx);
-        tex.needsUpdate=true;
-        last=clock;lastX=dx;
-      }
-      iris.scale.set(1.28,.94,1);
-      iris.material.opacity=clamp(eye.halo.material.opacity*4);
+      irisFrame(eye,camera,origin,clock,pulse,dx,still);
+      eye.eyeS.material.opacity=clamp(eye.halo.material.opacity*4);
       eye.halo.material.opacity*=1.35;
       eye.light.position.copy(origin).addScaledVector(right,dx*.082);
       eye.light.target.position.copy(eye.pos);
@@ -178,8 +168,8 @@
       if(!fixed || settle<1)coneShape(eye.pos,eye.r*.97,1,eye.light.position);
       fixed=settle===1;
       eye.pool.position.copy(eye.pos);
-      eye.pool.scale.setScalar(eye.r*1.13);
-      eye.pm.opacity=.42*pulse;
+      eye.pool.scale.setScalar(eye.r);
+      eye.pm.opacity=.48*pulse;
       eye.cm.uniforms.uT.value=clock;
       eye.cm.uniforms.uA.value=mix(.43,.3,settle)*pulse;
       eye.light.intensity=mix(1.18,.45,settle)*pulse;
@@ -359,5 +349,5 @@
     }
     return c.startRendering();
   }
-  window.Despertar={duration,create,score};
+  window.Despertar={duration,create,score,irisFrame};
 })();

@@ -29,7 +29,7 @@ Los archivos GLB están en `assets/models/`. Los diez originales de esta entrega
 | Minas Tirith (Gondor) | `minas-tirith.glb` (9434 tri, 609 KB) | usuario, 18-12-2026 |
 | Nazgûl | `nazgul.glb` (10429 tri, 381 KB) | usuario, 18-12-2026 |
 | Camino común | `puente.glb` (11163 tri, 352 KB) | usuario, 18-12-2026 |
-| Torre del Ojo (solo la cima, al fondo) | `54d56d7e6d299437296c8cf723be1087` (mordor.glb, la primera Barad-dûr) | usuario |
+| Torre del Ojo (referencia del atlas) | `54d56d7e6d299437296c8cf723be1087` (mordor.glb, la primera Barad-dûr) | usuario |
 | Desierto = Minas Morgul | `assets/tiles/desert.jpg` | usuario, 16-12-2026 |
 | Reverso de las losetas | `assets/tiles/back.jpg` (hexágono normalizado como las losetas) | usuario, 16-12-2026 |
 | Fondo del menú en iPad y pantallas anchas (≥ 3:5) | `title-land.webp` 2048×1536 (mapa de la Tierra Media sin barra) | usuario, 16-12-2026 |
@@ -95,4 +95,10 @@ Los prados claros se reconocen por la puerta redonda y las dos ovejas, que camin
 
 «El despertar» abre con Barad-dûr entre la bruma. La cámara baja la mirada al mar, gira y asciende mientras la isla emerge desde el centro del reparto real. El relieve crece por regiones. Las aspas giran, llegan los barcos y el Nazgûl desciende a Minas Morgul. Las fichas aparecen al final para reservar el primer plano al paisaje. La banda sonora se sintetiza en la propia página.
 
-En el plano inicial, el iris de fuego del atlas se mueve sobre la cima original. La pupila sigue el haz mientras barre el mar. Su extremo se difumina sobre el agua y acaba en Minas Morgul. La onda de la isla se deshace antes de detenerse para que el océano recupere su oleaje habitual.
+En el plano inicial, el iris de fuego del atlas se mueve entre las dos agujas de la nueva cima. La pupila sigue el haz mientras barre el mar. Su extremo se difumina sobre el agua y acaba en Minas Morgul. La onda de la isla se deshace antes de detenerse para que el océano recupere su oleaje habitual.
+
+## Corona del horizonte y sonido (22-12-2026)
+
+La partida y «El despertar» usan la misma corona de piedra oscura. Dos agujas flanquean el iris, con reflejos cálidos hacia el interior y cantos fríos hacia el horizonte. El cuerpo inferior se pierde entre velos oscuros móviles. Al situarse entre la cámara y el tablero, la torre se desvanece. El aro ámbar del haz tiene bordes difuminados y deja el centro casi transparente.
+
+La música usa notas graves sostenidas y una melodía pulsada con ecos y silencios. El vuelo combina aire y dos silbidos con un armónico. Los caminos suenan más agudos que los poblados y las ciudades, con un rebote más tenue.
