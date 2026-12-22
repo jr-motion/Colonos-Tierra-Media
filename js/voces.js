@@ -199,5 +199,5 @@
       }
     };
   }
-  root.Voces = {create, sample:id=>lines[id].near[0]};
+  root.Voces = {create};
 })(globalThis);

@@ -5,7 +5,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const DEVS = ['knight', 'road', 'plenty', 'monopoly', 'vp'];
 
-  const A = { st: null, mode: null, me: 'local', mems: {}, build: null, aiTimer: null, art: {}, name: '', faction: 'gondor', rivals: 3, owner: false, paused: false, intro: false, holdUntil: 0, hudTimer: null, aim: -1, set: { fast: false, low: false, balanced: false, sound: true, music: true, voices: true, cast: {} } };
+  const A = { st: null, mode: null, me: 'local', mems: {}, build: null, aiTimer: null, art: {}, name: '', faction: 'gondor', rivals: 3, owner: false, paused: false, intro: false, holdUntil: 0, hudTimer: null, aim: -1, set: { fast: false, low: false, balanced: false, sound: true, music: true } };
   const SFX = (n, a) => window.Sfx && Sfx.play(n, a);
   const crest = id => `assets/ui/crest-${id}.webp`;
 
@@ -139,9 +139,7 @@
   const pcol = p => { const c = S.colorOf(A.st.players[p].faction); return c === '#2b2c31' ? '#9aa3b0' : c; }; // el negro de Isengard no se lee sobre el panel oscuro
   let toastT = null;
   function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
-  let leaveVoices;
   function modal(html, onClick) {
-    leaveVoices?.();
     const sheet = $('#sheet'), overlay = $('#modal');
     sheet.innerHTML = A.st && A.modalKind !== 'trade' ? `<section class="ventana">${html}</section>` : html;
     overlay.classList.add('on');
@@ -149,7 +147,6 @@
     $('#sheet').onclick = e => { const b = e.target.closest('[data-a]'); if (b && onClick) onClick(b.dataset.a, b, e); };
   }
   function closeModal() {
-    leaveVoices?.();
     if (A.paused) {
       if (A.modalKind !== 'pause') return showPause();
       resumeGame();
@@ -184,7 +181,7 @@
   }
   function updateAudio() {
     if (!window.Sfx) return;
-    Sfx.session(!!A.st && !A.paused && !A.intro && !document.hidden, A.set.music, A.set.voices);
+    Sfx.session(!!A.st && !A.paused && !A.intro && !document.hidden, A.set.music);
   }
   function pauseGame() {
     if (A.paused) return;
@@ -223,7 +220,6 @@
     if (!line) return;
     const fid = A.st.players[line.p].faction;
     const name = fac(fid).name;
-    window.Sfx?.say(line.phrase, fid, A.set.cast[fid]);
     if (line.kind === 'refuse' && A.modalKind === 'trade' && $('#tresp')) {
       $('#tresp').textContent = 'Nadie acepta. ' + name + ' · «' + line.phrase + '»';
       return;
@@ -845,64 +841,16 @@
     modal(`<div style="display:grid;place-items:center"><img src="${cardArt(k)}" alt="" style="width:min(320px,100%,45svh);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)"></div>
       <div class="row end"><button class="btn" data-a="close">Cerrar</button></div>`, () => closeModal());
   }
-  function loadSettings() { const s = ls.get('tm-settings'); if (s) Object.assign(A.set, s); if (A.set.sound === undefined) A.set.sound = true; S.setQuality(A.set.low); if (window.Sfx) Sfx.set(A.set.sound); }
-  function showVoices() {
-    modal(`<h2>Voces de los reinos</h2>
-      <div class="casting">
-        <label>Reino<select id="realm"></select></label>
-        <label>Voz del dispositivo<select id="speaker"></select></label>
-        <div class="quote"><img alt=""><span></span></div>
-        <p class="mut" role="status"></p>
-        <div class="row end"><button class="btn alt" data-a="back">Volver</button>
-          <button class="btn" data-a="listen">Escuchar</button></div>
-      </div>`, action=>{
-      if (action==='back') return showSettings();
-      if (action==='listen' && !Sfx.sample(Voces.sample(realm.value),realm.value,voice.value))
-        note.textContent='No se ha podido reproducir la muestra. Prueba otra voz.';
-    });
-    const realm=$('#realm'), voice=$('#speaker'), note=$('.casting .mut');
-    for (const f of S.FACTIONS) realm.add(new Option(f.name,f.id));
-    function refresh() {
-      const id=realm.value, list=Sfx.localVoices(), auto=Sfx.choose(list,id);
-      const saved=A.set.cast[id];
-      $('.casting img').src=crest(id);
-      $('.casting .quote span').textContent='«'+Voces.sample(id)+'»';
-      voice.replaceChildren(new Option(auto ? 'Automática · '+auto.name : 'Sin voces locales',''));
-      for (const item of list) voice.add(new Option(item.name+' · '+item.v.lang,item.key));
-      const missing=saved && !list.some(v=>v.key===saved);
-      voice.value=missing ? '' : saved || '';
-      voice.disabled=$('.casting [data-a="listen"]').disabled=!auto;
-      note.textContent=!auto ? 'No hay voces locales en español disponibles. Se mantendrán los subtítulos.'
-        : missing ? 'La voz guardada no está disponible. Se usará la automática.'
-        : list.length===1 ? 'Solo hay una voz en español disponible en este dispositivo.'
-        : 'La voz elegida para cada reino se guarda en este dispositivo.';
-    }
-    realm.onchange=()=>{ Sfx.stopSample(); refresh(); };
-    voice.onchange=()=>{
-      Sfx.stopSample();
-      A.set.cast[realm.value]=voice.value;
-      ls.set('tm-settings',A.set);
-      refresh();
-    };
-    window.speechSynthesis?.addEventListener?.('voiceschanged',refresh);
-    leaveVoices=()=>{
-      leaveVoices=null;
-      window.speechSynthesis?.removeEventListener?.('voiceschanged',refresh);
-      Sfx.stopSample();
-    };
-    refresh();
-  }
+  function loadSettings() { const s = ls.get('tm-settings'); if (s) for (const k of Object.keys(A.set)) if (typeof s[k] === 'boolean') A.set[k] = s[k]; if (A.set.sound === undefined) A.set.sound = true; S.setQuality(A.set.low); if (window.Sfx) Sfx.set(A.set.sound); }
   function showSettings() {
     const opt = (k, on) => `<div class="opt"><span>${on}</span><button class="btn ${A.set[k] ? '' : 'alt'}" data-a="t-${k}">${A.set[k] ? 'Sí' : 'No'}</button></div>`;
     modal(`<h2>Ajustes</h2>
-      ${opt('sound', 'Sonido general')}${opt('music', 'Música ambiente')}${opt('voices', 'Voces de los reinos')}
-      ${A.set.sound && A.set.voices ? '<button class="btn alt" data-a="cast">Elegir voces</button>' : ''}
+      ${opt('sound', 'Sonido general')}${opt('music', 'Música ambiente')}
       ${opt('fast', 'IA rápida')}${opt('low', 'Gráficos ligeros (sin sombras ni humo, para móviles lentos)')}
       ${opt('balanced', 'Tablero equilibrado (variante): nunca hay dos losetas iguales juntas')}
       ${A.owner ? '<h3 class="cz" style="font-size:15px;margin-top:16px;color:var(--gold)">Solo propietario</h3><p class="mut">Pruebas de diseño en este dispositivo. Los diseños definitivos se incluyen en el juego desde el chat.</p><button class="btn alt" data-a="custom">Personalizar cartas, losetas y figuras</button>' : ''}
       <div class="row end"><button class="btn" data-a="close">Hecho</button></div>`, a => {
       if (a.startsWith('t-')) { const k = a.slice(2); A.set[k] = !A.set[k]; ls.set('tm-settings', A.set); if (k === 'low') S.setQuality(A.set.low); if (k === 'sound' && window.Sfx) Sfx.set(A.set.sound); updateAudio(); showSettings(); }
-      else if (a === 'cast') showVoices();
       else if (a === 'custom' && A.owner) showCustom();
       else closeModal();
     });

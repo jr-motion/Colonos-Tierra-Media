@@ -1,12 +1,11 @@
 # Pendientes (en orden de prioridad)
 
 ## Ahora
-- [x] Conservar el tono natural del sintetizador, priorizar voces de calidad en castellano y permitir escuchar y guardar una voz por reino en Ajustes.
-- [ ] En Safari de iPhone comprobar las opciones que ofrece el dispositivo en «Elegir voces» y escuchar los seis ejemplos. Revisar la naturalidad y la pronunciación de Nazgûl durante la partida. Las pruebas automáticas usan voces simuladas.
+- [x] Retirar la síntesis de voz y el selector. Mantener las frases de los reinos en pantalla. El doblaje queda aplazado.
 - [x] Suavizar el crecimiento del relieve, el aterrizaje del Nazgûl y la transición de la bruma de Barad-dûr al agua. Eliminar el primer dibujo a escala completa de los puntos de poblado.
 - [ ] En un iPhone, revisar en frío el giro de la cámara frente a Barad-dûr y la fluidez de las losetas y del Nazgûl en ambas calidades. Comparar la primera selección de poblado al dejar terminar la entrada y al saltarla.
-- [x] Mostrar las placas juntas al abrir el selector, incorporar música y voces locales, renovar los impactos y el vuelo del Nazgûl. Modelar la cima de fondo y señalar el foco sobre el terreno.
-- [ ] En Safari de iPhone comprobar la primera apertura del selector en frío, la disponibilidad de voz española y el balance entre voz, música y efectos. Revisar la bruma de la cima y el aro al arrastrar por montañas y bosques.
+- [x] Mostrar las placas juntas al abrir el selector, incorporar música, renovar los impactos y el vuelo del Nazgûl. Modelar la cima de fondo y señalar el foco sobre el terreno.
+- [ ] En Safari de iPhone comprobar la primera apertura del selector en frío, el balance entre música y efectos y la lectura de las frases sin locución. Revisar la bruma de la cima y el aro al arrastrar por montañas y bosques.
 - [x] Disipar la onda de «El despertar» y sincronizar el Ojo animado del atlas con el haz desde el primer plano.
 - [x] Preparar el ensayo independiente de entrada «El despertar» en `despertar.html`.
 - [x] Integrar «El despertar» con el reparto real, el ajuste de sonido y el salto al primer turno. Comprobar los 19 destinos del haz.
