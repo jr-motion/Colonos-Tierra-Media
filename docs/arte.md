@@ -102,3 +102,9 @@ En el plano inicial, el iris de fuego del atlas se mueve entre las dos agujas de
 La partida y «El despertar» usan la misma corona de piedra oscura. Dos agujas flanquean el iris, con reflejos cálidos hacia el interior y cantos fríos hacia el horizonte. El cuerpo inferior se pierde entre velos oscuros móviles. Al situarse entre la cámara y el tablero, la torre se desvanece. El aro ámbar del haz tiene bordes difuminados y deja el centro casi transparente.
 
 La música usa notas graves sostenidas y una melodía pulsada con ecos y silencios. El vuelo combina aire y dos silbidos con un armónico. Los caminos suenan más agudos que los poblados y las ciudades, con un rebote más tenue.
+
+### Transición entre la torre, el mar y el primer turno
+
+En la toma baja, el agua se oscurece gradualmente hasta el mismo color del cielo (#060910). La dirección de la torre modula la distancia de la bruma sin dibujar un sector negro de bordes visibles. Se conservan las agujas, el iris y los velos de la cima.
+
+El paisaje emerge de forma continua. El Nazgûl se inclina al entrar, pierde velocidad y recupera la vertical mientras aparece su sombra. En el primer turno los puntos dorados crecen del centro hacia fuera y quedan quietos para facilitar la elección.

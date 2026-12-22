@@ -366,10 +366,14 @@
 
           // Bruma en coordenadas del mundo. La sombra de la torre no alcanza los puertos.
           float radius = length(p);
-          float veil = smoothstep(5.7,10.6,radius + a.x);
-          float gloom = smoothstep(.34,.96,dot(p / max(radius,.01),normalize(towerXZ)));
-          float mist = smoothstep(5.6,18.,radius + .65 * a.y);
-          sea = mix(sea, haze, max(mist, veil * gloom));
+          // Una única capa sin umbral lateral. La transmisión se desvanece
+          // antes del horizonte incluso a ras del agua y en salida sRGB.
+          float facing = .5 + .5 * dot(p / max(radius,.01),normalize(towerXZ));
+          float gloom = facing * facing;
+          gloom *= gloom;
+          float drift = .28*a.y + .14*b.x;
+          float air = 1. - smoothstep(5.45,mix(18.,13.6,gloom),radius+drift);
+          sea = mix(haze, sea, air*air);
           gl_FragColor = vec4(sea, min(1., .48 + .52 * smoothstep(.0,.79,d) + foam * .38));
           #include <encodings_fragment>
         }`
@@ -428,6 +432,7 @@
     fine = false;
     levelTiles.length = 0;
     clear(boardG); clear(pieceG); clear(spotG); clear(fxG);
+    spots = []; spotSig = ''; introEnd = -9;
     morgul = null;
     pieces.v = {}; pieces.e = {}; hexMeshes.length = 0; hexCaps.length = 0; hexGroups.length = 0; tokens.length = 0; pulses.length = 0; portGroups.length = 0; smokers.length = 0; wobbles.length = 0;
     dice.forEach(o => fxG.remove(o)); dice = []; diceAnim = null;
@@ -464,12 +469,14 @@
       boardG.add(flock.mesh);
       flock.update(0,fine);
     }
-    const view = {camera, controls, homeCam, ocean, sun:sunL, hemi:hemiL,
+    // Elegir una sola vez el detalle del encuadre final durante la toma.
+    if (opts.sequence || opts.intro) updateTerrain(homeCam().distanceTo(new T.Vector3(0,0,.3)));
+    const view = {camera, controls, homeCam, ocean, sun:sunL, hemi:hemiL, warmMeshes:[],
       hexGroups, tokens, portGroups, robber, shadowHex, morgul, eye, fxG, flock, coneShape, lowFx};
     sequence = null;
     if (opts.sequence) {
       sequence = opts.sequence(view);
-      await warm(st);
+      await warm(st,view.warmMeshes);
       return;
     }
     if (opts.study) opts.study(hexGroups, pieces, (fid,kind) => makePiece(fid,kind,true));
@@ -493,7 +500,7 @@
         eye.k = 1;
         eyeToHex(st.robber,0);
       }
-      await warm(st);
+      await warm(st,view.warmMeshes);
       // Preparar el primer plano con el reloj parado, incluso con GPU lenta.
       drawFrame(0, clock.elapsedTime);
       await nextFrame();
@@ -533,11 +540,15 @@
   }
 
   // El bucle está parado y la pantalla de preparación cubre los dibujos de prueba.
-  async function warm(st) {
+  async function warm(st, warmMeshes) {
     if (!renderer) return;
     const t0 = performance.now(), hidden = [], temp = [];
     scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
     const add = o => { o.position.y -= 40; fxG.add(o); temp.push(o); return o; };
+    warmMeshes.forEach(add);
+    const markers = spotBatch('v').mesh;
+    markers.count = 1;
+    fxG.add(markers);
     /* una muestra de cada efecto y de cada figura de los reinos de la partida */
     add(mesh(dustGeo, new T.MeshStandardMaterial({ color: '#e8dcc0', transparent: true, opacity: 0.8 })));
     add(new T.Mesh(ringGeo, new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending, fog: false })));
@@ -569,6 +580,8 @@
       await nextFrame();
     } catch (e) { console.warn('precalentado', e); }
     finally {
+      markers.count = 0;
+      fxG.remove(markers);
       temp.forEach(o => fxG.remove(o));
       hidden.forEach(o => (o.visible = false));
     }
@@ -580,7 +593,7 @@
     if (lowFx || document.hidden || real > 0.5) return;
     frameEma += (real - frameEma) * 0.05;
     if (!prCur) prCur = renderer.getPixelRatio();
-    if (frameEma > 1 / 40 && prCur > 1) { slowT += real; if (slowT > 1.5) { prCur = Math.max(1, prCur - 0.25); renderer.setPixelRatio(prCur); resize(); slowT = 0; frameEma = 1 / 50; } }
+    if (frameEma > 1 / 40 && prCur > 1) { slowT += real; if (slowT > 1.5) { prCur = Math.max(1, prCur - 0.25); renderer.setPixelRatio(prCur); slowT = 0; frameEma = 1 / 50; } }
     else slowT = Math.max(0, slowT - real * 0.5);
   }
 
@@ -1094,9 +1107,9 @@
     let lastPuff = 0;
     tween(1.3, k => {
       if (id !== robberAnim) return;
-      const e = easeInOut(k);
+      const e = sstep(0,1,k);
       robber.position.lerpVectors(from, tgt, e);
-      robber.position.y += Math.sin(e * Math.PI) * 1.8;
+      robber.position.y += 1.8 * Math.sin(k * Math.PI) ** 2 + Math.sin(clock.elapsedTime * 2) * .03 * e;
       robber.rotation.y = e * Math.PI * 2;
       if (k - lastPuff > 0.05 && k < 0.95) { lastPuff = k; smoke(robber.position.x, robber.position.y + 0.3, robber.position.z, { col: '#16131a', size: 0.25, vy: 0.05, life: 1.4, op: 0.7, grow: 2 }); }
     }, () => {
@@ -1465,34 +1478,69 @@
 
   /* ---------- zonas seleccionables ---------- */
   let spotSig = '', introEnd = -9;
-  function showSpots(kind, ids) {
-    clear(spotG); spots = [];
-    const sig = kind + ':' + (ids || []).join(','), fresh = sig !== spotSig; spotSig = sig;
-    if (!ids || !ids.length) return;
-    const m = new T.MeshStandardMaterial({ color: '#ffe08a', emissive: '#ffb21a', emissiveIntensity: 1.2, transparent: true, opacity: 0.85, depthWrite: false });
-    ids.forEach(id => {
-      let o;
-      if (kind === 'v') { const V = G.V[id]; o = new T.Mesh(new T.SphereGeometry(0.13, 14, 10), m); o.position.set(V.x, 0.36, V.z); }
-      else if (kind === 'c') { const V = G.V[id]; o = new T.Mesh(new T.TorusGeometry(0.26, 0.04, 8, 24), m); o.rotation.x = Math.PI / 2; o.position.set(V.x, 0.36, V.z); }
-      else if (kind === 'e') { const E = G.E[id]; o = new T.Mesh(new T.BoxGeometry(0.46, 0.08, 0.14), m); o.position.set(E.x, 0.3, E.z); o.rotation.y = -E.ang; }
-      else { const H = G.H[id]; o = new T.Mesh(new T.TorusGeometry(0.55, 0.06, 8, 6), m); o.rotation.x = Math.PI / 2; o.position.set(H.x, 0.34, H.z); }
-      o.userData = { kind, id };
-      /* los puntos nuevos aparecen uno tras otro, del centro hacia fuera (no de golpe) */
-      o.userData.born = fresh ? Math.max(simTime, introEnd + 0.9) + 0.05 + Math.hypot(o.position.x, o.position.z) * 0.07 + Math.random() * 0.05 : -1;
-      spotG.add(o); spots.push(o);
-      if (kind !== 'e' && kind !== 'h') {
-        const hit = new T.Mesh(new T.SphereGeometry(0.28, 8, 6), new T.MeshBasicMaterial({ visible: false }));
-        hit.position.copy(o.position); hit.userData = o.userData; spotG.add(hit);
-      } else if (kind === 'e') {
-        const hit = new T.Mesh(new T.BoxGeometry(0.55, 0.3, 0.34), new T.MeshBasicMaterial({ visible: false }));
-        hit.position.copy(o.position); hit.rotation.copy(o.rotation); hit.userData = o.userData; spotG.add(hit);
-      } else {
-        const hit = new T.Mesh(new T.CylinderGeometry(0.85, 0.85, 0.3, 6), new T.MeshBasicMaterial({ visible: false })); hit.rotation.y = Math.PI / 6;
-        hit.position.copy(o.position); hit.userData = o.userData; spotG.add(hit);
-      }
-    });
+  const spotBatches = new Map(), markerPose = new T.Object3D();
+  const hitMaterial = new T.MeshBasicMaterial({visible:false});
+  function spotBatch(kind) {
+    if (spotBatches.has(kind)) return spotBatches.get(kind);
+    const geometry = kind === 'v' ? new T.SphereGeometry(.13,14,10)
+      : kind === 'c' ? new T.TorusGeometry(.26,.04,8,24)
+      : kind === 'e' ? new T.BoxGeometry(.46,.08,.14) : new T.TorusGeometry(.55,.06,8,6);
+    const area = kind === 'e' ? new T.BoxGeometry(.55,.3,.34)
+      : kind === 'h' ? new T.CylinderGeometry(.85,.85,.3,6) : new T.SphereGeometry(.28,8,6);
+    const material = new T.MeshStandardMaterial({color:'#ffe08a', emissive:'#ffb21a',
+      emissiveIntensity:1.2, transparent:true, opacity:.85, depthWrite:false});
+    const mesh = new T.InstancedMesh(geometry,material,Math.max(G.V.length,G.E.length,G.H.length));
+    mesh.name = 'Selección ' + kind;
+    mesh.frustumCulled = false;
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    const batch = {mesh,area};
+    spotBatches.set(kind,batch);
+    return batch;
   }
-
+  let spotsSettled = false;
+  function showSpots(kind, ids) {
+    const sig = kind + ':' + (ids || []).join(',');
+    if (sig === spotSig) return;
+    spotSig = sig;
+    clear(spotG); spots = [];
+    if (!ids || !ids.length) return;
+    // El HUD puede abrirse entre la actualización y el dibujo del mismo fotograma.
+    // No exponer ni una sola instancia hasta calcular su escala de entrada.
+    const {mesh,area} = spotBatch(kind);
+    mesh.count = 0;
+    spotG.add(mesh);
+    spotsSettled = false;
+    const start = Math.max(simTime, introEnd + .9);
+    for (const id of ids) {
+      const p = (kind === 'e' ? G.E : kind === 'h' ? G.H : G.V)[id];
+      const hit = new T.Mesh(area,hitMaterial);
+      hit.position.set(p.x,kind === 'e' ? .3 : kind === 'h' ? .34 : .36,p.z);
+      hit.rotation.y = kind === 'e' ? -p.ang : kind === 'h' ? Math.PI/6 : 0;
+      hit.updateMatrixWorld();
+      hit.userData = {kind,id,born:start+.05+Math.hypot(p.x,p.z)*.07,active:false};
+      spots.push(hit);
+    }
+    stepSpots();
+  }
+  function stepSpots() {
+    if (!spots.length || spotsSettled) return;
+    const mesh = spotG.children[0];
+    mesh.count = 0;
+    spotsSettled = true;
+    for (const hit of spots) {
+      const data = hit.userData, kind = data.kind;
+      const k = reducedMotion.matches ? 1 : sstep(0,.38,simTime-data.born);
+      if (k < 1) spotsSettled = false;
+      data.active = k > 0;
+      if (!data.active) continue;
+      markerPose.position.copy(hit.position);
+      markerPose.rotation.set(kind === 'c' || kind === 'h' ? Math.PI/2 : 0,kind === 'e' ? hit.rotation.y : 0,0);
+      markerPose.scale.setScalar(k);
+      markerPose.updateMatrix();
+      mesh.setMatrixAt(mesh.count++,markerPose.matrix);
+    }
+    if (mesh.count) mesh.instanceMatrix.needsUpdate = true;
+  }
 
   /* ---------- la mirada del Ojo ----------
      Haz de luz (como el foco de la película) que sale del Ojo, al fondo del tablero, y alumbra la región del Nazgûl de forma continua.
@@ -1784,7 +1832,7 @@
       const r = el.getBoundingClientRect();
       v2.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(v2, camera);
-      const hit = ray.intersectObjects(spotG.children, false)[0];
+      const hit = ray.intersectObjects(spots.filter(hit => hit.userData.active), false)[0];
       if (hit && onPick) onPick(hit.object.userData.kind, hit.object.userData.id);
     });
   }
@@ -1795,11 +1843,11 @@
     if (frozen) return;
     const real = clock.getDelta();
     if (document.hidden) return;
-    adapt(real);
+    if (!sequence || controls.enabled) adapt(real);
     drawFrame(Math.min(real, 0.05), clock.elapsedTime);
   }
   function updateTerrain(distance) {
-    if (!levelTiles.length) return;
+    if (!levelTiles.length || (sequence && !controls.enabled)) return;
     const width = viewportHeight / (distance * Math.tan(camera.fov * Math.PI / 360));
     const next = root.Terrenos.detailAt(width,shortSide,fine);
     if (fine !== next) {
@@ -1850,11 +1898,8 @@
       smoke(H.x + Math.cos(a) * d, low ? 0.3 : 0.4, H.z + Math.sin(a) * d * 0.9, low ? { col: '#4d6b5a', size: 0.32, vy: 0.04, vx: Math.cos(a) * 0.08, vz: Math.sin(a) * 0.08, life: 3.4, op: 0.3, grow: 1.6 } : { col: Math.random() < 0.3 ? '#2f7a4f' : '#34403a', size: 0.2, vy: 0.22, vx: 0.04, life: 3, op: 0.36, grow: 2.4 });
     });
     if (shadowHex.visible && shadowHex.geometry === shadowHex.userData.flat) shadowHex.scale.setScalar(1 + Math.sin(t * 1.7) * 0.01);
-    spots.forEach((s, i) => {
-      const ap = s.userData.born < 0 ? 1 : clamp((simTime - s.userData.born) / 0.38, 0, 1), e = ap <= 0 ? 0.001 : Math.max(0.001, easeOutBack(ap));
-      const k = (1 + Math.sin(t * 5 + i) * 0.12) * e; s.scale.set(k, s.userData.kind === 'e' ? e : k, k);
-    });
-    if (robber.visible && !robberFly) robber.position.y = robber.userData.rest + Math.sin(t * 2) * 0.03;
+    stepSpots();
+    if (!sequence && robber.visible && !robberFly) robber.position.y = robber.userData.rest + Math.sin(t * 2) * 0.03;
     if (eye && !sequence) {
       const on = !intro && (robber.visible || !!aim);
       /* La entrada ya entrega el haz a plena altura. */

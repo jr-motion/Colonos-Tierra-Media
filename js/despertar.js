@@ -103,12 +103,14 @@
   }
   function grow(tile,phase) {
     // De lecho plano a volumen completo sin reconstruir mallas durante la toma.
-    const a=1-ease(0,.37,phase), c=ease(.37,.71,phase), d=ease(.71,1,phase);
+    // Una sola Bézier cúbica. Las poses intermedias guían la curva sin frenar dos veces.
+    // Three aporta el cuarto peso (u³) con la geometría final.
+    const u=ease(0,1,phase), v=1-u;
     for(const mesh of tile.layers){
       const weights=mesh.morphTargetInfluences;
-      weights[0]=a;
-      weights[1]=1-a-c;
-      weights[2]=c-d;
+      weights[0]=v*v*v;
+      weights[1]=3*v*v*u;
+      weights[2]=3*v*u*u;
     }
   }
 
@@ -177,7 +179,7 @@
   }
 
   function create({camera,controls,homeCam,ocean,sun,hemi,hexGroups,tokens,
-      portGroups,robber,shadowHex,morgul,eye,fxG,flock,coneShape,lowFx},terrain) {
+      portGroups,robber,shadowHex,morgul,eye,fxG,flock,coneShape,lowFx,warmMeshes},terrain) {
     const cache=prepareRelief(terrain);
     const sea=tide(ocean), rotor=sails(cache), gaze=watch(eye,camera,coneShape);
     if(flock)flock.mesh.material.transparent=true;
@@ -204,6 +206,17 @@
       const birth=terrain[i]==='desert'?3.19:1.55+.33*r+.12*Math.sin(i*3);
       return {g,layers,lift,birth,wind,tk:tokens[i],arrival:4.7+.13*r+.06*Math.sin(i)};
     });
+    // Subir también las mallas de juego antes de devolver el control.
+    if(warmMeshes){
+      const seen=new Set();
+      for(const [mesh,base] of originals){
+        if(seen.has(base))continue;
+        seen.add(base);
+        const sample=new T.Mesh(base,mesh.material);
+        sample.frustumCulled=false;
+        warmMeshes.push(sample);
+      }
+    }
     const spark=morgul.g.children.find(o=>o.isSprite);
     const ships=portGroups.map(group=>{
       const boat=group.children.find(o=>o.isGroup);
@@ -277,21 +290,17 @@
       if(morgul.u)morgul.u.uF.value=.9*eclipse;
       gaze(t,clock);
       if(lowFx)eye.light.intensity=0;
-      const flight=ease(4.05,5.39,t);
+      // Frenar progresivamente y entregar el vuelo al balanceo del tablero en la misma fase.
+      const flight=ease(3.84,5.72,t), left=1-flight, arc=left*flight;
       robber.visible=flight>0;
-      if(!after){
-        robber.position.copy(end);
-        robber.position.x+=-2.7*(1-flight)+.5*Math.sin(Math.PI*flight);
-        robber.position.y+=2.6*(1-flight)+1.2*Math.sin(Math.PI*flight);
-        robber.position.z+=-3.1*(1-flight)+.78*Math.sin(Math.PI*flight);
-        robber.rotation.set(0,-1.7*(1-flight),-.27*Math.sin(2*Math.PI*flight));
-        robber.scale.setScalar(.05+.95*ease(0,.3,flight));
-      }else{
-        if(lastTime!==duration)robber.position.copy(end);
-        robber.rotation.set(0,0,0);robber.scale.setScalar(1);
-      }
-      shadowHex.visible=flight>.8;
-      shadowHex.material.opacity=.34*ease(.8,1,flight);
+      robber.position.copy(end);
+      robber.position.x+=-2.7*left+1.35*arc;
+      robber.position.y+=2.6*left+1.6*arc+.03*Math.sin(2*clock)*ease(.78,1,flight);
+      robber.position.z+=-3.1*left+1.85*arc;
+      robber.rotation.set(0,-1.7*left,-.84*arc);
+      robber.scale.setScalar(.05+.95*ease(0,.28,flight));
+      shadowHex.visible=flight>.64;
+      shadowHex.material.opacity=.34*ease(.64,1,flight);
       const grazing=ease(3.82,4.15,t);
       if(flock){
         flock.update(t+idleTime,fine,grazing>0,!after || lastTime!==t);

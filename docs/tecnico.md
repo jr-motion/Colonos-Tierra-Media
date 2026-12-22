@@ -15,7 +15,11 @@ Tras preparar los materiales se dibuja dos veces el primer plano con el tiempo d
 
 La entrada reutiliza `dibujarOjoAtlas` de `js/mirada.js` en una textura de 192 × 128. Actualiza el iris cuando cambia la mirada o transcurren 1/24 s con la cima en plano. La secuencia dirige el cono desde la pupila y fija su destino en Minas Morgul a los 4,52 s. Al terminar, el control habitual del haz permite volver a apuntar. En el material del agua, `surge` atenúa tanto la espuma como la alteración de la profundidad entre 2,24 y 3,24 s. Al saltar al final vale cero. Al repetir se calcula de nuevo a partir del tiempo de la secuencia.
 
-Prueba desde la raíz con `node tests/despertar.cjs /ruta/three.min.js` y Three r147. Cubre 361 instantes para cada posición de Minas Morgul, cambios de detalle, salto y restauración. El fragmento del agua compiló en GLES. En proyección Canvas a 400 × 820 se comprobaron la entrada completa, el salto y la carga directa. Queda validar WebGL y audio en Safari de iPhone.
+La cámara automática usa el nivel de detalle del encuadre final. Se prepara una muestra por geometría de juego junto con las mallas animadas. Durante la toma se evitan cambios de resolución interna y de detalle. Al recuperar el control vuelven la adaptación y el zoom. Las tres poses de cada relieve y la geometría final forman una Bézier cúbica con aceleración y frenada solo en los extremos. Entre 3,84 y 5,72 s, el Nazgûl describe un arco que enlaza con el balanceo del reloj de escena.
+
+`showSpots` reutiliza un `InstancedMesh` por tipo. El contador empieza a cero incluso si el HUD entra entre la actualización y el dibujo. Las zonas táctiles se mantienen separadas y solo se consultan cuando su indicador empieza a aparecer. Las matrices quedan fijas una vez finalizada la entrada. Con movimiento reducido se muestran de inmediato.
+
+Prueba desde la raíz con `node tests/despertar.cjs /ruta/three.min.js` y Three r147. Cubre 361 instantes para cada posición de Minas Morgul, cambios de detalle, continuidad del crecimiento, desplazamiento y sombra del Nazgûl, salto y restauración. También se comprueban los 54 puntos, el toque y el movimiento reducido. El fragmento del agua compiló en GLES. En proyección Canvas a 400 × 820 se comprobaron la entrada completa, el salto y la carga directa. Queda validar WebGL y audio en Safari de iPhone.
 
 ## Comparar caminos y poblados (21-12-2026)
 

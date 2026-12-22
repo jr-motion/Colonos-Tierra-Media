@@ -1,6 +1,8 @@
 # Pendientes (en orden de prioridad)
 
 ## Ahora
+- [x] Suavizar el crecimiento del relieve, el aterrizaje del Nazgûl y la transición de la bruma de Barad-dûr al agua. Eliminar el primer dibujo a escala completa de los puntos de poblado.
+- [ ] En un iPhone, revisar en frío el giro de la cámara frente a Barad-dûr y la fluidez de las losetas y del Nazgûl en ambas calidades. Comparar la primera selección de poblado al dejar terminar la entrada y al saltarla.
 - [x] Mostrar las placas juntas al abrir el selector, incorporar música y voces locales, renovar los impactos y el vuelo del Nazgûl. Modelar la cima de fondo y señalar el foco sobre el terreno.
 - [ ] En Safari de iPhone comprobar la primera apertura del selector en frío, la disponibilidad de voz española y el balance entre voz, música y efectos. Revisar la bruma de la cima y el aro al arrastrar por montañas y bosques.
 - [x] Disipar la onda de «El despertar» y sincronizar el Ojo animado del atlas con el haz desde el primer plano.
