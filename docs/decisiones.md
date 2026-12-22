@@ -1,5 +1,33 @@
 # Decisiones
 
+## Selector, sonido y mirada (22-12-2026)
+
+La pantalla de reinos sustituye a la portada sin fundido. Si falla la descarga de una placa se conserva el texto durante esa apertura, para evitar que el botón cambie ante el jugador.
+
+Durante la partida suena una composición propia. Música ambiente y voces se activan por defecto y tienen interruptores independientes bajo Sonido general. La voz local lee la misma frase del bot que aparece escrita. Si no está disponible o ya se está leyendo otra, se conserva el texto sin esperar. La IA nunca depende del audio.
+
+Se sustituye únicamente la torre del fondo por una corona creada en código para que el Ojo animado encaje entre las agujas. Se conservan los GLB del usuario, las vistas del atlas y la ciudad de Mordor. Un solo aro difuso sigue al haz y se aviva al encontrar destino. El centro queda despejado para leer el número.
+
+## Entrada en partida (21-12-2026)
+
+«El despertar» sustituye a la caída en espiral. El juego sortea el tablero una sola vez. La animación lee ese reparto y el Ojo sigue al Nazgûl hasta Minas Morgul. Solo el visor de ensayo usa un tablero fijo para poder comparar tomas.
+
+Un toque completa la entrada y detiene su música. Al continuar, incorporarse a una partida ya avanzada o tener activado «Reducir movimiento», se accede directamente al tablero. Así evitamos repetir la introducción y respetamos la preferencia del dispositivo.
+
+## Movimiento y detalle en partida (21-12-2026)
+
+La partida mantiene dos ovejas por prado a cualquier distancia. Reservamos el huerto y los detalles del bosque para el plano cercano y mantenemos quieto el bosque para que el movimiento identifique los prados. La opción de reducir movimiento también se aplica al rebaño. Las ocho ovejas comparten una malla y siguen la transformación de su loseta durante la entrada. Un prado sustituido por una imagen personalizada conserva esa imagen sin el rebaño.
+
+## Legibilidad de las rutas (21-12-2026)
+
+La comparación se mantiene separada de las partidas. Los dos diseños usan las mismas posiciones, luz y cámara para distinguir las diferencias de relieve y contraste. El espacio de los caminos y los vértices tiene prioridad sobre la vegetación. La propuesta aclara los soportes de Isengard para que el puente oscuro se distinga de la roca. Tras la aprobación de Juanlu, el tablero jugable usa estos soportes en los seis reinos y el nuevo relieve en las tres regiones revisadas. El comparador conserva el diseño anterior como referencia.
+
+## Motor gráfico de la partida, fase 2 (21-12-2026)
+
+La partida comparte la geometría del atlas. El nivel lejano reduce el detalle fino sin perder las siluetas. La torre conserva sus tres recintos y el haz verde de la partida. Se adelanta la ficha de La Comarca para dejar visibles las puertas. Los sembrados llevan un molino y las colinas tienen terrazas rojizas para distinguir trigo y arcilla desde la cámara alta. Ninguna construcción decorativa da puntos ni ocupa un vértice.
+
+Se mantienen los GLB, las ilustraciones originales en el repositorio y las imágenes personalizadas como sustitución plana. El icono usa el mapa y el emblema dorado entregados por Juanlu.
+
 ## Motor gráfico de la partida, fase 1 (20-12-2026)
 
 Se conserva el tablero ilustrado para poder comparar la iluminación con las mismas piezas y números. La partida toma del atlas la dirección del sol, su intensidad, la luz de cielo y el contraluz frío. Se mantiene la salida sRGB con el mapeo tonal de la partida. El mar se oscurece al ganar profundidad y la bruma se concentra mar adentro para mantener legibles los puertos. La costa conserva un matiz verde azulado. Se oscurece el horizonte hasta casi negro y la bruma oculta el cuerpo de Barad-dûr sin modificar el GLB. La espuma intermitente aprovecha el contorno de la playa y evita geometría adicional. El atlas sigue siendo una referencia independiente para la fase 2.
@@ -111,3 +139,13 @@ Minas Morgul y La Comarca se prueban en paisajes.html. En vertical se empieza po
 ## La mirada de Barad-dûr en el atlas (20-12-2026)
 
 Se mantienen fijos la torre y el encuadre para comparar la silueta completa con la cima entre brumas. Tocar o arrastrar dirige la mirada. Solo al confirmar se desplaza el Nazgûl. La prueba se limita a Minas Morgul y La Comarca y queda aislada de las partidas. Se elige «Solo la cima» como vista inicial por preferencia del usuario. La luz se funde con el terreno para evitar que parezca una ficha. Al apuntar se destaca el hexágono de destino hasta que aterriza el Nazgûl. La torre completa se conserva para comparar.
+
+### 22-12-2026 · Continuidad de «El despertar»
+
+Se mantienen los seis segundos de la secuencia y el reparto de la partida. Se elige el detalle del plano final desde el inicio para evitar sustituir mallas durante el vuelo del Nazgûl. En móvil esto reduce el detalle fino de la toma cercana. Una vez en juego el detalle vuelve a depender del zoom.
+
+Los indicadores de selección crecen una sola vez por conjunto de destinos. Repetir la actualización del mismo conjunto conserva el progreso. La bruma del mar utiliza una sola transición para que la zona bajo la torre se funda con el horizonte.
+
+### 22-12-2026 · Voces locales de los reinos
+
+Se elimina el cambio artificial de tono que hacía sonar robóticas las frases. Se conserva la cadencia de cada reino con ajustes leves de velocidad. Se da prioridad al castellano de España y se permite escuchar y guardar una voz local por reino. La selección es propia de cada dispositivo y no se comparte con otros jugadores. Los diálogos se mantienen disponibles como texto y el juego no envía frases a servicios externos.

@@ -29,7 +29,7 @@ Los archivos GLB están en `assets/models/`. Los diez originales de esta entrega
 | Minas Tirith (Gondor) | `minas-tirith.glb` (9434 tri, 609 KB) | usuario, 18-12-2026 |
 | Nazgûl | `nazgul.glb` (10429 tri, 381 KB) | usuario, 18-12-2026 |
 | Camino común | `puente.glb` (11163 tri, 352 KB) | usuario, 18-12-2026 |
-| Torre del Ojo (solo la cima, al fondo) | `54d56d7e6d299437296c8cf723be1087` (mordor.glb, la primera Barad-dûr) | usuario |
+| Torre del Ojo (referencia del atlas) | `54d56d7e6d299437296c8cf723be1087` (mordor.glb, la primera Barad-dûr) | usuario |
 | Desierto = Minas Morgul | `assets/tiles/desert.jpg` | usuario, 16-12-2026 |
 | Reverso de las losetas | `assets/tiles/back.jpg` (hexágono normalizado como las losetas) | usuario, 16-12-2026 |
 | Fondo del menú en iPad y pantallas anchas (≥ 3:5) | `title-land.webp` 2048×1536 (mapa de la Tierra Media sin barra) | usuario, 16-12-2026 |
@@ -80,3 +80,31 @@ Minas Morgul tiene tres recintos escalonados, torre central esbelta con ocho agu
 ## Barad-dûr en el atlas
 
 La vista «Torre completa» usa `barad-dur.glb` y «Solo la cima» usa `54d56d7e6d299437296c8cf723be1087.glb`. La silueta oscura se funde con la bruma del fondo. El atlas abre con la cima entre brumas. La pupila sigue al foco ámbar, que se difumina sobre la loseta sin aro exterior. La luz se atenúa tras el vuelo. Se conserva el contraste con el verde de Minas Morgul. Los modelos originales permanecen intactos.
+
+## Tablero e icono (21-12-2026)
+
+La geometría del atlas pasa a `js/terrenos.js`. La partida mantiene una silueta más baja y reserva los bordes para los caminos. Las imágenes de `assets/tiles/` se conservan. El emblema de Juanlu se exporta sin recortar en `assets/ui/colonos-180.png` para iOS y en 64 y 192 px para navegador.
+
+## Legibilidad en partida (21-12-2026)
+
+En la partida y en «Propuesta» de `caminos.html`, La Comarca concentra una casa, un árbol y dos ovejas en el prado. Lothlórien usa grupos de coníferas y una copa dorada. Erebor concentra las cumbres sobre roca azul grisácea. El perímetro desciende hasta la base. Los puentes descansan sobre soportes biselados con borde oscuro y color de reino. Los GLB conservan su escala. Las peanas de poblados y ciudades repiten el color de la ruta. Gondor conserva el marfil y Erebor el naranja. Se respetan los colores personalizados. Minas Morgul, colinas y sembrados sirven de referencia sin cambios.
+
+Los prados claros se reconocen por la puerta redonda y las dos ovejas, que caminan y se paran a pacer a ritmos distintos. Al acercarse se ven el frutal, las flores y las calabazas detrás de la valla. En el verde oscuro de Lothlórien destacan el mallorn dorado y el arroyo. Los faroles, las piedras y la pasarela aparecen de cerca. La madera clara queda en el interior para distinguir la pasarela de las rutas de los jugadores.
+
+## Entrada en partida (21-12-2026)
+
+«El despertar» abre con Barad-dûr entre la bruma. La cámara baja la mirada al mar, gira y asciende mientras la isla emerge desde el centro del reparto real. El relieve crece por regiones. Las aspas giran, llegan los barcos y el Nazgûl desciende a Minas Morgul. Las fichas aparecen al final para reservar el primer plano al paisaje. La banda sonora se sintetiza en la propia página.
+
+En el plano inicial, el iris de fuego del atlas se mueve entre las dos agujas de la nueva cima. La pupila sigue el haz mientras barre el mar. Su extremo se difumina sobre el agua y acaba en Minas Morgul. La onda de la isla se deshace antes de detenerse para que el océano recupere su oleaje habitual.
+
+## Corona del horizonte y sonido (22-12-2026)
+
+La partida y «El despertar» usan la misma corona de piedra oscura. Dos agujas flanquean el iris, con reflejos cálidos hacia el interior y cantos fríos hacia el horizonte. El cuerpo inferior se pierde entre velos oscuros móviles. Al situarse entre la cámara y el tablero, la torre se desvanece. El aro ámbar del haz tiene bordes difuminados y deja el centro casi transparente.
+
+La música usa notas graves sostenidas y una melodía pulsada con ecos y silencios. El vuelo combina aire y dos silbidos con un armónico. Los caminos suenan más agudos que los poblados y las ciudades, con un rebote más tenue.
+
+### Transición entre la torre, el mar y el primer turno
+
+En la toma baja, el agua se oscurece gradualmente hasta el mismo color del cielo (#060910). La dirección de la torre modula la distancia de la bruma sin dibujar un sector negro de bordes visibles. Se conservan las agujas, el iris y los velos de la cima.
+
+El paisaje emerge de forma continua. El Nazgûl se inclina al entrar, pierde velocidad y recupera la vertical mientras aparece su sombra. En el primer turno los puntos dorados crecen del centro hacia fuera y quedan quietos para facilitar la elección.

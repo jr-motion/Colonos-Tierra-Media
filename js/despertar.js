@@ -1,0 +1,362 @@
+// Entrada compartida por el tablero y el visor de ensayo.
+(() => {
+  'use strict';
+  const T=THREE;
+  const clamp = x => Math.max(0,Math.min(1,x));
+  const ease = (a,b,t) => { const u=clamp((t-a)/(b-a)); return u*u*(3-2*u); };
+  const mix = (a,b,t) => a+(b-a)*t;
+  const duration = 6;
+  // La costa real se revela desde el centro. El frente de espuma aprovecha
+  // el mismo ruido que las rompientes, sin añadir otra superficie ni texturas.
+  function tide(ocean) {
+    const m=ocean.water.material;
+    if(!m.uniforms.surge){
+      m.uniforms.front={value:-2};
+      m.uniforms.surge={value:1};
+      m.fragmentShader='uniform float front, surge;\n'+m.fragmentShader
+        .replace('// Oleaje largo', 'd = mix(d, 3.9, surge * smoothstep(front - 1.65,front + .6,length(p)));\n// Oleaje largo')
+        .replace('// Bruma en coordenadas',`
+          if (surge > 0.) {
+            float delta = length(p) - front + .21*swell + .085*sin(7.*p.x+5.*p.y+tide*2.3);
+            float head = 1. - smoothstep(.015,.22,abs(delta));
+            float lace = 1. - smoothstep(.02,.12,abs(delta+.34+.11*b.x));
+            sea = mix(sea, vec3(.56,.86,.81), surge*(head+.4*lace)*(.33+.5*sky));
+          }
+          // Bruma en coordenadas`);
+      m.needsUpdate=true;
+    }
+    return t=>{
+      // Disipar la estela antes de que su radio deje de crecer.
+      m.uniforms.front.value=mix(-2,8,ease(.12,3.54,t));
+      m.uniforms.surge.value=1-ease(2.24,3.24,t);
+      ocean.bed.position.y=-1.05*(1-ease(1.95,3.04,t));
+    };
+  }
+
+  // Tres poses de crecimiento por geometría, compartidas por las casillas
+  // del mismo tipo. Three las interpola también en el pase de sombras.
+  function prepareRelief(terrain) {
+    const cache=new Map();
+    function prepare(base,type,layer) {
+      if(cache.has(base))return;
+      const geo=base.clone();
+      cache.set(base,geo);
+      const pos=geo.attributes.position;
+      // La superficie de N anillos se hornea primero (6N² triángulos).
+      // El resto emerge desde debajo del césped, evitando caras coplanares.
+      const rings={fields:13,hills:13,mountains:16,forest:16,pasture:17,desert:22};
+      const cover=layer===0 ? 18*rings[type]**2 : 0;
+      geo.morphAttributes.position=[0,.37,.71].map(phase=>{
+        const attr=pos.clone();
+        for(let i=0;i<pos.count;i++){
+          const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+          const shore=i<cover ? Math.min(.012,y) : -.03;
+          let delay=.1+.19*(z+.8);
+          if(type==='desert')delay=.48*clamp(y/1.05);
+          if(type==='fields')delay=.27*(x+.84);
+          if(type==='forest')delay=.22+.14*Math.sin(x*7+z*4);
+          if(type==='mountains')delay=.48*clamp(y);
+          if(type==='hills')delay=.38*clamp(2*y);
+          const ground=i<cover ? Math.min(.071,y) : -.014;
+          const base=mix(shore,ground,ease(0,.37,phase));
+          attr.setY(i,base+(y-ground)*ease(Math.max(0,delay),.93,phase));
+        }
+        return attr;
+      });
+    }
+    for(const type of new Set(terrain)){
+      for(const level of Terrenos.hasLevels(type)?['near','far']:[undefined]){
+        Terrenos.prepare(type,level).forEach((geo,layer)=>prepare(geo,type,layer));
+      }
+    }
+    return cache;
+  }
+
+  // Las aspas están horneadas en la loseta de trigo. Extraerlas solo aquí
+  // permite hacerlas girar en torno al eje real del molino.
+  function sails(cache) {
+    const geo=cache.get(Terrenos.prepare('fields')[0]);
+    if(!geo)return null;
+    const p=geo.attributes.position, indices=geo.index.array;
+    const blades=[], body=[], bounds=new T.Box3(), v=new T.Vector3();
+    const onBlade=i=>Math.abs(p.getZ(i)+.36)<.013 && p.getY(i)>.12;
+    for(let i=0;i<indices.length;i+=3){
+      const a=indices[i],b=indices[i+1],c=indices[i+2];
+      if(onBlade(a)&&onBlade(b)&&onBlade(c)){
+        for(const j of [a,b,c]){
+          bounds.expandByPoint(v.fromBufferAttribute(p,j));
+          blades.push(v.x,v.y,v.z);
+        }
+      } else body.push(a,b,c);
+    }
+    if(!blades.length)return null;
+    geo.setIndex(body);
+    const center=bounds.getCenter(new T.Vector3());
+    const shape=new T.BufferGeometry();
+    shape.setAttribute('position',new T.Float32BufferAttribute(blades,3));
+    shape.translate(-center.x,-center.y,-center.z);
+    shape.computeVertexNormals();
+    const model=new T.Mesh(shape,new T.MeshStandardMaterial({color:0xfff3cf,roughness:.9}));
+    model.position.copy(center);
+    model.castShadow=true;
+    return model;
+  }
+  function grow(tile,phase) {
+    // De lecho plano a volumen completo sin reconstruir mallas durante la toma.
+    // Una sola Bézier cúbica. Las poses intermedias guían la curva sin frenar dos veces.
+    // Three aporta el cuarto peso (u³) con la geometría final.
+    const u=ease(0,1,phase), v=1-u;
+    for(const mesh of tile.layers){
+      const weights=mesh.morphTargetInfluences;
+      weights[0]=v*v*v;
+      weights[1]=3*v*v*u;
+      weights[2]=3*v*u*u;
+    }
+  }
+
+  // El mismo iris sigue vivo durante el juego y al recuperar una partida.
+  function irisFrame(eye,camera,origin,clock,pulse,dx,still){
+    if(!eye.atlas){
+      const canvas=document.createElement('canvas');
+      canvas.width=192;canvas.height=128;
+      const ctx=canvas.getContext('2d'), center={x:96,y:64};
+      const tex=new T.CanvasTexture(canvas);
+      tex.encoding=T.sRGBEncoding;
+      tex.generateMipmaps=false;
+      tex.minFilter=T.LinearFilter;
+      const iris=eye.eyeS;
+      iris.material=new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false,
+        depthTest:false,toneMapped:false,fog:false});
+      eye.atlas={ctx,center,tex,iris,projected:new T.Vector3(),last:-Infinity,lastX:0};
+    }
+    const {ctx,center,tex,iris,projected,last,lastX}=eye.atlas;
+    projected.copy(origin).project(camera);
+    // No volver a subir la textura a la GPU si la torre está fuera de plano.
+    if(Math.abs(projected.x)<1.32 && Math.abs(projected.y)<1.32 && projected.z<1 &&
+      (last===-Infinity || Math.abs(dx-lastX)>.07 || (!still && clock-last>=1/24))){
+      ctx.clearRect(0,0,192,128);
+      window.dibujarOjoAtlas(ctx,clock*1000,pulse,center,90,dx);
+      tex.needsUpdate=true;
+      eye.atlas.last=clock;eye.atlas.lastX=dx;
+    }
+    iris.scale.set(1.28,.94,1);
+
+  }
+  function watch(eye,camera,coneShape) {
+    const goal=eye.pos.clone(), origin=eye.light.position.clone();
+    const right=new T.Vector3(), offset=new T.Vector3();
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let fixed=false;
+    return (t,clock)=>{
+      // Barrido continuo sobre el mar y los primeros hexágonos. Al final el
+      // foco queda en el destino real del Nazgûl incluso al saltar la toma.
+      const settle=ease(2.48,4.52,t);
+      const drift=still?0:.32*Math.sin(clock*1.96)+.08*Math.sin(clock*4.8);
+      const x=-2.76+3.71*ease(.08,1.62,t)-2.09*ease(1.45,2.7,t)+drift;
+      const z=-.64+1.15*ease(.24,1.41,t)-1.12*ease(1.48,2.74,t);
+      eye.pos.set(mix(x,goal.x,settle),mix(.018,goal.y,ease(1.34,1.96,t)),mix(z,goal.z,settle));
+      camera.updateMatrixWorld();
+      right.setFromMatrixColumn(camera.matrixWorld,0);
+      const dx=Math.tanh(offset.subVectors(eye.pos,origin).dot(right)*.88)*(1-settle);
+      const pulse=still?1:.94+.055*Math.sin(clock*2.8)+.035*Math.sin(clock*10);
+      irisFrame(eye,camera,origin,clock,pulse,dx,still);
+      eye.eyeS.material.opacity=clamp(eye.halo.material.opacity*4);
+      eye.halo.material.opacity*=1.35;
+      eye.light.position.copy(origin).addScaledVector(right,dx*.082);
+      eye.light.target.position.copy(eye.pos);
+      eye.light.angle=Math.atan(.9*eye.r/eye.light.position.distanceTo(eye.pos));
+      eye.g.visible=true;
+      eye.k=1;
+      if(!fixed || settle<1)coneShape(eye.pos,eye.r*.97,1,eye.light.position);
+      fixed=settle===1;
+      eye.pool.position.copy(eye.pos);
+      eye.pool.scale.setScalar(eye.r);
+      eye.pm.opacity=.48*pulse;
+      eye.cm.uniforms.uT.value=clock;
+      eye.cm.uniforms.uA.value=mix(.43,.3,settle)*pulse;
+      eye.light.intensity=mix(1.18,.45,settle)*pulse;
+    };
+  }
+
+  function create({camera,controls,homeCam,ocean,sun,hemi,hexGroups,tokens,
+      portGroups,robber,shadowHex,morgul,eye,fxG,flock,coneShape,lowFx,warmMeshes},terrain) {
+    const cache=prepareRelief(terrain);
+    const sea=tide(ocean), rotor=sails(cache), gaze=watch(eye,camera,coneShape);
+    if(flock)flock.mesh.material.transparent=true;
+    // Cambiar sólo la geometría de los objetos de esta toma, también al cambiar el LOD.
+    const originals=new Map();
+    function attach(mesh){
+      const temp=cache.get(mesh.geometry);
+      if(!temp)return;
+      originals.set(mesh,mesh.geometry);
+      mesh.geometry=temp;
+      mesh.updateMorphTargets();
+    }
+    const end=robber.position.clone(), axis=new T.Vector3(0,1,0);
+    const key=sun.intensity, fill=hemi.intensity;
+    const tiles=hexGroups.map((g,i)=>{
+      const h=g.userData.relief;
+      const layers=h?h.children.slice():[];
+      layers.forEach(attach);
+      const r=Math.hypot(g.position.x,g.position.z);
+      const bearing=Math.atan2(g.position.z,g.position.x);
+      const wind=h && terrain[i]==='fields' && rotor ? rotor.clone() : null;
+      if(wind)h.add(wind);
+      const lift=.48+.31*r+.075*Math.sin(bearing*3+i*1.6);
+      const birth=terrain[i]==='desert'?3.19:1.55+.33*r+.12*Math.sin(i*3);
+      return {g,layers,lift,birth,wind,tk:tokens[i],arrival:4.7+.13*r+.06*Math.sin(i)};
+    });
+    // Subir también las mallas de juego antes de devolver el control.
+    if(warmMeshes){
+      const seen=new Set();
+      for(const [mesh,base] of originals){
+        if(seen.has(base))continue;
+        seen.add(base);
+        const sample=new T.Mesh(base,mesh.material);
+        sample.frustumCulled=false;
+        warmMeshes.push(sample);
+      }
+    }
+    const spark=morgul.g.children.find(o=>o.isSprite);
+    const ships=portGroups.map(group=>{
+      const boat=group.children.find(o=>o.isGroup);
+      const label=group.children.find(o=>o.isSprite);
+      return {group,boat,label,x:boat.position.x,z:boat.position.z};
+    });
+    const home=new T.Vector3();
+    let lastTime=0, idleTime=0;
+    let released=false;
+    controls.enabled=false;
+    function frame(t) {
+      if(released && t===duration)return;
+      const pitch=ease(.28,4.92,t), pull=ease(1.88,5.95,t);
+      const turn=-.61*(1-ease(.5,5.47,t));
+      const target=ease(.12,1.49,t);
+      home.copy(homeCam());
+      controls.target.set(-.86*(1-target),mix(2.62,0,target),mix(-6.3,.3,target));
+      camera.position.set(0,mix(.68,4.55,pitch),mix(5.8,5.05,pitch))
+        .applyAxisAngle(axis,turn).lerp(home,pull);
+      camera.lookAt(controls.target);
+      controls.enabled=released=t===duration;
+    }
+    function render(t,dt,fine,clock){
+      const after=t===duration;
+      if(!after)idleTime=0;else idleTime+=dt;
+      frame(t);
+      sea(t);
+      const eclipse=ease(3.91,4.46,t)*(1-ease(4.62,5.65,t));
+      sun.intensity=key*(.26+.74*ease(.62,3.5,t))*(1-.38*eclipse);
+      hemi.intensity=fill*(.52+.48*ease(.7,3.32,t));
+      fxG.visible=after;
+      for(const tile of tiles){
+        const {g,tk,lift,birth,wind,arrival}=tile;
+        const rise=ease(lift,lift+1.12,t);
+        g.visible=rise>0;
+        g.position.y=-.45*(1-rise);
+        const life=clamp((t-birth)/1.21);
+        for(const m of tile.layers)attach(m);
+        grow(tile,life);
+        if(wind){
+          const open=ease(.6,.95,life);
+          wind.visible=open>0;
+          wind.scale.setScalar(Math.max(.001,open));
+          // Al devolver el molino a la malla original, las aspas coinciden.
+          const phase=Math.max(0,t-birth-.73)/(duration-birth-.73);
+          wind.rotation.z=-2*Math.PI*phase-1.3*idleTime;
+        }
+        if(tk){
+          const show=ease(arrival,arrival+.46,t);
+          tk.visible=show>0;
+          tk.position.y=tk.userData.rest+.27*(1-show);
+          tk.rotation.y=Math.PI/2-.63*(1-show);
+          tk.scale.setScalar(Math.max(.001,show));
+          tk.material[1].emissive.setRGB(.63,.36,.10);
+          tk.material[1].emissiveIntensity=.64*Math.sin(show*Math.PI);
+        }
+      }
+      ships.forEach(({group,boat,label,x,z},i)=>{
+        const arrival=ease(3.21+i*.046,4.41+i*.046,t);
+        group.visible=arrival>0;
+        group.position.y=-.22*(1-ease(0,.54,arrival));
+        const approach=1+.38*(1-arrival);
+        boat.position.x=x*approach;boat.position.z=z*approach;
+        boat.scale.setScalar(Math.max(.001,ease(0,.4,arrival)));
+        label.material.opacity=ease(5.25,5.88,t);
+      });
+      const ignite=ease(3.88,4.51,t);
+      spark.visible=ignite>0;
+      spark.material.opacity*=ignite;
+      for(const m of morgul.beams)m.scale.setScalar(Math.max(.0001,ignite));
+      if(morgul.u)morgul.u.uF.value=.9*eclipse;
+      gaze(t,clock);
+      if(lowFx)eye.light.intensity=0;
+      // Frenar progresivamente y entregar el vuelo al balanceo del tablero en la misma fase.
+      const flight=ease(3.84,5.72,t), left=1-flight, arc=left*flight;
+      robber.visible=flight>0;
+      robber.position.copy(end);
+      robber.position.x+=-2.7*left+1.35*arc;
+      robber.position.y+=2.6*left+1.6*arc+.03*Math.sin(2*clock)*ease(.78,1,flight);
+      robber.position.z+=-3.1*left+1.85*arc;
+      robber.rotation.set(0,-1.7*left,-.84*arc);
+      robber.scale.setScalar(.05+.95*ease(0,.28,flight));
+      shadowHex.visible=flight>.64;
+      shadowHex.material.opacity=.34*ease(.64,1,flight);
+      const grazing=ease(3.82,4.15,t);
+      if(flock){
+        flock.update(t+idleTime,fine,grazing>0,!after || lastTime!==t);
+        flock.mesh.visible=grazing>0;
+        flock.mesh.material.opacity=grazing;
+      }
+      lastTime=t;
+    }
+    render.release=()=>{
+      for(const [mesh,base] of originals){
+        mesh.geometry=base;
+        delete mesh.morphTargetInfluences;
+        delete mesh.morphTargetDictionary;
+      }
+      for(const tile of tiles)if(tile.wind)tile.wind.removeFromParent();
+      if(rotor){rotor.geometry.dispose();rotor.material.dispose();}
+      for(const geo of cache.values())geo.dispose();
+      if(flock)flock.mesh.material.transparent=false;
+    };
+    return render;
+  }
+
+  function score(){
+    const rate=24000;
+    const c=new OfflineAudioContext(1,rate*duration,rate);
+    function voice(node,at,peak,end,volume){
+      const gain=c.createGain();
+      gain.gain.setValueAtTime(0,at);
+      gain.gain.linearRampToValueAtTime(volume,peak);
+      gain.gain.exponentialRampToValueAtTime(.00001,end);
+      node.connect(gain);gain.connect(c.destination);
+    }
+    function note(hz,at,attack,end,vol,to=hz){
+      const o=c.createOscillator();
+      o.frequency.setValueAtTime(hz,at);
+      o.frequency.exponentialRampToValueAtTime(to,end);
+      voice(o,at,at+attack,end,vol);o.start(at);o.stop(end);
+    }
+    note(55,0,1.31,5.5,.18,73.42);
+    note(110,0,.93,3.8,.07,110);
+    [146.83,220,293.66,369.99,440,554.36].forEach((hz,i)=>{
+      const at=.81+i*.34;
+      note(hz,at,.32,Math.min(5.96,at+3.45),.072);
+      note(hz*2.002,at,.07,at+1.86,.02);
+    });
+    note(98,3.72,.55,5.86,.105,49);
+    note(587.33,4.78,.023,6,.046);
+    note(880,5.08,.015,6,.021);
+    const noise=c.createBuffer(1,rate*6,rate), samples=noise.getChannelData(0);
+    for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+    for(const [at,peak,end,freq,gain] of [[0,1.6,4.2,470,.31],[3.85,4.63,5.65,1200,.12]]){
+      const src=c.createBufferSource(),filter=c.createBiquadFilter();
+      src.buffer=noise;filter.type='lowpass';filter.frequency.value=freq;
+      src.connect(filter);voice(filter,at,peak,end,gain);src.start(at);src.stop(end);
+    }
+    return c.startRendering();
+  }
+  window.Despertar={duration,create,score,irisFrame};
+})();

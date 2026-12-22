@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09171c">
+<title>Caminos · Colonos de la Tierra Media</title>
+<link rel="icon" href="assets/ui/colonos-64.png">
+<style>
+@font-face{font-family:Cinzel;src:url(fonts/cinzel-Cinzel.ttf)}
+@font-face{font-family:Alegreya;src:url(fonts/alegreya-Alegreya.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#08161b;color:#f8eaca;font:17px Alegreya,Georgia,serif;text-align:center;overflow:hidden}
+main,canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+header,footer{position:absolute;width:100%;pointer-events:none;left:0}
+header{top:0;padding:calc(16px + env(safe-area-inset-top)) 10px 48px;background:linear-gradient(#030c10fa,#030c10c4 58%,transparent)}
+small{font:600 10px Cinzel,serif;color:#e8c788;letter-spacing:3px}
+h1{font:500 clamp(20px,5.8vw,30px) Cinzel,serif;margin:4px auto;text-shadow:0 2px 6px #000}
+footer{bottom:0;padding:46px 8px calc(15px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#041014dc 34%,#02090e)}
+nav{display:flex;justify-content:center;gap:8px;align-items:center;margin:auto}
+div{display:flex;border:1px solid #aa8b50;padding:3px;background:#09151af5;border-radius:9px}
+button{color:#f3e4c4;pointer-events:auto;font:600 13px Cinzel,serif;cursor:pointer;background:transparent;min-height:44px;padding:0 clamp(9px,3vw,19px);border:0;border-radius:6px;touch-action:manipulation}
+button[aria-pressed=true]{color:#241b0b;background:linear-gradient(#ffebae,#d6a757);box-shadow:inset 0 0 0 1px #ffecad}
+#frame{border:1px solid #ad8b48;background:#09151af5;min-width:94px;min-height:52px;border-radius:9px}
+p{margin:0 0 10px;color:#f2e7d0;font-size:15px;text-shadow:0 1px 3px #000}
+#loading{position:absolute;top:44%;left:10%;width:80%;background:#08161bee;padding:15px;border-radius:10px}
+[hidden]{display:none}
+@media(max-height:520px){header{padding:7px 0 14px}small,p{display:none}h1{font-size:17px}footer{padding:14px 0 max(6px,env(safe-area-inset-bottom))}button{min-height:38px}#frame{min-height:46px}}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Maqueta 3D del tablero"></main>
+<header><small>Colonos de la Tierra Media</small><h1>Caminos y poblados</h1></header>
+<p id="loading" role="status">Preparando el tablero…</p>
+<footer hidden>
+  <p>Arrastra para girar · Pellizca para acercar</p>
+  <nav aria-label="Comparar diseños">
+    <div><button id="before" aria-pressed="false">Actual</button><button id="after" aria-pressed="true">Propuesta</button></div>
+    <button id="frame">Tablero</button>
+  </nav>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/terrenos.js"></script>
+<script src="js/scene.js?v=bruma1"></script>
+<script src="js/rebano.js"></script>
+<script src="js/mirada.js"></script>
+<script src="js/despertar.js?v=bruma1"></script>
+<script src="js/caminos.js"></script>
+</body>
+</html>

@@ -33,6 +33,16 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
+| 22-12-2026 | Codex | Fase 2. Voces sin alteración de tono, preferencia por voces locales mejoradas y prueba por reino desde Ajustes. |
+| 22-12-2026 | Codex | Fase 2. Entrada continua del terreno y el Nazgûl, puntos de selección sin destello y transición de la bruma al mar. |
+| 22-12-2026 | Codex | Fase 2. Selector de reinos sin fundido, música ambiente y voces locales, efectos de caída y vuelo, cima de Barad-dûr en 3D y aro de luz. |
+| 21-12-2026 | Codex | Fase 2. «El despertar» abre cada partida nueva con su reparto real. Salto con un toque y acceso directo a guardados. |
+| 21-12-2026 | Codex | «El despertar». Se disipa la onda inicial y vuelve el iris animado del atlas con el haz activo desde el primer plano. |
+| 21-12-2026 | Codex | Fase 2. Ensayo de entrada «El despertar» con el tablero 3D, sonido y controles de reproducción en una página independiente. |
+| 21-12-2026 | Codex | Fase 2. La partida incorpora el relieve aprobado de La Comarca, Lothlórien y Erebor, las ovejas animadas, dos niveles de detalle y soportes para los seis reinos. |
+| 21-12-2026 | Codex | Fase 2, comparador. Ovejas animadas, huerto en La Comarca y pasarela bajo el mallorn en Lothlórien. Dos niveles de detalle según el encuadre. |
+| 21-12-2026 | Codex | Fase 2, prueba de legibilidad. Comparador en caminos.html con tres regiones, dos niveles de detalle y caminos de cuatro reinos. |
+| 21-12-2026 | Codex | Motor gráfico, fase 2. Seis terrenos 3D del tablero, geometría compartida con el atlas e icono de Colonos para iPhone y navegador. |
 | 21-12-2026 | Codex | Motor gráfico, fase 1. Mar con oleaje cruzado, rompientes, bruma oscura en Barad-dûr, luz del atlas y sombras adaptadas a móvil en la partida |
 | 20-12-2026 | Codex | Atlas 3D de Minas Morgul y La Comarca con tres recintos, relieve corregido, color sRGB y comparación. Prueba interactiva con la cima de Barad-dûr y el haz difuso del Ojo y acceso a las tres losetas originales |
 | 19-12-2026 | Codex | Fase 3 de facciones. 168 frases contextuales y pruebas comparativas con y sin narración |

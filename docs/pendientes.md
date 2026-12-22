@@ -1,9 +1,24 @@
 # Pendientes (en orden de prioridad)
 
 ## Ahora
+- [x] Conservar el tono natural del sintetizador, priorizar voces de calidad en castellano y permitir escuchar y guardar una voz por reino en Ajustes.
+- [ ] En Safari de iPhone comprobar las opciones que ofrece el dispositivo en «Elegir voces» y escuchar los seis ejemplos. Revisar la naturalidad y la pronunciación de Nazgûl durante la partida. Las pruebas automáticas usan voces simuladas.
+- [x] Suavizar el crecimiento del relieve, el aterrizaje del Nazgûl y la transición de la bruma de Barad-dûr al agua. Eliminar el primer dibujo a escala completa de los puntos de poblado.
+- [ ] En un iPhone, revisar en frío el giro de la cámara frente a Barad-dûr y la fluidez de las losetas y del Nazgûl en ambas calidades. Comparar la primera selección de poblado al dejar terminar la entrada y al saltarla.
+- [x] Mostrar las placas juntas al abrir el selector, incorporar música y voces locales, renovar los impactos y el vuelo del Nazgûl. Modelar la cima de fondo y señalar el foco sobre el terreno.
+- [ ] En Safari de iPhone comprobar la primera apertura del selector en frío, la disponibilidad de voz española y el balance entre voz, música y efectos. Revisar la bruma de la cima y el aro al arrastrar por montañas y bosques.
+- [x] Disipar la onda de «El despertar» y sincronizar el Ojo animado del atlas con el haz desde el primer plano.
+- [x] Preparar el ensayo independiente de entrada «El despertar» en `despertar.html`.
+- [x] Integrar «El despertar» con el reparto real, el ajuste de sonido y el salto al primer turno. Comprobar los 19 destinos del haz.
+- [ ] Validar en Safari de iPhone el primer arranque, la sincronía del audio, el salto y la fluidez en ambas calidades. Revisar la incorporación a una sala en curso con dos dispositivos.
+- [x] Animar las ovejas y ampliar los detalles de La Comarca y Lothlórien en la propuesta del comparador.
+- [x] Probar una variante de La Comarca, Erebor y Lothlórien con construcciones de cuatro reinos en `caminos.html`.
+- [x] Integrar la propuesta aprobada en la partida. La Comarca, Lothlórien y Erebor cambian de detalle al acercar la cámara. Los seis reinos usan los nuevos soportes.
+- [ ] En Safari de iPhone, revisar la transición de detalle durante la producción y el vuelo del Nazgûl. Verificar las ovejas al emerger las losetas y con «Reducir movimiento». Comprobar la lectura de las rutas en una partida avanzada.
 - [x] Motor gráfico, fase 1. Océano animado, luces del atlas, sombras y bruma en el tablero jugable.
 - [ ] Validar en Safari de iPhone la fluidez de entrada, giro y zoom, los reflejos en los puertos, las sombras de las piezas y la pausa con ambas calidades.
-- [ ] Fase 2 del motor gráfico. Integrar las nuevas losetas 3D tras validar la fase 1.
+- [x] Fase 2 del motor gráfico. Integrar los seis terrenos en las 19 losetas y añadir el icono aportado por Juanlu.
+- [ ] Verificar en Safari de iPhone el arranque en frío, la entrada completa y al saltarla, la lectura desde ambos lados de La Comarca, dados, construcciones y aterrizaje del Nazgûl. Medir fluidez en modo normal y ligero. Comprobar el icono al añadir a inicio.
 - [x] Abrir la vista de Barad-dûr en «Solo la cima» y difuminar la luz sobre la loseta sin dibujar un círculo.
 - [x] Comparar en el atlas la torre completa de Barad-dûr y su cima entre brumas. Probar la selección con la luz del Ojo y el envío del Nazgûl.
 - [ ] Comprobar en Safari de iPhone con WebGL que el foco coincide con la loseta al arrastrar, que el vuelo termina en el destino y que el fondo se mantiene al girar el dispositivo. Revisar la caída del haz sobre los dos terrenos.

@@ -1,4 +1,31 @@
 'use strict';
+// El atlas y la entrada usan la misma pupila, incluidos los filamentos del iris.
+// El radio y el desplazamiento se expresan en las coordenadas del lienzo.
+window.dibujarOjoAtlas=function(g,t,pulse,A,r,dx){
+  g.save();
+  g.translate(A.x,A.y);
+  g.scale(r,r);
+  g.beginPath();g.moveTo(-1,0);
+  g.bezierCurveTo(-.39,-.656,.39,-.656,1,0);
+  g.bezierCurveTo(.39,.653,-.39,.653,-1,0);g.closePath();
+  g.clip();
+  g.translate(.137*dx,.034);
+  const fire=g.createRadialGradient(0,0,.01,0,0,.93);
+  for(const [f,c] of [[0,'#ffb229'],[.15,'#fff09a'],[.24,'#ffad18'],[.46,'#ff5206'],[.74,'#b12207'],[1,'#5c0b04']])fire.addColorStop(f,c);
+  g.fillStyle=fire;g.fillRect(-2,-1,4,2);
+  g.globalCompositeOperation='lighter';
+  for(let i=0;i<115;i++){
+    const a=i*2.39996;
+    const d=.29+.21*Math.sin(i*134+t*.004)+.38*Math.abs(Math.cos(i*25));
+    g.strokeStyle=i%3?'#ff7b2244':'#ffce5466';g.lineWidth=.009+.012*(i%4);
+    g.beginPath();g.moveTo(.08*Math.cos(a),.18*Math.sin(a));
+    g.quadraticCurveTo(.29*Math.cos(a+.1),.31*Math.sin(a+.1),d*Math.cos(a),d*.69*Math.sin(a));g.stroke();
+  }
+  g.globalCompositeOperation='source-over';g.rotate(.092*dx);
+  g.beginPath();g.moveTo(0,-.489);g.quadraticCurveTo(.183*pulse,0,0,.444);g.quadraticCurveTo(-.183*pulse,0,0,-.489);
+  g.fillStyle='#160503';g.fill();g.restore();
+};
+
 // Escena de prueba de la mirada. No importa ni modifica el estado de una partida.
 window.iniciarMirada=function({T,scene,camera,renderer,canvas,centers,animateHaze,flock,setSpan}){
   const $=s=>document.querySelector(s),tau=Math.PI*2;
@@ -206,32 +233,6 @@ window.iniciarMirada=function({T,scene,camera,renderer,canvas,centers,animateHaz
     const r=towerH*(mode?.135:.107);
     return {x:origin.x+dx*r*.137,y:origin.y+.034*r,r,dx};
   }
-  function iris(g,t,pulse){
-    const {x,y,r,dx}=gaze();
-    const A=origin;
-    g.save();
-    g.translate(A.x,A.y);
-    g.scale(r,r);
-    g.beginPath();g.moveTo(-1,0);
-    g.bezierCurveTo(-.39,-.656,.39,-.656,1,0);
-    g.bezierCurveTo(.39,.653,-.39,.653,-1,0);g.closePath();
-    g.clip();
-    g.translate((x-A.x)/r,(y-A.y)/r);
-    const fire=g.createRadialGradient(0,0,.01,0,0,.93);
-    for(const [f,c] of [[0,'#ffb229'],[.15,'#fff09a'],[.24,'#ffad18'],[.46,'#ff5206'],[.74,'#b12207'],[1,'#5c0b04']])fire.addColorStop(f,c);
-    g.fillStyle=fire;g.fillRect(-2,-1,4,2);
-    g.globalCompositeOperation='lighter';
-    for(let i=0;i<115;i++){
-      const a=i*2.39996;
-      const d=.29+.21*Math.sin(i*134+t*.004)+.38*Math.abs(Math.cos(i*25));
-      g.strokeStyle=i%3?'#ff7b2244':'#ffce5466';g.lineWidth=.009+.012*(i%4);
-      g.beginPath();g.moveTo(.08*Math.cos(a),.18*Math.sin(a));
-      g.quadraticCurveTo(.29*Math.cos(a+.1),.31*Math.sin(a+.1),d*Math.cos(a),d*.69*Math.sin(a));g.stroke();
-    }
-    g.globalCompositeOperation='source-over';g.rotate(.092*dx);
-    g.beginPath();g.moveTo(0,-.489);g.quadraticCurveTo(.183*pulse,0,0,.444);g.quadraticCurveTo(-.183*pulse,0,0,-.489);
-    g.fillStyle='#160503';g.fill();g.restore();
-  }
   function drawBeam(t){
     const g=fx,A=gaze(),B=aim;
     g.clearRect(0,0,W,H);g.save();
@@ -281,7 +282,7 @@ window.iniciarMirada=function({T,scene,camera,renderer,canvas,centers,animateHaz
     const size=towerH*(mode?1.64:1);
     bloom(g,A.x,A.y,size*.24,'#ff3200',.5*pulse);
     bloom(g,A.x,A.y,size*.116,'#ff6a0a',.65*pulse);
-    if(pictures[mode])iris(g,t,pulse);
+    if(pictures[mode])window.dibujarOjoAtlas(g,t,pulse,origin,A.r,A.dx);
   }
   function frame(t){
     requestAnimationFrame(frame);

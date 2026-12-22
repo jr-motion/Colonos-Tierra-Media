@@ -5,7 +5,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const DEVS = ['knight', 'road', 'plenty', 'monopoly', 'vp'];
 
-  const A = { st: null, mode: null, me: 'local', mems: {}, build: null, aiTimer: null, art: {}, name: '', faction: 'gondor', rivals: 3, owner: false, paused: false, intro: false, holdUntil: 0, hudTimer: null, aim: -1, set: { fast: false, low: false, balanced: false, sound: true } };
+  const A = { st: null, mode: null, me: 'local', mems: {}, build: null, aiTimer: null, art: {}, name: '', faction: 'gondor', rivals: 3, owner: false, paused: false, intro: false, holdUntil: 0, hudTimer: null, aim: -1, set: { fast: false, low: false, balanced: false, sound: true, music: true, voices: true, cast: {} } };
   const SFX = (n, a) => window.Sfx && Sfx.play(n, a);
   const crest = id => `assets/ui/crest-${id}.webp`;
 
@@ -132,15 +132,16 @@
     });
   }
   function cardArt(t) { return custom.cards[t] || A.art[t]; }
-  const baseTiles = {};
-  function pushCustom() { S.setCustom({ models: custom.models, tiles: Object.assign({}, baseTiles, custom.tiles), colors: custom.colors }); }
+  function pushCustom() { S.setCustom({ models: custom.models, tiles: custom.tiles, colors: custom.colors }); }
 
   /* ---------- utilidades de UI ---------- */
   const fac = id => S.FACTIONS.find(f => f.id === id) || S.FACTIONS[0];
   const pcol = p => { const c = S.colorOf(A.st.players[p].faction); return c === '#2b2c31' ? '#9aa3b0' : c; }; // el negro de Isengard no se lee sobre el panel oscuro
   let toastT = null;
   function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+  let leaveVoices;
   function modal(html, onClick) {
+    leaveVoices?.();
     const sheet = $('#sheet'), overlay = $('#modal');
     sheet.innerHTML = A.st && A.modalKind !== 'trade' ? `<section class="ventana">${html}</section>` : html;
     overlay.classList.add('on');
@@ -148,6 +149,7 @@
     $('#sheet').onclick = e => { const b = e.target.closest('[data-a]'); if (b && onClick) onClick(b.dataset.a, b, e); };
   }
   function closeModal() {
+    leaveVoices?.();
     if (A.paused) {
       if (A.modalKind !== 'pause') return showPause();
       resumeGame();
@@ -180,11 +182,16 @@
   function cancelDelay(job) {
     if (delays.delete(job)) clearTimeout(job.id);
   }
+  function updateAudio() {
+    if (!window.Sfx) return;
+    Sfx.session(!!A.st && !A.paused && !A.intro && !document.hidden, A.set.music, A.set.voices);
+  }
   function pauseGame() {
     if (A.paused) return;
     A.paused = true;
     pausedAt = performance.now();
     S.freeze(true);
+    updateAudio();
     for (const job of delays) {
       clearTimeout(job.id);
       job.ms = Math.max(0, job.until - pausedAt);
@@ -200,6 +207,7 @@
     pausedAnimations = [];
     delays.forEach(arm);
     S.freeze(false);
+    updateAudio();
   }
   function dispatch(a) {
     if (A.paused) return;
@@ -215,6 +223,7 @@
     if (!line) return;
     const fid = A.st.players[line.p].faction;
     const name = fac(fid).name;
+    window.Sfx?.say(line.phrase, fid, A.set.cast[fid]);
     if (line.kind === 'refuse' && A.modalKind === 'trade' && $('#tresp')) {
       $('#tresp').textContent = 'Nadie acepta. ' + name + ' · «' + line.phrase + '»';
       return;
@@ -642,25 +651,33 @@
     A.faction = id;
     document.querySelectorAll('.plq').forEach(b => { const on = b.dataset.a === 'f-' + id; b.classList.toggle('on', on); if (on) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } });
   }
-  // Mantén el botón de texto hasta poder mostrar las dos caras sin imágenes rotas.
-  async function loadKingdomArt(button, id) {
-    const loadFace = async suffix => {
-      const url = 'assets/ui/partida/' + id + suffix + '.webp?v=2';
-      for (const retry of ['', '&retry=1']) {
-        const image = new Image();
-        image.alt = '';
-        image.src = url + retry;
-        try {
-          await image.decode();
-          if (image.naturalWidth) return image;
-        } catch { /* Si también falla el segundo intento se conserva el texto. */ }
+  // Preparar las dos caras de cada placa antes de montar el selector.
+  const plates = new Map();
+  let preparing, opening = false;
+  function prepareKingdoms() {
+    async function decoded(file) {
+      for (const suffix of ['', '&retry=1']) {
+        const img = new Image();
+        img.alt = '';
+        img.src = 'assets/ui/partida/' + file + '.webp?v=2' + suffix;
+        try { await img.decode(); if (img.naturalWidth) return img; } catch { /* Reintento único. */ }
       }
       return null;
-    };
-    const [normal, gold] = await Promise.all([loadFace(''), loadFace('-oro')]);
-    if (normal && gold && button.isConnected) button.replaceChildren(normal, gold);
+    }
+    return preparing ||= Promise.all([decoded('nombre'), ...S.FACTIONS.map(async ({id}) => {
+      const pair = await Promise.all([decoded(id), decoded(id + '-oro')]);
+      if (pair.every(Boolean)) plates.set(id, pair);
+    })]);
   }
-  function showLocalSetup(designOnly = false) {
+  async function showLocalSetup(designOnly = false) {
+    if (opening) return;
+    opening = true;
+    const origin = $('#title');
+    origin.inert = true;
+    // Si la red se atasca, conservar el texto para toda esta apertura.
+    try { await Promise.race([prepareKingdoms(), new Promise(ok => setTimeout(ok, 800))]); }
+    finally { opening = false; origin.inert = false; }
+    if (A.st || origin.hidden || $('#modal').classList.contains('on')) return;
     const kingdoms = S.FACTIONS.map(f =>
       `<button data-a="f-${f.id}" aria-pressed="${A.faction === f.id}" aria-label="${esc(f.name)}, ciudad ${esc(f.city)}"><strong>${esc(f.name)}</strong><span>Ciudad: ${esc(f.city)}</span></button>`
     ).join('');
@@ -691,7 +708,7 @@
     });
     document.querySelectorAll('#sheet .kingdoms button').forEach(button => {
       const id = button.dataset.a.slice(2);
-      if (!custom.names[id]?.name && !custom.names[id]?.city) loadKingdomArt(button, id);
+      if (plates.has(id) && !custom.names[id]?.name && !custom.names[id]?.city) button.replaceChildren(...plates.get(id));
     });
     $('#sheet').scrollTop = 0;
     $('#iname').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); };
@@ -707,8 +724,8 @@
     A.mode = 'local'; A.me = 'local'; A.mems = {};
     begin(R.newGame(seats, { balanced: A.set.balanced }));
   }
-  /* el tablero aparece al empezar: losetas que caen y se dan la vuelta; la interfaz entra al terminar (un toque la salta) */
-  async function begin(st) {
+  /* La interfaz aparece al terminar o saltar la entrada. Continuar abre el tablero directamente. */
+  async function begin(st, resume = false) {
     if (A.intro) return;
     // Copia independiente: al continuar, el motor modifica el estado recibido.
     previousSave = A.mode === 'local' ? (A.saved ? { ...A.saved, st: JSON.stringify(A.saved.st) } : ls.get('tm-save')) : null;
@@ -720,7 +737,7 @@
     cover.hidden = false;
     S.pause(true);
     try {
-      await S.build(st, { intro: true, onDone: () => { A.intro = false; enterHud(); } });
+      await S.build(st, { intro: !resume, resume, onDone: () => { A.intro = false; enterHud(); } });
       if (!A.st || A.st.gid !== st.gid) return;
       S.pause(false);
     } catch (err) {
@@ -733,6 +750,7 @@
   }
   /* al terminar la entrada, la interfaz llega por partes (marcadores, barra de estado, cartas y acciones, uno tras otro) y la IA espera a que acabe */
   function enterHud() {
+    updateAudio();
     const h = $('#hud'); cancelDelay(A.enterT);
     h.classList.add('on', 'enter'); render(false);
     A.enterT = gameDelay(() => { h.classList.remove('enter'); if (A.st && !A.intro) scheduleAI(); }, 1500);
@@ -752,6 +770,7 @@
     $('#hud').classList.remove('on', 'enter'); $('#logp').classList.remove('on'); $('#title').hidden = false;
     A.intro = false; A.holding = false;
     S.pause(true);
+    updateAudio();
     refreshResume();
   }
   async function refreshResume() {
@@ -827,14 +846,63 @@
       <div class="row end"><button class="btn" data-a="close">Cerrar</button></div>`, () => closeModal());
   }
   function loadSettings() { const s = ls.get('tm-settings'); if (s) Object.assign(A.set, s); if (A.set.sound === undefined) A.set.sound = true; S.setQuality(A.set.low); if (window.Sfx) Sfx.set(A.set.sound); }
+  function showVoices() {
+    modal(`<h2>Voces de los reinos</h2>
+      <div class="casting">
+        <label>Reino<select id="realm"></select></label>
+        <label>Voz del dispositivo<select id="speaker"></select></label>
+        <div class="quote"><img alt=""><span></span></div>
+        <p class="mut" role="status"></p>
+        <div class="row end"><button class="btn alt" data-a="back">Volver</button>
+          <button class="btn" data-a="listen">Escuchar</button></div>
+      </div>`, action=>{
+      if (action==='back') return showSettings();
+      if (action==='listen' && !Sfx.sample(Voces.sample(realm.value),realm.value,voice.value))
+        note.textContent='No se ha podido reproducir la muestra. Prueba otra voz.';
+    });
+    const realm=$('#realm'), voice=$('#speaker'), note=$('.casting .mut');
+    for (const f of S.FACTIONS) realm.add(new Option(f.name,f.id));
+    function refresh() {
+      const id=realm.value, list=Sfx.localVoices(), auto=Sfx.choose(list,id);
+      const saved=A.set.cast[id];
+      $('.casting img').src=crest(id);
+      $('.casting .quote span').textContent='«'+Voces.sample(id)+'»';
+      voice.replaceChildren(new Option(auto ? 'Automática · '+auto.name : 'Sin voces locales',''));
+      for (const item of list) voice.add(new Option(item.name+' · '+item.v.lang,item.key));
+      const missing=saved && !list.some(v=>v.key===saved);
+      voice.value=missing ? '' : saved || '';
+      voice.disabled=$('.casting [data-a="listen"]').disabled=!auto;
+      note.textContent=!auto ? 'No hay voces locales en español disponibles. Se mantendrán los subtítulos.'
+        : missing ? 'La voz guardada no está disponible. Se usará la automática.'
+        : list.length===1 ? 'Solo hay una voz en español disponible en este dispositivo.'
+        : 'La voz elegida para cada reino se guarda en este dispositivo.';
+    }
+    realm.onchange=()=>{ Sfx.stopSample(); refresh(); };
+    voice.onchange=()=>{
+      Sfx.stopSample();
+      A.set.cast[realm.value]=voice.value;
+      ls.set('tm-settings',A.set);
+      refresh();
+    };
+    window.speechSynthesis?.addEventListener?.('voiceschanged',refresh);
+    leaveVoices=()=>{
+      leaveVoices=null;
+      window.speechSynthesis?.removeEventListener?.('voiceschanged',refresh);
+      Sfx.stopSample();
+    };
+    refresh();
+  }
   function showSettings() {
     const opt = (k, on) => `<div class="opt"><span>${on}</span><button class="btn ${A.set[k] ? '' : 'alt'}" data-a="t-${k}">${A.set[k] ? 'Sí' : 'No'}</button></div>`;
     modal(`<h2>Ajustes</h2>
-      ${opt('sound', 'Sonido')}${opt('fast', 'IA rápida')}${opt('low', 'Gráficos ligeros (sin sombras ni humo, para móviles lentos)')}
+      ${opt('sound', 'Sonido general')}${opt('music', 'Música ambiente')}${opt('voices', 'Voces de los reinos')}
+      ${A.set.sound && A.set.voices ? '<button class="btn alt" data-a="cast">Elegir voces</button>' : ''}
+      ${opt('fast', 'IA rápida')}${opt('low', 'Gráficos ligeros (sin sombras ni humo, para móviles lentos)')}
       ${opt('balanced', 'Tablero equilibrado (variante): nunca hay dos losetas iguales juntas')}
       ${A.owner ? '<h3 class="cz" style="font-size:15px;margin-top:16px;color:var(--gold)">Solo propietario</h3><p class="mut">Pruebas de diseño en este dispositivo. Los diseños definitivos se incluyen en el juego desde el chat.</p><button class="btn alt" data-a="custom">Personalizar cartas, losetas y figuras</button>' : ''}
       <div class="row end"><button class="btn" data-a="close">Hecho</button></div>`, a => {
-      if (a.startsWith('t-')) { const k = a.slice(2); A.set[k] = !A.set[k]; ls.set('tm-settings', A.set); if (k === 'low') S.setQuality(A.set.low); if (k === 'sound' && window.Sfx) Sfx.set(A.set.sound); showSettings(); }
+      if (a.startsWith('t-')) { const k = a.slice(2); A.set[k] = !A.set[k]; ls.set('tm-settings', A.set); if (k === 'low') S.setQuality(A.set.low); if (k === 'sound' && window.Sfx) Sfx.set(A.set.sound); updateAudio(); showSettings(); }
+      else if (a === 'cast') showVoices();
       else if (a === 'custom' && A.owner) showCustom();
       else closeModal();
     });
@@ -984,8 +1052,8 @@
   function receive(st) {
     const first = !A.st || A.st.gid !== st.gid;
     if (!first && st.seq < A.st.seq) return;
-    if (first) { closeModal(); begin(st); }
-    else { A.st = st; render(true); narrate(); }
+    if (first) { closeModal(); begin(st, st.seq > 0); }
+    else { A.st = st; if (!A.intro) { render(true); narrate(); } }
   }
 
   async function showOnline() {
@@ -1071,7 +1139,7 @@
     $('#bOnline').onclick = showOnline;
     $('#bSettings').onclick = showSettings;
     $('#bRules').onclick = showRules;
-    $('#bResume').onclick = () => { const s = A.saved; if (!s) return; A.mode = 'local'; A.me = 'local'; A.mems = {}; begin(s.st); };
+    $('#bResume').onclick = () => { const s = A.saved; if (!s) return; A.mode = 'local'; A.me = 'local'; A.mems = {}; begin(s.st, true); };
     $('#bMenu').onclick = showPause;
     $('#bLog').onclick = () => $('#logp').classList.toggle('on');
     $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !['discard', 'steal', 'offer', 'over', 'lobby', 'wait'].includes(A.modalKind)) closeModal(); });
@@ -1109,7 +1177,9 @@
   const UI_ART = ['inicio/maquina', 'inicio/online', 'inicio/ajustes', 'inicio/reglas', 'inicio/oro', 'inicio/oscuro', 'inicio/corto', 'btn-gold', 'btn-dark', 'btn-empezar', 'btn-cambiar', 'btn-tirar', 'panel', 'divider', 'status', 'name-frame2', 'plaque', 'tab-on', 'tab-off', 'sel-on', 'sel-off', 'juego/menu', 'juego/costes', 'juego/cronica', 'ico-reglas']
     .concat(Object.values(TILE).map(t => 'juego/' + t), ['juego/estado','juego/turno','juego/jugador','juego/dock','juego/oro'], ['gondor', 'rohan', 'mordor', 'elfos', 'isengard', 'enanos'].flatMap(f => ['plq-' + f, 'crest-' + f]));
   async function boot() {
-    let done = 0; const total = UI_ART.length + 17 + 6;
+    const terrainJobs = Object.keys(S.TERRAIN).flatMap(type =>
+      Terrenos.hasLevels(type) ? [[type,'far'],[type,'near']] : [[type]]);
+    let done = 0; const total = UI_ART.length + 17 + terrainJobs.length;
     const tick = () => progress(8 + 80 * (++done / total));
     progress(6);
     const prefs = ls.get('tm-prefs'); if (prefs) { A.name = prefs.name || ''; A.faction = prefs.faction || 'gondor'; }
@@ -1118,11 +1188,16 @@
     await Promise.all(RES.concat(DEVS, ['back', 'back-dev', 'longest', 'army', 'costs']).map(k => new Promise(ok => {
       const img = new Image(); img.onload = () => { A.art[k] = img.src; tick(); ok(); }; img.onerror = () => { A.art[k] = Cards.draw(k); tick(); ok(); }; img.src = 'assets/cards/' + k + '.webp';
     })));
-    await Promise.all(Object.keys(S.TERRAIN).map(async t => { const tx = await texFrom('assets/tiles/' + t + '.jpg'); if (tx) baseTiles[t] = tx; tick(); }));
     await uiArt;
     await S.init($('#stage'), onPick);
+    // Una maqueta por fotograma, antes de la animación de entrada.
+    for (const [t,level] of terrainJobs) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      Terrenos.prepare(t,level);
+      tick();
+    }
     Save.init();
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Save.flush(); });
+    document.addEventListener('visibilitychange', () => { updateAudio(); if (document.visibilityState === 'hidden') Save.flush(); });
     await loadCustom().catch(() => { });
     pushCustom();
     progress(100);
@@ -1147,6 +1222,7 @@
     setTimeout(() => loading.remove(), 700);
   }
   window.__tm = { get A() { return A; }, dispatch, render, begin, toTitle }; // depuración y pruebas automáticas
+  prepareKingdoms();
   const lerr = m => { const p = $('#lmsg'); p.textContent = m; p.hidden = false; };
   if (new URLSearchParams(location.search).get('diseno') === '1') {
     progress(100);

@@ -1,5 +1,42 @@
 # Técnico
 
+## Selector, corona y audio (22-12-2026)
+
+- `prepareKingdoms` decodifica las doce caras y el marco durante la carga. Si al abrir faltan imágenes, espera como máximo 800 ms. Inserta ambas caras juntas o mantiene el texto. `partida.css` oculta la portada y anula el fundido solo para la configuración local.
+- `crownMesh` genera una malla de 1664 triángulos. La altura local controla el fundido hacia el horizonte. Doce velos rodean la cima. `Despertar.irisFrame` comparte una textura para la entrada y la partida, también al continuar. `poolTex` incluye el aro de luz y evita que el relieve lo oculte. La intensidad responde al estado del arrastre y a la distancia a la región válida más próxima.
+- `Sfx.session` gestiona el ambiente al entrar en partida, pausar, volver a la portada y ocultar la página. Web Audio programa un compás de seis pulsos por vez. `Sfx.say` selecciona una voz local en español, con preferencia por es-ES. Conserva el tono original, ajusta ligeramente la velocidad por reino y atenúa el ambiente durante la lectura. La pronunciación de Nazgûl se adapta solo en la lectura. No mantiene una cola. El límite de 5,4 s es inferior al intervalo mínimo entre frases.
+- `node tests/sonido.cjs` comprueba la lógica con dobles de audio y voz. La mezcla de los tres impactos simultáneos, el vuelo y la música también se renderizó con OfflineAudioContext. El selector a 400 × 820 se midió al abrir y en los dos fotogramas siguientes. La corona se renderizó por separado en GLES. Queda la revisión del conjunto en iPhone.
+
+## Entrada en partida (21-12-2026)
+
+`js/despertar.js` contiene la secuencia de seis segundos y su música. `Scene3D.build` recibe el estado de la partida. `Despertar.create` anima sus hexágonos, barcos, números y destino del Nazgûl. Solo `js/ensayo.js`, cargado desde `despertar.html`, define un reparto fijo y controles de reproducción.
+
+Tras preparar los materiales se dibuja dos veces el primer plano con el tiempo detenido. La música se sintetiza una vez y usa el volumen de `Sfx`. Al terminar o tocar la pantalla, `finishIntro` dibuja el estado final, libera las copias temporales del relieve y del molino y devuelve el control a la partida. Continuar y «Reducir movimiento» omiten la secuencia. Durante la entrada online se conserva el último estado recibido para aplicarlo al abrir la interfaz.
+
+La entrada reutiliza `dibujarOjoAtlas` de `js/mirada.js` en una textura de 192 × 128. Actualiza el iris cuando cambia la mirada o transcurren 1/24 s con la cima en plano. La secuencia dirige el cono desde la pupila y fija su destino en Minas Morgul a los 4,52 s. Al terminar, el control habitual del haz permite volver a apuntar. En el material del agua, `surge` atenúa tanto la espuma como la alteración de la profundidad entre 2,24 y 3,24 s. Al saltar al final vale cero. Al repetir se calcula de nuevo a partir del tiempo de la secuencia.
+
+La cámara automática usa el nivel de detalle del encuadre final. Se prepara una muestra por geometría de juego junto con las mallas animadas. Durante la toma se evitan cambios de resolución interna y de detalle. Al recuperar el control vuelven la adaptación y el zoom. Las tres poses de cada relieve y la geometría final forman una Bézier cúbica con aceleración y frenada solo en los extremos. Entre 3,84 y 5,72 s, el Nazgûl describe un arco que enlaza con el balanceo del reloj de escena.
+
+`showSpots` reutiliza un `InstancedMesh` por tipo. El contador empieza a cero incluso si el HUD entra entre la actualización y el dibujo. Las zonas táctiles se mantienen separadas y solo se consultan cuando su indicador empieza a aparecer. Las matrices quedan fijas una vez finalizada la entrada. Con movimiento reducido se muestran de inmediato.
+
+Prueba desde la raíz con `node tests/despertar.cjs /ruta/three.min.js` y Three r147. Cubre 361 instantes para cada posición de Minas Morgul, cambios de detalle, continuidad del crecimiento, desplazamiento y sombra del Nazgûl, salto y restauración. También se comprueban los 54 puntos, el toque y el movimiento reducido. El fragmento del agua compiló en GLES. En proyección Canvas a 400 × 820 se comprobaron la entrada completa, el salto y la carga directa. Queda validar WebGL y audio en Safari de iPhone.
+
+## Comparar caminos y poblados (21-12-2026)
+
+Abrir `caminos.html`. La prueba carga Three r147 y reutiliza `Scene3D.init` y `build` con un estado fijo, sin arrancar la IA ni cargar o escribir partidas. La opción `study` espera los modelos y permite montar las variantes tras sincronizar la escena. El botón «Tablero» aleja la cámara y «Detalle» vuelve al cruce entre las casillas 8, 9 y 13. «Actual» muestra el diseño de la fase 2 anterior a la prueba.
+
+Las dos variantes de relieve se guardan por tipo y nivel. En la partida y en «Propuesta», el ancho estimado de la loseta activa los detalles al superar tanto 112 px como el 28 % del lado corto de la pantalla. Se ocultan al bajar a 98 px o al 24,5 %. El margen evita parpadeos durante el zoom. Solo se dibuja un nivel a la vez. La partida carga dos niveles para La Comarca, Lothlórien y Erebor. Solo el comparador prepara también la referencia anterior. El atlas sigue independiente.
+
+El juego y el comparador cargan `js/rebano.js`. Las ocho ovejas comparten un `InstancedMesh` con 96 instancias en detalle y 24 en plano general. Durante la entrada las ovejas siguen la matriz de cada prado visible. Después, el reloj de la escena actualiza sus poses como máximo 30 y 14 veces por segundo, respectivamente. Con `prefers-reduced-motion` se mantienen quietas. Al elegir «Actual» se oculta el grupo y se omiten los cálculos de pose.
+
+Ejecutar `node tests/caminos.cjs /ruta/a/three.min.js` con la versión UMD r147. Se comprueban las alturas en números y vértices y se lanzan 369 rayos por arista en cada nivel. Las seis combinaciones pasan. Además, se muestrean 16 segundos de movimiento en cada nivel y se verifica la separación de las ocho ovejas respecto a fichas y caminos. El muestreo vertical no mide la oclusión desde ángulos rasantes. Se han contrastado los botones y la composición a 400 × 820 mediante una proyección local en Canvas, sin reproducir los materiales, las sombras ni el mar de WebGL. Falta validar en iPhone.
+
+## Losetas de partida (21-12-2026)
+
+`js/terrenos.js` se carga antes de `scene.js` y de `paisajes.js`. El atlas mantiene su detalle y la partida prepara un terreno por fotograma tras activar sRGB. Se agrupan las piezas estáticas en geometrías indexadas con color de vértice. Las 19 losetas comparten nueve plantillas. `Terrenos.playTile` cambia la geometría y la visibilidad de las capas sin reconstruir objetos al hacer zoom. Los materiales son independientes por casilla para el destello de producción. La sombra del Nazgûl reutiliza la malla opaca. Los dados usan volúmenes aproximados para la casa, el mallorn, la montaña y la torre. `makePiece` añade el soporte antes de medir cada pieza para los dados.
+
+Pruebas con Three r147, sintaxis de los scripts y 360 partidas con `node tests/reinos.js 3 90000`. Se probó una partida de cuatro reinos del turno 45 con una proyección Canvas a 400 × 820. Se completó la entrada, se cambió de plano y se construyó un camino tras tirar los dados. `tests/caminos.cjs` comprueba también el cambio de geometría, los umbrales de zoom y la posición del rebaño durante el volteo y al saltar la entrada. El navegador de prueba no creó un contexto WebGL. Quedan por validar la iluminación final, el movimiento y el rendimiento en iPhone.
+
 ## Océano y sombras de la partida (20-12-2026)
 
 En `js/scene.js`, `bedTexture` escribe también la distancia a costa en una textura de un canal de 768 × 768. El shader del mar lee esa distancia y dos muestras de la misma textura de normales con distinta orientación, escala y velocidad. La corriente principal deforma la segunda muestra. La espuma avanza según la distancia a costa y la bruma combina la distancia al centro con la posición de la torre. El material de Barad-dûr desvanece el cuerpo por altura. El reloj de simulación detiene el agua en pausa. Un plano de dos triángulos sustituye la cuadrícula de 80.000, el mar exterior y las dos bandas de espuma. El lecho pasa de 240 a 160 segmentos por lado.
@@ -7,6 +44,12 @@ En `js/scene.js`, `bedTexture` escribe también la distancia a costa en una text
 Con puntero grueso o lado corto inferior a 700 px, la resolución adaptativa parte de un máximo de 1,5. El mapa solar de 1024² se reutiliza durante 1/15 s de simulación, o 1/30 s en la entrada, vuelos y otras animaciones. El modo ligero mantiene las sombras desactivadas. En escritorio el mapa es de 2048².
 
 Verificado con Chromium y WebGL por software a 400 × 820 en partida local con cuatro jugadores, cámara inclinada y modo ligero a 820 × 400. Pasan `node --check js/scene.js` y `node tests/reinos.js 3 90000` (360 partidas). Falta medir en Safari de iPhone.
+
+## Selección de voces (22-12-2026)
+
+En Ajustes → Elegir voces, `Sfx.localVoices` consulta las voces locales en español. La selección automática ordena primero por es-ES y después por indicios de calidad en el nombre o URI. Si hay empate reparte las voces entre reinos. Las etiquetas son orientativas y dependen del sistema. El menú escucha `voiceschanged` mientras está abierto. Cada elección se guarda en `tm-settings.cast` por reino. Si una voz deja de estar disponible, la partida usa la automática o mantiene los subtítulos.
+
+Las muestras usan frases de `Voces.sample`, se inician con un toque y se cancelan al salir o cambiar de selección. No modifican el turno ni el historial narrativo. Se probaron con voces simuladas en Node y a 400 × 820, incluida la recarga de las preferencias. La prueba auditiva depende del dispositivo.
 
 ## Validación de voces (19-12-2026)
 
@@ -97,14 +140,14 @@ Hasta el 18-12-2026 el original estaba en un artifact de claude.ai; las mencione
 - `aimEye(ids)` (desde `spots()` de app.js en la fase `robber`) activa el modo apuntar; `aimEye(null)` lo quita. El arrastre se escucha en **fase de captura** del lienzo y pone `controls.enabled = false` antes de que OrbitControls empiece a girar. Al soltar, se ajusta a la región válida más cercana y llama a `onPick('aim', hex)`; app.js guarda `A.aim` y la barra de estado muestra «Enviar al Nazgûl» (`data-x="robber-ok"`).
 - En `sync`, si el Nazgûl cambia de región, la luz barre hasta allí (salvo que ya esté apuntada ahí).
 - Pruebas: `Scene3D.eyeHex()` (−2 fuera del modo apuntar) y `Scene3D.eyePos()`.
-- v12: el cono es una malla propia (`coneShape`) con el aro de abajo horizontal sobre el suelo y el de arriba en el Ojo. `eye.k` (0→1 en 1,4 s) baja el haz al acabar la entrada. La torre (`makeTower`/`towerStep`) carga mordor.glb, la desvanece por altura con `onBeforeCompile` (uniform `uCut`, `discard` por debajo) y la rodea de 22 sprites oscuros; se apaga si la cámara mira desde su lado.
+- v12: el cono es una malla propia (`coneShape`) con el aro de abajo horizontal sobre el suelo y el de arriba en el Ojo. La entrada mantiene `eye.k` en 1 desde el primer plano. La corona de fondo usa la malla de `crownMesh` y mantiene el Ojo en su centro.
 - Lecho de la isla: llano hasta 0,11 del borde de las losetas, luego baja (SHORE = 0,21). Si baja desde el mismo borde salen dientes de sierra.
 - Sombras: mapa 4096 si la pantalla mide ≥ 700 px de lado corto, si no 2048; cámara de sombra ±5,6.
 - Cámara en vertical: fov 52 y `homeCam` calcula la distancia para que quepan 4,75 u a lo ancho; la niebla sigue a la distancia de la cámara.
 
 ## Rendimiento (scene.js)
 - Esperar a `init` y `build`. La costa y las ondas se calculan por tramos. En `begin`, mantener la cubierta y el bucle parado hasta que `build` termine. El primer plano se dibuja con `drawFrame(0, …)`. Una página oculta no avanza el tiempo de escena.
-- `warm(st)` incluye muestras de efectos y figuras de los reinos elegidos. `compileMaterials` replica las luces y la niebla para compilar por partes en Three r147. Las texturas se suben en tandas y se dibuja a 1×1 para preparar sombras. La luz del Ojo sigue en la escena con intensidad cero durante la entrada. Comparar `Scene3D.progs()` antes y después de la animación.
+- `warm(st)` incluye muestras de efectos y figuras de los reinos elegidos. `compileMaterials` replica las luces y la niebla para compilar por partes en Three r147. Las texturas se suben en tandas y se dibuja a 1×1 para preparar sombras. En calidad ligera se conserva el haz visible sin luz dinámica del Ojo. Comparar `Scene3D.progs()` antes y después de la animación.
 - Efectos (polvo, anillo, humo, chispas, cohetes): **no llamar a `material.dispose()`**; three.js borra el programa al liberar el último material que lo usa.
 - `adapt(real)` en el bucle: resolución adaptativa (baja 0,25 hasta 1× si los fotogramas pasan de 25 ms durante 1,5 s).
 - Minas Morgul: objeto `morgul` (`f` destello 0→1, `u.uF`, `beams`); `morgulFlare()` desde `sync` al cambiar de región el Nazgûl y en su bajada de la entrada.
