@@ -169,9 +169,8 @@
       eye.k=1;
       if(!fixed || settle<1)coneShape(eye.pos,eye.r*.97,1,eye.light.position);
       fixed=settle===1;
-      eye.pool.position.copy(eye.pos);
-      eye.pool.scale.setScalar(eye.r);
-      eye.pm.opacity=.48*pulse;
+      eye.radius=eye.r;
+      eye.power=.48*pulse;
       eye.cm.uniforms.uT.value=clock;
       eye.cm.uniforms.uA.value=mix(.43,.3,settle)*pulse;
       eye.light.intensity=mix(1.18,.45,settle)*pulse;
@@ -300,7 +299,7 @@
       robber.rotation.set(0,-1.7*left,-.84*arc);
       robber.scale.setScalar(.05+.95*ease(0,.28,flight));
       shadowHex.visible=flight>.64;
-      shadowHex.material.opacity=.34*ease(.64,1,flight);
+      shadowHex.opacity=.34*ease(.64,1,flight);
       const grazing=ease(3.82,4.15,t);
       if(flock){
         flock.update(t+idleTime,fine,grazing>0,!after || lastTime!==t);

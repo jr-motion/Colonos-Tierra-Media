@@ -99,7 +99,7 @@ En el plano inicial, el iris de fuego del atlas se mueve entre las dos agujas de
 
 ## Corona del horizonte y sonido (22-12-2026)
 
-La partida y «El despertar» usan la misma corona de piedra oscura. Dos agujas flanquean el iris, con reflejos cálidos hacia el interior y cantos fríos hacia el horizonte. El cuerpo inferior se pierde entre velos oscuros móviles. Al situarse entre la cámara y el tablero, la torre se desvanece. El aro ámbar del haz tiene bordes difuminados y deja el centro casi transparente.
+La partida y «El despertar» usan la misma corona de piedra oscura. Dos agujas flanquean el iris, con reflejos cálidos hacia el interior y cantos fríos hacia el horizonte. El cuerpo inferior se pierde entre velos oscuros móviles. Al situarse entre la cámara y el tablero, la torre se desvanece. El aro ámbar sigue el relieve y se atenúa en muros y laderas abruptas. Las fichas ocultan la luz del suelo. El centro queda casi transparente.
 
 La música usa notas graves sostenidas y una melodía pulsada con ecos y silencios. El vuelo combina aire y dos silbidos con un armónico. Los caminos suenan más agudos que los poblados y las ciudades, con un rebote más tenue.
 
@@ -111,6 +111,6 @@ El paisaje emerge de forma continua. El Nazgûl se inclina al entrar, pierde vel
 
 ## Victoria y avisos (23-12-2026)
 
-La cámara abre el cielo sobre la partida terminada. En vertical el primer estallido queda centrado sobre el mar y la clasificación entra desde abajo con el escudo sobre el borde. En horizontal el fuego queda a la izquierda del panel. La luz de la salva se rompe sobre el oleaje y se extingue junto a las chispas. El arco del horizonte se suaviza en pantallas anchas.
+La cámara abre el cielo sobre la partida terminada. En vertical el primer estallido queda centrado sobre el mar y la clasificación entra desde abajo con el escudo sobre el borde. En horizontal el fuego queda a la izquierda del panel. La luz de la salva se rompe sobre el oleaje y se extingue junto a las chispas. El arco del horizonte se suaviza en pantallas anchas. El mar lejano cae un poco más en los extremos. Durante la partida, el desenfoque entra al acercarse con la cámara baja y se disipa antes del centro del encuadre. Los fuegos y la clasificación quedan nítidos.
 
 Los fuegos dibujan el Árbol Blanco con sus estrellas, el caballo, la torre y el Ojo, la hoja, la mano y el yunque bajo las montañas. Las partículas siguen el dibujo interior de los seis `assets/ui/crest-*.webp` sin incluir el aro. Se reutilizan las placas de `ui/partida/`, el marco de comercio y la banda de estado de `ui/juego/`. El siete muestra el iris del atlas. Se conservan los originales.

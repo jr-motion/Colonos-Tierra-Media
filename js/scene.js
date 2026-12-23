@@ -151,9 +151,8 @@
     loadDefaultModels();
     ocean = await makeWater(onCoast);
     robber = makeRobber(); robber.visible = false; scene.add(robber);
-    /* sombra del Nazgûl: la región bloqueada se oscurece */
-    shadowHex = new T.Mesh(new T.CircleGeometry(TILE_R * 0.99, 6), new T.MeshBasicMaterial({ color: '#05000a', transparent: true, opacity: 0.0, depthWrite: false }));
-    shadowHex.rotation.x = -Math.PI / 2; shadowHex.renderOrder = 3; shadowHex.visible = false; scene.add(shadowHex);
+    // La sombra se aplica en el material de la región, sin duplicar su relieve.
+    shadowHex = { hex:-1, visible:false, opacity:0 };
     makeEyeBeam();
     loadNums();
     clock = new T.Clock();
@@ -368,7 +367,7 @@
     const material = new T.ShaderMaterial({
       transparent: true, depthWrite: false, toneMapped: false,
       uniforms: {
-        ...lights,
+        ...lights, uGaze:gaze,
         tide: seaTime, waves: { value: await waterNormalMap() }, coast: { value: coast },
         haze: { value: scene.fog.color }, lightDir: { value: sunL.position.clone().normalize() },
         beach: { value: SHORE }, towerXZ: { value: new T.Vector2(EYE_O.x, EYE_O.z) }
@@ -379,9 +378,15 @@
         void main() {
           world = (modelMatrix * vec4(position, 1.)).xyz;
           projected = projectionMatrix * viewMatrix * vec4(world, 1.);
+          // Reforzar ligeramente el arco lateral del agua lejana.
+          // La tangente central y el plano de los puertos quedan intactos.
+          float side=clamp(projected.x/max(.01,projected.w),-1.,1.);
+          float distant=smoothstep(9.,16.,length(world.xz));
+          projected.y-=.008*side*side*distant*projected.w;
           gl_Position = projected;
         }`,
       fragmentShader: `
+        ${amberGLSL}
         varying vec3 world;
         uniform sampler2D waves, coast;
         uniform vec3 haze, lightDir;
@@ -452,6 +457,8 @@
             float ray = reflection(flash[0],uv,slope,swell) + reflection(flash[1],uv,slope,swell);
             sea += ray*tint*smoothstep(5.,8.,radius)*cinema;
           }
+          // Durante el barrido inicial o al arrastrar por el mar.
+          if(uGaze.w>0.) sea+=vec3(.58,.235,.047)*amber(p);
           gl_FragColor = vec4(sea, min(1., .48 + .52 * smoothstep(.0,.79,d) + foam * .38));
           #include <encodings_fragment>
         }`
@@ -707,6 +714,7 @@
       tk.userData.rest = art ? 0.27 : meadow ? 0.322 : 0.331;
       tk.position.set(meadow ? 0.20 : 0, tk.userData.rest, meadow ? 0.346 : 0); tk.rotation.y = Math.PI / 2; gh.add(tk); tokens[i] = tk;
     }
+    receiveGaze(hexCaps[i].material);
     return gh;
   }
 
@@ -1095,16 +1103,11 @@
     return new T.Vector3(H.x+x,y,H.z+z);
   }
   function placeShadow(i, show) {
-    const H = G.H[i], relief = hexGroups[i].userData.relief;
-    // La sombra se ajusta al relieve en vez de quedar enterrada bajo él.
-    if (!shadowHex.userData.flat) shadowHex.userData.flat = shadowHex.geometry;
-    shadowHex.userData.hex = i;
-    shadowHex.geometry = relief ? relief.children[0].geometry : shadowHex.userData.flat;
-    shadowHex.rotation.set(relief ? 0 : -Math.PI / 2, relief ? relief.rotation.y : 0, 0);
-    shadowHex.position.set(H.x, relief ? relief.position.y + .003 : .258, H.z);
-    if (relief) shadowHex.scale.copy(relief.scale);
-    else shadowHex.scale.setScalar(1);
-    shadowHex.visible = !!show; shadowHex.material.opacity = show ? 0.34 : 0;
+    const previous=hexCaps[shadowHex.hex];
+    if(previous) previous.material.userData.shade.value=0;
+    shadowHex.hex=i;
+    shadowHex.visible=!!show;
+    shadowHex.opacity=show ? .34 : 0;
   }
 
   /* ---------- animaciones ---------- */
@@ -1183,7 +1186,7 @@
     robberFly = true;
     const from = robber.position.clone();
     SFX('shriek');
-    tween(0.4, k => { shadowHex.material.opacity = 0.34 * (1 - k); });
+    tween(0.4, k => { shadowHex.opacity = 0.34 * (1 - k); });
     let lastPuff = 0;
     tween(1.3, k => {
       if (id !== robberAnim) return;
@@ -1194,8 +1197,8 @@
       if (k - lastPuff > 0.05 && k < 0.95) { lastPuff = k; smoke(robber.position.x, robber.position.y + 0.3, robber.position.z, { col: '#16131a', size: 0.25, vy: 0.05, life: 1.4, op: 0.7, grow: 2 }); }
     }, () => {
       if (id !== robberAnim) return; robberFly = false;
-      placeShadow(hex, true); shadowHex.material.opacity = 0;
-      tween(0.6, k => { shadowHex.material.opacity = 0.34 * k; });
+      placeShadow(hex, true); shadowHex.opacity = 0;
+      tween(0.6, k => { shadowHex.opacity = 0.34 * k; });
       for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; smoke(tgt.x + Math.cos(a) * 0.2, 0.35, tgt.z + Math.sin(a) * 0.2, { col: '#120f16', size: 0.3, vx: Math.cos(a) * 0.35, vz: Math.sin(a) * 0.35, vy: 0.08, life: 1.6, op: 0.75 }); }
       SFX('thud', 0.8); shake(0.06);
     });
@@ -1596,32 +1599,79 @@
      Al mover el Nazgûl, el jugador arrastra el círculo de luz hasta la región que quiere vigilar. */
   const EYE_O = new T.Vector3(0, 6.4, -10.2);
   let eye = null, aim = null;
-  function poolTex() {
-    const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d');
-    let gr = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
-    // Un borde de ámbar con centro libre. Radio 0,68 dentro de la loseta.
-    for(const [at,color] of [[0,'#ffb5543a'],[.47,'#ff9b352a'],[.64,'#ff8b282e'],
-      [.69,'#ffaf4560'],[.735,'#ffdf95ef'],[.76,'#ffce78c8'],[.805,'#ff991f42'],
-      [.9,'#ff841014'],[1,'#ff771000']]) gr.addColorStop(at,color);
-    g.fillStyle = gr; g.fillRect(0, 0, n, n);
-    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t;
+  // Un único campo de luz en coordenadas del mundo. Solo los materiales
+  // de las superficies reciben la marca. Las fichas ocluyen el suelo.
+  const gaze = { value:new T.Vector4(0,0,1,0) };
+  const amberGLSL = `
+    uniform vec4 uGaze;
+    float amber(vec2 point) {
+      float r=length((point-uGaze.xy)*uGaze.z);
+      float halo=1.-smoothstep(.42,1.,r);
+      float rim=1.-smoothstep(.008,.102,abs(r-.738));
+      return uGaze.w*(.14*halo+.81*rim);
+    }`;
+  function receiveGaze(material) {
+    const shade=material.userData.shade={value:0};
+    material.customProgramCacheKey=()=> 'relieve-ojo-1';
+    material.onBeforeCompile=shader=>{
+      shader.uniforms.uGaze=gaze;
+      shader.uniforms.uShade=shade;
+      shader.vertexShader='varying vec3 vGround;\n'+shader.vertexShader.replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\n vGround=(modelMatrix*vec4(transformed,1.)).xyz;');
+      shader.fragmentShader=amberGLSL+'\nvarying vec3 vGround; uniform float uShade;\n'+
+        shader.fragmentShader.replace('#include <encodings_fragment>',`
+          #include <encodings_fragment>
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.02,0.,.04),uShade);
+          if(uGaze.w>0.) {
+            // Evitar franjas verticales en murallas y caras escarpadas.
+            float rake=smoothstep(.04,.77,dot(normal,viewMatrix[1].xyz));
+            float height=1.-smoothstep(.40,.93,vGround.y);
+            float light=amber(vGround.xz)*rake*height;
+            gl_FragColor.rgb+=light*vec3(1.,.72,.29)*(1.-gl_FragColor.rgb*.76);
+          }
+        `);
+    };
+  }
+  function updateGaze() {
+    const cap=hexCaps[shadowHex.hex];
+    if(cap) cap.material.userData.shade.value=shadowHex.visible ? shadowHex.opacity : 0;
+    gaze.value.set(eye.pos.x,eye.pos.z,1/Math.max(.05,eye.radius),eye.g.visible ? eye.power : 0);
   }
   function makeEyeBeam() {
     const g = new T.Group(); g.visible = false;
-    const pm = new T.MeshBasicMaterial({ map: poolTex(), depthTest:false, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending, fog: false });
-    const pool = new T.Mesh(new T.CircleGeometry(1, 48), pm); pool.rotation.x = -Math.PI / 2; pool.renderOrder = 4;
     const cm = new T.ShaderMaterial({
-      uniforms: { uT: { value: 0 }, uA: { value: 0.3 }, uC: { value: new T.Color('#ff8a2a') } },
-      vertexShader: 'varying float vH; varying vec3 vN; varying vec3 vV;\nvoid main(){ vH = uv.y; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform float uT; uniform float uA; uniform vec3 uC; varying float vH; varying vec3 vN; varying vec3 vV;\n' +
-        'void main(){ float f = abs(dot(vN, vV));\n' +
-        '  float body = smoothstep(0.0, 0.35, f);\n' + // cuerpo casi uniforme con borde suave: se ve la silueta del haz
-        '  float core = pow(f, 5.0);\n' + // núcleo brillante en el eje
-        '  float len = 0.45 + 0.55 * vH;\n' + // más intenso junto al Ojo
-        '  float dust = 0.8 + 0.2 * sin(vH * 46.0 - uT * 5.0) * sin(vH * 13.0 + uT * 1.7);\n' +
-        '  float a = uA * len * dust * (0.5 * body + 1.1 * core);\n' +
-        '  vec3 col = mix(uC, vec3(1.0, 0.78, 0.45), core);\n' +
-        '  gl_FragColor = vec4(col, a * smoothstep(0., .26, vH)); }',
+      uniforms: { uT:{value:0}, uA:{value:.3}, uC:{value:new T.Color('#ff8a2a')}, uLean:{value:new T.Vector2()} },
+      vertexShader:`
+        varying float vH;
+        varying vec2 vRadial;
+        varying vec3 vRay;
+        void main(){
+          float angle=uv.x*6.2831853;
+          vRadial=vec2(cos(angle),sin(angle));
+          vH=uv.y;
+          vec4 world=modelMatrix*vec4(position,1.);
+          vRay=cameraPosition-world.xyz;
+          gl_Position=projectionMatrix*viewMatrix*world;
+        }`,
+      fragmentShader:`
+        uniform float uT,uA;
+        uniform vec3 uC;
+        uniform vec2 uLean;
+        varying float vH;
+        varying vec2 vRadial;
+        varying vec3 vRay;
+        void main(){
+          // Proyectar el rayo sobre cada sección del cono oblicuo. En sus
+          // bordes la cuerda se anula, incluso al mirar desde arriba.
+          vec2 crossRay=vRay.xz-vRay.y*uLean;
+          float chord=dot(vRadial,crossRay)/max(.001,length(crossRay));
+          float body=chord*chord;
+          float dust=.86+.14*sin(vH*46.-uT*5.)*sin(vH*13.+uT*1.7);
+          float fade=smoothstep(.02,.25,vH)*(.48+.52*vH);
+          float power=uA*fade*dust*body*(.52+.32*body);
+          gl_FragColor=vec4(mix(uC,vec3(1.,.54,.18),.52*body),power);
+        }`,
       transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide
     });
     /* cono oblicuo: arriba un aro pequeño en el Ojo, abajo el círculo del suelo (horizontal). Así el haz acaba justo sobre el tablero
@@ -1630,7 +1680,6 @@
     for (let j = 0; j <= NL; j++) for (let i = 0; i <= NR; i++) cuv.push(i / NR, j / NL);
     for (let j = 0; j < NL; j++) for (let i = 0; i < NR; i++) { const a = j * (NR + 1) + i, b = a + NR + 1; cidx.push(a, b, a + 1, b, b + 1, a + 1); }
     cg.setAttribute('position', new T.Float32BufferAttribute(new Float32Array((NR + 1) * (NL + 1) * 3), 3));
-    cg.setAttribute('normal', new T.Float32BufferAttribute(new Float32Array((NR + 1) * (NL + 1) * 3), 3));
     cg.setAttribute('uv', new T.Float32BufferAttribute(cuv, 2)); cg.setIndex(cidx);
     const cone = new T.Mesh(cg, cm); cone.renderOrder = 5; cone.frustumCulled = false; cone.userData.n = [NR, NL];
     const em = new T.SpriteMaterial({ map: sparkTex || softTex(32, [[0, 'rgba(255,255,255,1)'], [1, 'rgba(255,200,80,0)']]), color: '#ff6a18', transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false });
@@ -1639,8 +1688,8 @@
     halo.scale.setScalar(4.2); halo.position.copy(EYE_O); halo.renderOrder = 6;
     const light = new T.SpotLight('#ffa64d', 0, 0, 0.16, 0.6, 1.2);
     // Mantener el número de luces evita compilar dos variantes.
-    g.add(pool, cone); scene.add(g, light, light.target);
-    eye = { g, pool, cone, cm, pm, eyeS, halo, light, pos: new T.Vector3(0, 0.262, 0), r: 0.92, k: 0 };
+    g.add(cone); scene.add(g, light, light.target);
+    eye = { g, radius:.92, power:0, cone, cm, eyeS, halo, light, pos: new T.Vector3(0, 0.262, 0), r: 0.92, k: 0 };
     makeTower();
     // Incluir el material del iris en el precalentado, incluso al continuar.
     root.Despertar?.irisFrame(eye,camera,EYE_O,0,1,0,reducedMotion.matches);
@@ -1788,7 +1837,7 @@
   /* coloca el haz: círculo en el suelo, cono desde el Ojo hasta él */
   function eyeAt(x, z) {
     if (!eye) return;
-    const P = eye.pos.set(x, 0.262, z); eye.pool.position.copy(P); eye.pool.scale.setScalar(eye.r);
+    const P = eye.pos.set(x, 0.262, z); eye.radius = eye.r;
     const L = P.distanceTo(EYE_O);
     coneShape(P, eye.r * 0.97 * (0.15 + 0.85 * eye.k), eye.k);
     eye.light.position.copy(EYE_O); eye.light.target.position.copy(P); eye.light.angle = Math.atan(eye.r * 0.9 / L);
@@ -1797,13 +1846,15 @@
   const cv = new T.Vector3(), cw = new T.Vector3();
   function coneShape(P, r, k, origin = EYE_O) {
     const geo = eye.cone.geometry, pos = geo.attributes.position, [NR, NL] = eye.cone.userData.n;
+    const dy = Math.max(.001,origin.y-P.y);
+    eye.cm.uniforms.uLean.value.set((origin.x-P.x)/dy,(origin.z-P.z)/dy);
     const r0 = 0.07, bot = cw.copy(origin).lerp(P, Math.max(0.02, k));
     for (let j = 0; j <= NL; j++) {
       const v = j / NL; // 0 = suelo, 1 = Ojo
       cv.copy(bot).lerp(origin, v); const rr = r + (r0 - r) * v;
       for (let i = 0; i <= NR; i++) { const a = i / NR * Math.PI * 2; pos.setXYZ(j * (NR + 1) + i, cv.x + Math.cos(a) * rr, cv.y, cv.z + Math.sin(a) * rr); }
     }
-    pos.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere();
+    pos.needsUpdate = true; geo.computeBoundingSphere();
   }
   function eyeToHex(i, dur) {
     if (!eye || i < 0 || !G.H[i]) return;
@@ -1905,9 +1956,6 @@
     if (fine !== next) {
       fine = next;
       for (const tile of levelTiles) tile.setDetail(fine);
-      // Conservar la opacidad incluso si el Nazgûl está en vuelo.
-      const cap = hexCaps[shadowHex.userData.hex];
-      if (cap && cap.parent.setDetail) shadowHex.geometry = cap.geometry;
       if (!lowFx) renderer.shadowMap.needsUpdate = true;
     }
     if (flock && !sequence) flock.update(reducedMotion.matches ? 0 : simTime,fine,true,!!intro);
@@ -1996,7 +2044,7 @@
       f.wide=wide;
       eye.g.visible=e<.98;
       eye.cm.uniforms.uA.value*=1-e;
-      eye.pm.opacity*=1-e;
+      eye.power*=1-e;
       eye.light.intensity*=1-e;
     }
     const v=orbitOffset.subVectors(camera.position,controls.target);
@@ -2009,6 +2057,26 @@
     const distance=Math.hypot(camera.position.x,camera.position.z);
     light.skyline.value=clamp(horizonHeight(distance,Math.max(0,camera.position.y),pitch,camera.fov,CURVE*scale),0,1);
     if(f?.frame) f.frame(simTime-f.start);
+  }
+
+  // Suave desenfoque óptico limitado al fondo del lienzo. La máscara
+  // sigue al horizonte y termina antes del centro del encuadre.
+  let lastFocus='';
+  function focusBackground() {
+    if(!container.style) return;
+    const skyline=ocean.lights.skyline.value;
+    const amount=(finale || sequence || intro || aim || !controls.enabled) ? 0 :
+      (1-sstep(5,8,controls.getDistance()))*(1-sstep(.86,.99,skyline));
+    const blur=Math.round(amount*(lowFx ? 11 : 18))/10;
+    const bottom=Math.round(clamp(1-skyline+.132,.16,.46)*500)/5;
+    const key=blur ? blur+'-'+bottom : '';
+    if(key===lastFocus)return;
+    lastFocus=key;
+    container.classList.toggle('enfoque',!!blur);
+    if(blur){
+      container.style.setProperty('--fondo',bottom+'%');
+      container.style.setProperty('--desenfoque',blur+'px');
+    }
   }
 
   function drawFrame(dt, t) {
@@ -2047,7 +2115,6 @@
       const H = G.H[s.i], a = Math.random() * Math.PI * 2, d = 0.25 + Math.random() * 0.45, low = Math.random() < 0.6;
       smoke(H.x + Math.cos(a) * d, low ? 0.3 : 0.4, H.z + Math.sin(a) * d * 0.9, low ? { col: '#4d6b5a', size: 0.32, vy: 0.04, vx: Math.cos(a) * 0.08, vz: Math.sin(a) * 0.08, life: 3.4, op: 0.3, grow: 1.6 } : { col: Math.random() < 0.3 ? '#2f7a4f' : '#34403a', size: 0.2, vy: 0.22, vx: 0.04, life: 3, op: 0.36, grow: 2.4 });
     });
-    if (shadowHex.visible && shadowHex.geometry === shadowHex.userData.flat) shadowHex.scale.setScalar(1 + Math.sin(t * 1.7) * 0.01);
     stepSpots();
     if (!sequence && robber.visible && !robberFly) robber.position.y = robber.userData.rest + Math.sin(t * 2) * 0.03;
     if (eye && !sequence) {
@@ -2056,11 +2123,11 @@
       const k0 = eye.k; eye.k = on ? Math.min(1, eye.k + dt / 1.4) : 0;
       eye.g.visible = on;
       const ke = easeInOut(eye.k), kp = clamp((eye.k - 0.55) / 0.45, 0, 1);
-      if (on && eye.k !== k0 && !aim?.drag) { eye.pool.scale.setScalar(eye.r * (0.4 + 0.6 * kp)); coneShape(eye.pos, eye.r * 0.97 * (0.15 + 0.85 * ke), ke); }
+      if (on && eye.k !== k0 && !aim?.drag) { eye.radius = eye.r * (0.4 + 0.6 * kp); coneShape(eye.pos, eye.r * 0.97 * (0.15 + 0.85 * ke), ke); }
       const fl = 0.9 + Math.sin(t * 2.1) * 0.06 + Math.sin(t * 9.3) * 0.03;
-      eye.pm.opacity = (aim ? ((aim.drag ? aim.near : aim.hex >= 0) ? .87 : .64) : .48) * fl * kp; eye.cm.uniforms.uT.value = t; eye.cm.uniforms.uA.value = (aim ? 0.42 : 0.3) * fl * Math.min(1, eye.k * 2);
+      eye.power = (aim ? ((aim.drag ? aim.near : aim.hex >= 0) ? .87 : .64) : .48) * fl * kp; eye.cm.uniforms.uT.value = t; eye.cm.uniforms.uA.value = (aim ? 0.42 : 0.3) * fl * Math.min(1, eye.k * 2);
       eye.light.intensity = lowFx ? 0 : (aim ? 1.6 : 0.45) * fl * kp;
-      if (aim) eye.pool.scale.setScalar(eye.r * .96);
+      if (aim) eye.radius = eye.r * .96;
     }
     if (!finale) controls.update();
     if (!sequence && !finale && controls.enabled) approach();
@@ -2069,6 +2136,8 @@
     { const cd = camera.position.distanceTo(controls.target); updateTerrain(cd); scene.fog.near = Math.max(25, cd + 8); scene.fog.far = Math.max(44, cd + 26); }
     if (sequence) sequence(dt,fine,t);
     seaView();
+    updateGaze();
+    focusBackground();
     if (!renderer.shadowMap.autoUpdate && !lowFx && simTime >= nextShadow) {
       renderer.shadowMap.needsUpdate = true;
       nextShadow = simTime + (intro || sequence || robberFly || anims.length ? 1 / 30 : 1 / 15);

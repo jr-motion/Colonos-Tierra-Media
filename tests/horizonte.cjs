@@ -1,5 +1,5 @@
 // node tests/horizonte.cjs /ruta/a/three.min.js  (Three r147 UMD)
-// Comprueba la malla, el gesto de zoom y la salva sin crear un contexto WebGL.
+// Comprueba la malla, el enfoque, la huella del haz y la salva sin crear un contexto WebGL.
 'use strict';
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -16,7 +16,7 @@ require(path.resolve('js/victoria.js'));
 const source = fs.readFileSync('js/scene.js','utf8');
 const read = (start,end) => source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));
 const camera = new T.PerspectiveCamera(52,400/820,.3,70);
-const controls = {target:new T.Vector3(0,0,.3), minPolarAngle:0, maxPolarAngle:1.22,
+const controls = {enabled:true,target:new T.Vector3(0,0,.3), minPolarAngle:0, maxPolarAngle:1.22,
   getDistance:()=>camera.position.distanceTo(controls.target)};
 const scene = new T.Scene();
 const lights = {tint:{value:new T.Color()},flash:{value:[new T.Vector4(),new T.Vector4()]},
@@ -24,10 +24,14 @@ const lights = {tint:{value:new T.Color()},flash:{value:[new T.Vector4(),new T.V
 const ocean = {lights,water:new T.Mesh()};
 const env = {T,camera,controls,scene,ocean,clamp:T.MathUtils.clamp,aim:null,
   running:true,reducedMotion:matchMedia(),simTime:0,viewportHeight:820,
-  eye:{g:{},cm:{uniforms:{uA:{value:0}}},pm:{},light:{}},renderer:{getPixelRatio:()=>1}};
+  sequence:null,intro:null,lowFx:false,shadowHex:{hex:-1},hexCaps:[],
+  container:{style:{setProperty(k,v){this[k]=v;}},classList:{toggle(k,v){this[k]=v;}}},
+  eye:{g:{visible:true},pos:new T.Vector3(2,.262,3),radius:1,power:.48,
+    cm:{uniforms:{uA:{value:0}}},light:{intensity:0}},renderer:{getPixelRatio:()=>1}};
 vm.runInNewContext([
   read('const sstep =','const wavy ='),read('const SHELF =','function nightSky'),
   read('function homeCam()', '/* ---------- tablero'),
+  read('const gaze =','function makeEyeBeam'),read('function placeShadow','/* ---------- animaciones'),
   read('let zoomDistance =','function drawFrame')
 ].join('\n'),env);
 const p = env.seaGeometry().attributes.position;
@@ -38,6 +42,30 @@ for(let i=0;i<p.count;i++){
   if(r>12) { assert(p.getZ(i)<0); outer++; }
 }
 assert(outer>0);
+
+// Inyectar sobre los shaders de Three r147. La luz se comparte entre regiones,
+// la sombra solo se aplica a la que tiene el Nazgûl.
+const shaders = Array.from({length:2},()=>{
+  const material = new T.MeshStandardMaterial();
+  env.hexCaps.push({material});
+  env.receiveGaze(material);
+  const shader = {...T.ShaderLib.standard,uniforms:{}};
+  material.onBeforeCompile(shader);
+  assert(shader.vertexShader.includes('vGround=(modelMatrix'));
+  assert(shader.fragmentShader.includes('amber(vGround.xz)'));
+  return shader.uniforms;
+});
+env.placeShadow(0,true);
+env.updateGaze();
+assert.deepEqual(shaders[0].uGaze.value.toArray(),[2,3,1,.48]);
+assert.equal(shaders[0].uGaze,shaders[1].uGaze);
+assert.deepEqual(shaders.map(x=>x.uShade.value),[.34,0]);
+env.eye.g.visible=false;
+env.placeShadow(1,true);
+env.updateGaze();
+assert.deepEqual(shaders.map(x=>x.uShade.value),[0,.34]);
+assert.equal(shaders[0].uGaze.value.w,0);
+
 for(const angle of [.42,1.18]){
   const move = d => {
     camera.position.sub(controls.target).setLength(d).add(controls.target);
@@ -47,7 +75,17 @@ for(const angle of [.42,1.18]){
   const from = camera.position.clone();
   move(18); move(7); move(4.5);
   assert(camera.position.y < 2);
+  env.seaView(); env.focusBackground();
+  assert(env.container.classList.enfoque);
+  assert.equal(env.container.style['--desenfoque'],'1.8px');
+  env.aim={}; env.focusBackground();
+  assert(!env.container.classList.enfoque);
+  env.aim=null; env.lowFx=true; env.focusBackground();
+  assert.equal(env.container.style['--desenfoque'],'1.1px');
+  env.lowFx=false;
   move(9); move(18);
+  env.seaView(); env.focusBackground();
+  assert(!env.container.classList.enfoque);
   assert(camera.position.distanceTo(from)<1e-6);
 }
 
@@ -87,5 +125,5 @@ async function run(w,h,light,early){
   await run(390,844,true,true);
   env.reducedMotion.matches=true;
   assert.equal(env.startFinale(),null);
-  console.log('OK · costa plana, zoom reversible, luces, límites y cierre');
+  console.log('OK · costa plana, enfoque, haz, zoom reversible, luces, límites y cierre');
 })().catch(err=>{console.error(err); process.exitCode=1;});

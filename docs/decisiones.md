@@ -8,6 +8,10 @@ La celebración acompaña a la clasificación para que se vea incluso con la ven
 
 Solo se curva el mar exterior. Se mantiene una zona plana que incluye la isla y los puertos para conservar la alineación de las piezas y las zonas de toque. La inclinación acompaña al último tramo del zoom. La vista general mantiene el ángulo de juego. Para reducir el coste en iPhone, la luz sobre el agua se calcula con las olas y la posición aparente de cada cohete, sin renderizar la escena por segunda vez.
 
+El arco gana unos píxeles en los extremos del mar distante. Con la cámara cerca y el horizonte visible se aplica un desenfoque gradual de pantalla que sigue la línea del mar. Evita otro renderizado 3D en móvil. También suaviza las siluetas que sobresalen en esa franja. Se desactiva al apuntar con el Ojo y durante la celebración.
+
+La marca del Ojo y la sombra del Nazgûl se calculan sobre las superficies. Así las fichas y edificios ocultan la luz del suelo, y la región bloqueada conserva su textura sin superponer una copia de la geometría. El perfil del cono se suaviza hacia los bordes para que la vista cenital no muestre una banda rectangular.
+
 Los menús de portada y de partida usan el marco de comercio. Los avisos de turno, títulos, cartas jugadas y mensajes comparten el estilo de la barra de estado. Sin cambios en reglas, guardados ni estrategia.
 
 ## Selector, sonido y mirada (22-12-2026)

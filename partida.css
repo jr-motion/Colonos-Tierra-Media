@@ -156,3 +156,14 @@ body:has(.modal.on .pelicula) :is(#hud,#logp,#fx,#eye,#banner,#toast){visibility
   .pelicula .ventana h2{font-size:22px}
   .pelicula .ventana .row.end{margin-top:8px}
 }
+
+/* Solo el fondo del tablero. Los controles, el marcador y el resultado
+   se dibujan en sus propias capas, fuera del filtro. */
+#stage.enfoque::after{
+  content:"";position:absolute;inset:0 0 auto;height:var(--fondo);
+  pointer-events:none;
+  -webkit-backdrop-filter:blur(var(--desenfoque));
+  backdrop-filter:blur(var(--desenfoque));
+  -webkit-mask-image:linear-gradient(#000 58%,#000e 70%,transparent);
+  mask-image:linear-gradient(#000 58%,#000e 70%,transparent)
+}

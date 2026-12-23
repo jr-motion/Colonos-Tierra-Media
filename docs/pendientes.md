@@ -1,6 +1,8 @@
 # Pendientes (en orden de prioridad)
 
 ## Ahora
+- [x] Acentuar ligeramente la curva del horizonte, suavizar el fondo al acercar y proyectar el aro y la sombra sobre la propia superficie.
+- [ ] En Safari de iPhone, revisar el enfoque al acercar y alejar en ambas calidades. Arrastrar el haz sobre montaña, bosque, fichas y muros. Si persiste algún destello, anotar el terreno y el ángulo de cámara y guardar una captura o un vídeo.
 - [x] Curvar el mar exterior, inclinar la cámara al acercar y llevar los fuegos al cielo de la partida con reflejos sobre el agua.
 - [x] Dibujar el contraluz de Barad-dûr entre el mar y la corona. Unificar avisos, menús y placas, y formar el emblema del ganador con los fuegos de victoria.
 - [ ] En Safari de iPhone, repetir el encuadre de la captura del 23 de diciembre. Girar y acercar la cámara en ambas calidades para confirmar que no aparece una línea bajo el Ojo. Revisar «Tu turno» y una victoria completa. En `?final=isengard`, comprobar el reflejo de las dos salvas laterales, tocar «Ver tablero», acercar hasta ver el arco y alejar de nuevo. Girar el móvil y repetir en ligero. Comprobar también la visibilidad de los vértices durante una partida. El ensayo `?victoria=rohan` permite alternar los seis reinos sin tocar la partida guardada.

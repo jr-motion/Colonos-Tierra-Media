@@ -1,5 +1,12 @@
 # Técnico
 
+## Plano cercano y haz del Ojo (23-12-2026)
+
+- El vértice del mar baja hasta un 0,4 % de la altura de pantalla en los extremos. La corrección crece entre los radios 9 y 16. El centro del horizonte, la costa y la proyección de las piezas se mantienen.
+- `focusBackground` ajusta la máscara de `#stage.enfoque::after` en función del horizonte calculado y de la distancia de cámara. Usa `backdrop-filter` con un máximo de 1,8 px o 1,1 px en ligero. Es una aproximación por altura de pantalla. Se desactiva en la entrada, al apuntar, en la vista general y en la victoria.
+- `receiveGaze` extiende el material de Three r147 en `project_vertex` y `encodings_fragment`. El uniforme compartido `uGaze` contiene el centro XZ, el radio inverso y la intensidad. `uShade` corresponde a cada loseta. Al mover al Nazgûl se borra la sombra anterior. El mar comparte el perfil ámbar. El cono usa la longitud de la cuerda en la sección oblicua para suavizar los dos bordes.
+- `tests/horizonte.cjs` comprueba activación, calidad ligera, modo de apuntar, luz compartida y sombra única. Se probaron la entrada completa y el salto en Three con renderizador de prueba, los materiales y el cono en GLES, y el filtro en Playwright a 400 × 820 sobre un fotograma de prueba. Falta validar en Safari con WebGL.
+
 ## Contraluz y celebración (23-12-2026)
 
 Los materiales transparentes se ordenan explícitamente con `renderOrder`. El mar (1) llega a alfa 1 en el horizonte. Se dibujan después los tres velos rojos (2), la corona (3), la niebla frontal (4) y el haz (5). El cielo usa un plano de pantalla al fondo, sin escribir profundidad. La superficie del agua es un disco de anillos con caída parabólica a partir de 6,4 unidades. Su eje de altura local es Z. `approach` guarda la inclinación añadida entre 9,5 y 4,5 unidades de distancia para deshacerla al alejar. La selección permanece en las coordenadas del tablero.
@@ -15,7 +22,7 @@ Pruebas con `node tests/victoria.cjs`, `node tests/reinos.js 3 231226` (360 part
 ## Selector, corona y audio (22-12-2026)
 
 - `prepareKingdoms` decodifica las doce caras y el marco durante la carga. Si al abrir faltan imágenes, espera como máximo 800 ms. Inserta ambas caras juntas o mantiene el texto. `partida.css` oculta la portada y anula el fundido solo para la configuración local.
-- `crownMesh` genera una malla de 1664 triángulos. La altura local controla el fundido hacia el horizonte. Doce velos rodean la cima. `Despertar.irisFrame` comparte una textura para la entrada y la partida, también al continuar. `poolTex` incluye el aro de luz y evita que el relieve lo oculte. La intensidad responde al estado del arrastre y a la distancia a la región válida más próxima.
+- `crownMesh` genera una malla de 1664 triángulos. La altura local controla el fundido hacia el horizonte. Doce velos rodean la cima. `Despertar.irisFrame` comparte una textura para la entrada y la partida, también al continuar. `receiveGaze` dibuja el aro de luz en la superficie. La intensidad responde al estado del arrastre y a la distancia a la región válida más próxima.
 - `Sfx.session` gestiona el ambiente al entrar en partida, pausar, volver a la portada y ocultar la página. Web Audio programa un compás de seis pulsos por vez.
 - `node tests/sonido.cjs` comprueba la lógica con dobles de audio. La mezcla de los tres impactos simultáneos, el vuelo y la música también se renderizó con OfflineAudioContext. El selector a 400 × 820 se midió al abrir y en los dos fotogramas siguientes. La corona se renderizó por separado en GLES. Queda la revisión del conjunto en iPhone.
 
