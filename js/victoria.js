@@ -45,7 +45,136 @@
     return tile;
   }
 
-  async function celebrate(canvas, img, id, color, light, sound) {
+  // Una nube de puntos para toda la salva. Las posiciones se calculan en
+  // metros de escena, con un plano vertical para el dibujo y profundidad
+  // balística para las chispas. El agua comparte las dos luces activas.
+  function fireworks(view, stars, tint, light, sound, finish) {
+    const T=window.THREE, {camera,scene,lights}=view;
+    const geometry=new T.BufferGeometry();
+    const capacity=light ? 1800 : 4400;
+    const position=new T.BufferAttribute(new Float32Array(capacity*3),3).setUsage(T.DynamicDrawUsage);
+    const energy=new T.BufferAttribute(new Float32Array(capacity*2),2).setUsage(T.DynamicDrawUsage);
+    geometry.setAttribute('position',position);
+    geometry.setAttribute('energy',energy);
+    geometry.setDrawRange(0,0);
+    lights.tint.value.set(tint);
+    const material=new T.ShaderMaterial({
+      uniforms:{tint:lights.tint, pixels:{value:1}},
+      transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,
+      vertexShader:`
+        attribute vec2 energy;
+        uniform float pixels;
+        varying float intensity;
+        void main(){
+          vec4 eyePoint=modelViewMatrix*vec4(position,1.);
+          gl_Position=projectionMatrix*eyePoint;
+          gl_PointSize=clamp(energy.x*pixels/max(.1,-eyePoint.z),1.,96.);
+          intensity=energy.y;
+        }`,
+      fragmentShader:`
+        uniform vec3 tint;
+        varying float intensity;
+        void main(){
+          vec2 uv=gl_PointCoord*2.-1.;
+          float r=dot(uv,uv);
+          float core=exp(-55.*r);
+          vec3 color=mix(tint,vec3(1.),.44*core);
+          float a=(.32*exp(-5.*r)+core)*intensity;
+          gl_FragColor=vec4(color,a);
+          #include <encodings_fragment>
+        }`
+    });
+    const dust=new T.Points(geometry,material);
+    dust.frustumCulled=false;
+    dust.renderOrder=10;
+    scene.add(dust);
+    const shells=[
+      {at:0,dx:0,scale:1}, {at:1.98,dx:-1.12,scale:.63},
+      {at:2.57,dx:1.12,scale:.63}, {at:4.55,dx:0,scale:1}
+    ];
+    const tails=Array.from({length:light?30:62},(_,i)=>{
+      const a=i*2.39996, d=1.05+Math.random()*.56;
+      return {x:Math.cos(a)*d,y:Math.sin(a)*d,z:Math.random()-.5};
+    });
+    const forward=new T.Vector3(), right=new T.Vector3(), center=new T.Vector3(), ray=new T.Vector3();
+    let count=0;
+    function put(x,y,z,size,alpha){
+      position.setXYZ(count,center.x+right.x*x+forward.x*z,center.y+y,center.z+right.z*x+forward.z*z);
+      energy.setXY(count++,size,alpha);
+    }
+    const clearLights=()=>lights.flash.value.forEach(v=>v.set(0,0,0,0));
+    view.dispose=()=>{
+      view.frame=view.dispose=null;
+      scene.remove(dust);
+      geometry.dispose();
+      material.dispose();
+      clearLights();
+    };
+    view.frame=seconds=>{
+      const elapsed=seconds-1.23;
+      if(elapsed<0)return;
+      if(elapsed>7.12 || matchMedia('(prefers-reduced-motion: reduce)').matches){
+        view.dispose();
+        finish();
+        return;
+      }
+      clearLights();
+      count=0;
+      const skyline=lights.skyline.value;
+      const wide=view.wide, aspect=camera.aspect;
+      const radius=Math.min(wide ? .18:.115,aspect*(wide ? .105:.242));
+      const x0=wide ? .265:.5, y0=skyline+(wide ? .223:.145);
+      const fov=Math.tan(camera.fov*Math.PI/360);
+      material.uniforms.pixels.value=view.pixelRatio()*innerHeight/(2*fov);
+      camera.getWorldDirection(forward).setY(0).normalize();
+      right.setFromMatrixColumn(camera.matrixWorld,0);
+      let slot=0;
+      for(const b of shells){
+        const age=elapsed-b.at;
+        if(age<0 || age>2.55)continue;
+        const u=x0+b.dx*radius/aspect, v=y0-(b.dx ? .036:0);
+        // Rayo hasta el plano de lanzamiento en alta mar.
+        ray.set(u*2-1,v*2-1,.5).unproject(camera).sub(camera.position);
+        center.copy(camera.position).addScaledVector(ray,28/ray.dot(forward));
+        const depth=-ray.copy(center).applyMatrix4(camera.matrixWorldInverse).z;
+        const r=radius*2*fov*depth*b.scale;
+        const flash=lights.flash.value[slot++];
+        if(age<.6){
+          if(!b.launched){sound('launch');b.launched=true;}
+          const height=center.y+.48;
+          for(let j=0;j<28;j++){
+            const t=Math.max(0,age/.6-j*.012);
+            const left=(1-t)*(1-.55*t);
+            put(-b.dx*left*r*.24,-height*left,0,j ? .19:.68,1-j/28);
+          }
+          flash.set(u,v,.28+.15*age,skyline);
+          continue;
+        }
+        if(!b.burst){sound('boom');b.burst=true;}
+        const t=age-.6, e=1-Math.exp(-7*t), fall=Math.max(0,t-.97);
+        const fade=Math.max(0,1-(fall/.98)**1.5);
+        flash.set(u,v,fade*b.scale*(.61+1.85*Math.exp(-6*t)+.06*Math.sin(16*t)),skyline);
+        if(t<.25)put(0,0,0,4,1-t*4);
+        const trail=light?6:15;
+        if(t<1.6)for(const d of tails)for(let j=0;j<trail;j++){
+          const a=t-j*.013;
+          if(a<0)break;
+          const s=r*(1-Math.exp(-3.2*a));
+          put(d.x*s,d.y*s-r*.62*a*a,d.z*s,j ? .145:.27,(1-j/trail)*(1-t/1.6));
+        }
+        for(const star of stars){
+          const glow=.78+.22*Math.sin(13*t+star.phase);
+          const s=r*(e+.053*t+.25*fall*star.speed);
+          put(s*star.x+fall*.33*Math.sin(star.phase),s*star.y-r*fall*fall*.57*star.speed,
+            (star.speed-1)*s*.68,(light ? .39:.30)*glow,fade*star.power*glow);
+        }
+      }
+      geometry.setDrawRange(0,count);
+      position.needsUpdate=energy.needsUpdate=true;
+    };
+  }
+
+  async function celebrate(canvas, img, id, color, light, sound, view = null) {
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const finish = () => canvas.parentElement?.classList.add('still');
     if (motion.matches) return finish();
@@ -65,6 +194,7 @@
     const rgb = [1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
     const max = Math.max(...rgb);
     const tint = max<65 ? '#b9c9e8' : '#'+rgb.map(c=>Math.round(c*255/max).toString(16).padStart(2,'0')).join('');
+    if (view) return fireworks(view,stars,tint,light,sound,finish);
     const tile = spark(tint);
     const rays = Array.from({length:light?28:58},(_,i) => {
       const a=i*2.39996, d=1.09+Math.random()*.46;

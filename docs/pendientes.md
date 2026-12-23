@@ -1,8 +1,9 @@
 # Pendientes (en orden de prioridad)
 
 ## Ahora
+- [x] Curvar el mar exterior, inclinar la cámara al acercar y llevar los fuegos al cielo de la partida con reflejos sobre el agua.
 - [x] Dibujar el contraluz de Barad-dûr entre el mar y la corona. Unificar avisos, menús y placas, y formar el emblema del ganador con los fuegos de victoria.
-- [ ] En Safari de iPhone, repetir el encuadre de la captura del 23 de diciembre. Girar y acercar la cámara en ambas calidades para confirmar que no aparece una línea bajo el Ojo. Revisar «Tu turno» y una victoria completa. El ensayo `?victoria=rohan` permite alternar los seis reinos sin tocar la partida guardada.
+- [ ] En Safari de iPhone, repetir el encuadre de la captura del 23 de diciembre. Girar y acercar la cámara en ambas calidades para confirmar que no aparece una línea bajo el Ojo. Revisar «Tu turno» y una victoria completa. En `?final=isengard`, comprobar el reflejo de las dos salvas laterales, tocar «Ver tablero», acercar hasta ver el arco y alejar de nuevo. Girar el móvil y repetir en ligero. Comprobar también la visibilidad de los vértices durante una partida. El ensayo `?victoria=rohan` permite alternar los seis reinos sin tocar la partida guardada.
 - [x] Retirar la síntesis de voz y el selector. Mantener las frases de los reinos en pantalla. El doblaje queda aplazado.
 - [x] Suavizar el crecimiento del relieve, el aterrizaje del Nazgûl y la transición de la bruma de Barad-dûr al agua. Eliminar el primer dibujo a escala completa de los puntos de poblado.
 - [ ] En un iPhone, revisar en frío el giro de la cámara frente a Barad-dûr y la fluidez de las losetas y del Nazgûl en ambas calidades. Comparar la primera selección de poblado al dejar terminar la entrada y al saltarla.

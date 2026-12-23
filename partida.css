@@ -118,3 +118,41 @@ body:has(.modal.on .local) #title{visibility:hidden}
   .cielo{height:clamp(128px,calc(100svh - 410px),220px)}
   .victoria .score{padding-block:5px}
 }
+
+/* El horizonte y los fuegos se dibujan en el tablero. El panel solo ocupa
+   la zona inferior y deja el mar visible durante el movimiento de cámara. */
+body:has(.modal.on .pelicula) :is(#hud,#logp,#fx,#eye,#banner,#toast){visibility:hidden}
+.modal.on:has(.pelicula){
+  background:linear-gradient(transparent 32%,#03101a21 47%,#02070dd6 100%);
+  backdrop-filter:none;animation:none;
+  padding:max(10px,var(--sa-t)) max(12px,env(safe-area-inset-right)) max(14px,var(--sa-b)) max(12px,env(safe-area-inset-left))
+}
+.modal .sheet:has(.pelicula){margin:auto auto 0;width:min(100%,440px)}
+.pelicula{display:block;position:relative;animation:resultado .68s 2.35s cubic-bezier(.16,.8,.24,1) both}
+.pelicula .cielo{position:absolute;inset:0 0 auto;height:0;z-index:1}
+.pelicula .cielo canvas{display:none}
+.pelicula .cielo img{opacity:1;width:clamp(48px,8svh,78px);filter:drop-shadow(0 3px 8px #000b)}
+.pelicula .ventana{padding:clamp(31px,5svh,48px) 6.6% 20px}
+.pelicula .ventana h2{margin-bottom:7px;text-wrap:balance}
+.pelicula .ventana .mut{margin-bottom:8px;font-size:17px}
+.pelicula .score{padding:6px 3px}
+.pelicula .winner{box-shadow:0 1px #e7b55475,0 -1px #e7b55475;background:linear-gradient(90deg,transparent,#e9b85922,transparent)}
+@keyframes resultado{
+  from{visibility:hidden;opacity:0;transform:translateY(35px)}
+  to{opacity:1;transform:none}
+}
+.pelicula:focus-within{animation:none}
+#repeatFinal{
+  position:fixed;left:50%;bottom:calc(18px + var(--sa-b));transform:translateX(-50%);
+  color:#27190b;background:url(assets/ui/juego/oro.webp) center/100% 100% no-repeat;
+  min-height:46px;padding:8px 20px;font:700 18px var(--serif)
+}
+@media(min-aspect-ratio:6/5) and (min-width:610px){
+  .modal .sheet:has(.pelicula){margin:auto 2vw auto auto;width:min(44vw,440px);padding-top:35px}
+}
+@media(max-height:700px){
+  .pelicula .ventana{padding:30px 6% 14px}
+  .pelicula .score{padding:3px 2px;font-size:16px}
+  .pelicula .ventana h2{font-size:22px}
+  .pelicula .ventana .row.end{margin-top:8px}
+}

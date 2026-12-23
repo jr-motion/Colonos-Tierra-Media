@@ -108,7 +108,7 @@
 
   /* ---------- inicio ---------- */
   const SUN_POWER = 1.02;
-  async function init(el, pick) {
+  async function init(el, pick, onCoast) {
     container = el; onPick = pick;
     reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     if (T.ColorManagement) T.ColorManagement.legacyMode = false;
@@ -121,7 +121,7 @@
     renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     el.appendChild(renderer.domElement);
     scene = new T.Scene();
-    /* horizonte: niebla oscura del mismo color que el fondo, el mar se funde y no se ve dónde acaba */
+    /* La niebla oscurece los objetos lejanos sobre el horizonte. */
     scene.background = new T.Color(HORIZON);
     scene.fog = new T.Fog(HORIZON, 27, 43);
     camera = new T.PerspectiveCamera(42, 1, 0.3, 70); // near/far ajustados: más precisión de profundidad
@@ -149,7 +149,7 @@
     scene.add(boardG, pieceG, spotG, fxG);
     loadTextures();
     loadDefaultModels();
-    ocean = await makeWater();
+    ocean = await makeWater(onCoast);
     robber = makeRobber(); robber.visible = false; scene.add(robber);
     /* sombra del Nazgûl: la región bloqueada se oscurece */
     shadowHex = new T.Mesh(new T.CircleGeometry(TILE_R * 0.99, 6), new T.MeshBasicMaterial({ color: '#05000a', transparent: true, opacity: 0.0, depthWrite: false }));
@@ -245,13 +245,14 @@
     const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
   }
 
-  async function bedTexture(shoreS) {
+  async function bedTexture(shoreS,onCoast) {
     const N = 768, depths = new Uint8Array(N * N), cv = document.createElement('canvas'); cv.width = cv.height = N;
     const g = cv.getContext('2d'), img = g.createImageData(N, N), d = img.data;
     const IN = [75, 59, 41], SAND = [232, 214, 164], WET = [201, 173, 114], MID = [63, 140, 151], DEEP = [23, 63, 92];
     const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
     let slice = performance.now();
     for (let r = 0; r < N; r++) {
+      if (onCoast && r%32===0) onCoast(r/N);
       if (performance.now() - slice > 7) { await nextFrame(); slice = performance.now(); }
       for (let q = 0; q < N; q++) {
         const x = -10 + 20 * (q + 0.5) / N, z = -10 + 20 * (r + 0.5) / N;
@@ -286,7 +287,52 @@
     return { sand: t, coast };
   }
 
-  async function makeWater() {
+  // El radio plano deja fuera del arco incluso los puertos. Los anillos
+  // exteriores dibujan una parábola suave, tangente al plano de la isla.
+  const SHELF = 6.4, CURVE = .006;
+  function seaGeometry() {
+    const geometry = new T.RingGeometry(0, 52, 96, 32);
+    const pos = geometry.attributes.position;
+    for (let i=0; i<pos.count; i++) {
+      const r = Math.hypot(pos.getX(i), pos.getY(i));
+      pos.setZ(i, -CURVE * Math.max(0, r-SHELF)**2);
+    }
+    // El disco se gira sobre X al montarlo en la escena.
+    return geometry;
+  }
+
+  function nightSky(lights) {
+    const sky = new T.Mesh(new T.PlaneGeometry(2,2), new T.ShaderMaterial({
+      depthWrite:false, depthTest:false, toneMapped:false, uniforms:lights,
+      vertexShader:`
+        varying vec2 uvSky;
+        void main(){ uvSky=uv; gl_Position=vec4(position.xy,1.,1.); }`,
+      fragmentShader:`
+        uniform float skyline, cinema;
+        uniform vec3 tint;
+        uniform vec4 flash[2];
+        uniform float aspect;
+        varying vec2 uvSky;
+        float scatter(vec4 f) {
+          vec2 offset = (uvSky - f.xy)*vec2(aspect,1.);
+          return f.z * exp(-dot(offset,offset)*82.);
+        }
+        void main(){
+          float h = max(0.,uvSky.y-skyline);
+          float haze = exp(-12.*h);
+          vec3 sky = vec3(.0018,.0028,.0052) + vec3(.004,.012,.02)*haze;
+          sky += cinema*vec3(.008,.025,.037)*haze;
+          if (cinema > 0.) sky += tint*(scatter(flash[0])+scatter(flash[1]))*.074;
+          gl_FragColor=vec4(sky,1.);
+          #include <encodings_fragment>
+        }`
+    }));
+    sky.frustumCulled=false;
+    sky.renderOrder=-100;
+    scene.add(sky);
+  }
+
+  async function makeWater(onCoast) {
     const pts = islandOutline(), sdf = makeSdf(pts);
     nextShadow = 0;
     const SPAN = 20;
@@ -308,24 +354,32 @@
     }
     bed.computeVertexNormals();
     /* el color va en una textura (un píxel = 2,6 cm de tablero): con colores por vértice la orilla salía en dientes de sierra */
-    const { sand, coast } = await bedTexture(shoreS);
+    const { sand, coast } = await bedTexture(shoreS,onCoast);
     const bedM = new T.Mesh(bed, new T.MeshStandardMaterial({ map: sand, roughness: 0.95 }));
     bedM.receiveShadow = true; scene.add(bedM);
 
     // Una sola superficie para costa y mar abierto. Las dos corrientes comparten textura.
     envTex = skyEnv();
+    const lights = {
+      skyline:{value:0}, cinema:{value:0}, aspect:{value:1}, tint:{value:new T.Color()},
+      flash:{value:[new T.Vector4(0,0,0,0), new T.Vector4(0,0,0,0)]}
+    };
+    nightSky(lights);
     const material = new T.ShaderMaterial({
       transparent: true, depthWrite: false, toneMapped: false,
       uniforms: {
+        ...lights,
         tide: seaTime, waves: { value: await waterNormalMap() }, coast: { value: coast },
         haze: { value: scene.fog.color }, lightDir: { value: sunL.position.clone().normalize() },
         beach: { value: SHORE }, towerXZ: { value: new T.Vector2(EYE_O.x, EYE_O.z) }
       },
       vertexShader: `
         varying vec3 world;
+        varying vec4 projected;
         void main() {
           world = (modelMatrix * vec4(position, 1.)).xyz;
-          gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
+          projected = projectionMatrix * viewMatrix * vec4(world, 1.);
+          gl_Position = projected;
         }`,
       fragmentShader: `
         varying vec3 world;
@@ -333,6 +387,22 @@
         uniform vec3 haze, lightDir;
         uniform float tide, beach;
         uniform vec2 towerXZ;
+        uniform vec4 flash[2];
+        uniform vec3 tint;
+        uniform float cinema, aspect;
+        varying vec4 projected;
+        // Dirección aparente de cada cohete y de su columna de luz.
+        // Las normales de ambas corrientes rompen el reflejo en destellos.
+        float reflection(vec4 f, vec2 uv, vec2 slope, float swell) {
+          float delta = (uv.x-f.x)*aspect;
+          float width = .009 + .045*clamp((f.w-uv.y)*6.,0.,1.);
+          float stripe = (delta + width*slope.x*2.)/width;
+          float ripples = smoothstep(-.18,.34,swell+.36*slope.y);
+          float fine = smoothstep(.16,.42,slope.x-.6*slope.y);
+          float core = exp(-stripe*stripe)*(.06+1.6*ripples*ripples+fine);
+          float glow = .16*exp(-abs(delta)*22.);
+          return f.z*(core+glow)*exp(-max(0.,f.w-uv.y)*9.);
+        }
         void main() {
           vec2 p = world.xz;
           vec3 view = normalize(cameraPosition - world);
@@ -373,16 +443,24 @@
           gloom *= gloom;
           float drift = .28*a.y + .14*b.x;
           float air = 1. - smoothstep(5.45,mix(18.,13.6,gloom),radius+drift);
-          sea = mix(haze, sea, air*air);
+          vec3 offshore = haze + vec3(.002,.006,.009)*(.8+.55*swell);
+          // En la toma final se recupera el color del mar lejano.
+          offshore += cinema*vec3(.003,.014,.021)*(.82+swell);
+          sea = mix(offshore, sea, air*air);
+          if (flash[0].z > 0. && radius > 5.) {
+            vec2 uv = projected.xy/projected.w*.5+.5;
+            float ray = reflection(flash[0],uv,slope,swell) + reflection(flash[1],uv,slope,swell);
+            sea += ray*tint*smoothstep(5.,8.,radius)*cinema;
+          }
           gl_FragColor = vec4(sea, min(1., .48 + .52 * smoothstep(.0,.79,d) + foam * .38));
           #include <encodings_fragment>
         }`
     });
-    const water = new T.Mesh(new T.PlaneGeometry(140, 140), material);
+    const water = new T.Mesh(seaGeometry(), material);
     water.rotation.x = -Math.PI / 2;
     water.renderOrder = 1;
     scene.add(water);
-    return {water, bed:bedM};
+    return {water, bed:bedM, lights};
   }
 
   function skyEnv() {
@@ -423,6 +501,8 @@
       await nextFrame();
       await Promise.all(models);
     }
+    endFinale();
+    zoomDistance = 0;
     finishIntro(true);
     timers.length = anims.length = 0;
     scene.remove(robber); robber = makeRobber(); scene.add(robber);
@@ -1129,8 +1209,9 @@
     tween(2.4, k => { const e = easeInOut(k); camera.position.lerpVectors(from, to, e); camera.position.applyAxisAngle(new T.Vector3(0, 1, 0), (1 - e) * 1.2); });
   }
   function recenter() {
+    zoomDistance = 0;
     const from = camera.position.clone(), to = homeCam(), tf = controls.target.clone(), tt = new T.Vector3(0, 0, 0.3);
-    tween(0.9, k => { const e = easeInOut(k); camera.position.lerpVectors(from, to, e); controls.target.lerpVectors(tf, tt, e); });
+    tween(0.9, k => { zoomDistance = 0; const e = easeInOut(k); camera.position.lerpVectors(from, to, e); controls.target.lerpVectors(tf, tt, e); });
   }
 
   let musicPromise;
@@ -1682,7 +1763,7 @@
     // Evita que la torre se interponga entre la cámara y las fichas.
     const facing=dz/(Math.hypot(dx,dz)||1);
     tower.fade+=(clamp((facing+.14)*4,0,1)-tower.fade)*Math.min(1,dt*4);
-    const f=tower.fade;
+    const f=tower.fade*(1-(finale?.progress || 0));
     tower.g.visible=f>.01;
     if(!tower.g.visible)return;
     const clock=reducedMotion.matches?0:t;
@@ -1832,6 +1913,104 @@
     if (flock && !sequence) flock.update(reducedMotion.matches ? 0 : simTime,fine,true,!!intro);
   }
 
+  // Solo el último tramo de la pinza añade inclinación. El gesto de giro
+  // sigue controlando el ángulo y un giro sin cambio de radio no lo altera.
+  let zoomDistance = 0, zoomTilt = 0, finale = null;
+  const orbitOffset = new T.Vector3(), spherical = new T.Spherical();
+  function approach() {
+    const distance = controls.getDistance();
+    if (!zoomDistance || (distance >= 9.5 && zoomDistance >= 9.5)) zoomTilt = 0;
+    if (zoomDistance && distance !== zoomDistance && !reducedMotion.matches && !aim) {
+      const amount = sstep(4.5,9.5,zoomDistance) - sstep(4.5,9.5,distance);
+      if (Math.abs(amount) > 1e-6) {
+        spherical.setFromVector3(orbitOffset.subVectors(camera.position,controls.target));
+        const home = homeCam(), angle = Math.atan2(home.z-.3,home.y);
+        // Si el jugador ya había bajado la cámara, devolver solo el
+        // ángulo realmente añadido antes de llegar al tope del control.
+        const delta = Math.max(-zoomTilt, amount*(controls.maxPolarAngle-angle));
+        const before = spherical.phi;
+        spherical.phi = clamp(before + delta,controls.minPolarAngle,controls.maxPolarAngle);
+        zoomTilt = Math.max(0,zoomTilt+spherical.phi-before);
+        camera.position.copy(controls.target).add(orbitOffset.setFromSpherical(spherical));
+        camera.lookAt(controls.target);
+      }
+    }
+    zoomDistance=distance;
+  }
+
+  function startFinale() {
+    if (!ocean || !running || reducedMotion.matches) return null;
+    endFinale();
+    const offset=camera.position.clone().sub(controls.target);
+    finale={ camera, scene, lights:ocean.lights, start:simTime, progress:0,
+      from:camera.position.clone(), target:controls.target.clone(), enabled:controls.enabled, zoomTilt,
+      rotation:controls.autoRotate, yaw:Math.atan2(offset.x,offset.z),
+      frame:null, dispose:null, pixelRatio:()=>renderer.getPixelRatio() };
+    controls.enabled=false;
+    controls.autoRotate=false;
+    return finale;
+  }
+
+  function endFinale() {
+    if (!finale) return;
+    const f=finale;
+    f.dispose?.();
+    f.lights.flash.value.forEach(v=>v.set(0,0,0,0));
+    f.lights.cinema.value=0;
+    camera.position.copy(f.from);
+    controls.target.copy(f.target);
+    controls.enabled=f.enabled;
+    controls.autoRotate=f.rotation;
+    camera.lookAt(controls.target);
+    camera.updateMatrixWorld();
+    zoomDistance=controls.getDistance();
+    zoomTilt=f.zoomTilt;
+    finale=null;
+  }
+
+  // Pendiente de la tangente desde la cámara a la parábola del océano.
+  function horizonHeight(distance,height,pitch,fov,curve) {
+    const run=distance+SHELF;
+    const drop=Math.sqrt(run*run+height/curve)-run;
+    return .5+.5*Math.tan(pitch-Math.atan(2*curve*drop))/Math.tan(fov*Math.PI/360);
+  }
+
+  function seaView() {
+    const light=ocean.lights;
+    light.aspect.value=camera.aspect;
+    // Un campo de visión horizontal muy amplio exagera el arco en los bordes.
+    const wideScale=1-.6*sstep(1,2,camera.aspect);
+    const f=finale;
+    if (f) {
+      const e=sstep(0,1.42,simTime-f.start);
+      const wide=camera.aspect>=1.2 && viewportHeight*camera.aspect>=610;
+      const d=wide ? 14 : 12.6, height=wide ? 6.8 : 5.85;
+      const pitch=wide ? .246-.084*(1-wideScale) : camera.fov===52 ? .403 : .367;
+      const sn=Math.sin(f.yaw), cs=Math.cos(f.yaw);
+      // Mantener el azimut del usuario evita atravesar la isla al cambiar de plano.
+      camera.position.lerpVectors(f.from,orbitOffset.set(d*sn,height,d*cs),e);
+      controls.target.lerpVectors(f.target,orbitOffset.set(0,height-d*Math.tan(pitch),0),e);
+      camera.lookAt(controls.target);
+      camera.updateMatrixWorld();
+      light.cinema.value=f.progress=e;
+      f.wide=wide;
+      eye.g.visible=e<.98;
+      eye.cm.uniforms.uA.value*=1-e;
+      eye.pm.opacity*=1-e;
+      eye.light.intensity*=1-e;
+    }
+    const v=orbitOffset.subVectors(camera.position,controls.target);
+    // En móvil el arco debe asomar por debajo de la banda de turno.
+    // La altura local del disco está en Z antes de girarlo sobre X.
+    const close=(1-sstep(4.5,9.5,v.length()))*(1-sstep(.55,1,camera.aspect));
+    const scale=wideScale*(1+.86*close);
+    ocean.water.scale.z=scale;
+    const pitch=Math.atan2(v.y,Math.hypot(v.x,v.z));
+    const distance=Math.hypot(camera.position.x,camera.position.z);
+    light.skyline.value=clamp(horizonHeight(distance,Math.max(0,camera.position.y),pitch,camera.fov,CURVE*scale),0,1);
+    if(f?.frame) f.frame(simTime-f.start);
+  }
+
   function drawFrame(dt, t) {
     simTime += dt;
     for (let i = timers.length - 1; i >= 0; i--) { const tm = timers[i]; if (tm && tm.t <= simTime) { timers.splice(i, 1); tm.fn(); } }
@@ -1883,10 +2062,13 @@
       eye.light.intensity = lowFx ? 0 : (aim ? 1.6 : 0.45) * fl * kp;
       if (aim) eye.pool.scale.setScalar(eye.r * .96);
     }
+    if (!finale) controls.update();
+    if (!sequence && !finale && controls.enabled) approach();
+    else zoomDistance=0;
     towerStep(t, dt);
-    controls.update();
     { const cd = camera.position.distanceTo(controls.target); updateTerrain(cd); scene.fog.near = Math.max(25, cd + 8); scene.fog.far = Math.max(44, cd + 26); }
     if (sequence) sequence(dt,fine,t);
+    seaView();
     if (!renderer.shadowMap.autoUpdate && !lowFx && simTime >= nextShadow) {
       renderer.shadowMap.needsUpdate = true;
       nextShadow = simTime + (intro || sequence || robberFly || anims.length ? 1 / 30 : 1 / 15);
@@ -1920,5 +2102,5 @@
   function introOn() { return !!intro; }
   function skipIntro() { if (intro) finishIntro(false); }
 
-  root.Scene3D = { warmMs: () => warm.ms, progs: () => renderer.info.programs.length, progList: () => renderer.info.programs.map(p => p.name + ' | ' + p.cacheKey), init, build, sync, playEvents, showSpots, aimEye, eyeHex: () => (aim ? aim.hex : -2), eyePos: () => eye && eye.pos.clone(), setCustom, recenter, resize, idle, pause, freeze, setQuality, busyUntil, introOn, skipIntro, hexScreen, project, onLand, rolling, diceTop, hitOf: v => pieces.v[v] && pieces.v[v].o.userData.hit, diceAt: () => dice.map(o => [o.position.x, o.position.y, o.position.z]), cam: () => [camera, controls], FACTIONS, TERRAIN, RES_COLOR, previewPiece, colorOf };
+  root.Scene3D = { warmMs: () => warm.ms, progs: () => renderer.info.programs.length, progList: () => renderer.info.programs.map(p => p.name + ' | ' + p.cacheKey), init, build, sync, startFinale, endFinale, playEvents, showSpots, aimEye, eyeHex: () => (aim ? aim.hex : -2), eyePos: () => eye && eye.pos.clone(), setCustom, recenter, resize, idle, pause, freeze, setQuality, busyUntil, introOn, skipIntro, hexScreen, project, onLand, rolling, diceTop, hitOf: v => pieces.v[v] && pieces.v[v].o.userData.hit, diceAt: () => dice.map(o => [o.position.x, o.position.y, o.position.z]), cam: () => [camera, controls], FACTIONS, TERRAIN, RES_COLOR, previewPiece, colorOf };
 })(window);

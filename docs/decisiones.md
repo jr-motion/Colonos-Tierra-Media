@@ -4,7 +4,9 @@
 
 El mar se dibuja antes que el resplandor de la torre para que su horizonte no corte la luz. Se conservan la intensidad del Ojo y el haz que apunta a la región del Nazgûl.
 
-La celebración acompaña a la clasificación para que se vea incluso con la ventana abierta y al ganar la IA. En vertical queda encima de los resultados y en horizontal a su lado. El color parte del reino ganador. Los tonos casi negros, incluido el de Isengard, se iluminan en plata para mantener el contraste. Con movimiento reducido aparece el escudo fijo. Los botones de salida están disponibles desde el primer momento.
+La celebración acompaña a la clasificación para que se vea incluso con la ventana abierta y al ganar la IA. En vertical queda encima de los resultados y en horizontal a su lado. El color parte del reino ganador. Los tonos casi negros, incluido el de Isengard, se iluminan en plata para mantener el contraste. Con movimiento reducido aparece el escudo fijo. La cámara conserva la dirección de la mirada al descender hacia el agua. El panel entra tras el primer estallido y se puede salir antes de que termine la salva. «Ver tablero» recupera la vista anterior.
+
+Solo se curva el mar exterior. Se mantiene una zona plana que incluye la isla y los puertos para conservar la alineación de las piezas y las zonas de toque. La inclinación acompaña al último tramo del zoom. La vista general mantiene el ángulo de juego. Para reducir el coste en iPhone, la luz sobre el agua se calcula con las olas y la posición aparente de cada cohete, sin renderizar la escena por segunda vez.
 
 Los menús de portada y de partida usan el marco de comercio. Los avisos de turno, títulos, cartas jugadas y mensajes comparten el estilo de la barra de estado. Sin cambios en reglas, guardados ni estrategia.
 

@@ -151,6 +151,7 @@
       if (A.modalKind !== 'pause') return showPause();
       resumeGame();
     }
+    S.endFinale();
     $('#modal').classList.remove('on'); $('#sheet').innerHTML = ''; A.modalKind = null;
   }
   const costDots = c => `<span class="cost">${Object.keys(c).map(r => Array(c[r]).fill(`<i style="background:${S.RES_COLOR[r]}"></i>`).join('')).join('')}</span>`;
@@ -627,26 +628,67 @@
     });
   }
 
-  // El lienzo comparte la vida del resultado. Al cerrarlo no quedan cohetes en el tablero.
+  // El mismo panel funciona sobre la escena y en el ensayo 2D sin WebGL.
   function victory(fid, body, onClick, demo = false) {
-    modal(`<div class="victoria">
+    const view = S.startFinale();
+    modal(`<div class="victoria${view ? ' pelicula' : ''}">
       <div class="cielo" aria-hidden="true"><canvas></canvas><img src="${crest(fid)}" alt=""></div>
       <section class="ventana">${body}</section></div>`, onClick, false);
-    Victoria.celebrate($('.cielo canvas'), $('.cielo img'), fid, S.colorOf(fid), A.set.low, demo ? () => {} : SFX);
+    Victoria.celebrate($('.cielo canvas'), $('.cielo img'), fid, S.colorOf(fid), A.set.low, demo ? () => {} : SFX, view);
   }
 
-  function showOver() {
+  function showOver(demo = false) {
     A.modalKind = 'over';
     const st = A.st, winner = st.players[st.winner];
     const rows = st.players.map((p, i) => ({ p, i, v: R.vp(st, i, true) })).sort((a, b) => b.v - a.v);
-    if (A.mode === 'local') Save.del();
+    if (!demo && A.mode === 'local') Save.del();
     victory(winner.faction, `<h2>${st.winner === mySeat() ? '¡Gobiernas la Tierra Media!' : esc(winner.name) + ' gobierna la Tierra Media'}</h2>
       <p class="mut">${esc(fac(winner.faction).name)} alcanza ${R.vp(st, st.winner, true)} puntos.</p>
       ${rows.map(r => `<div class="score ${r.i === st.winner ? 'winner' : ''}"><span><img src="${crest(r.p.faction)}" alt="">${esc(r.p.name)} · ${esc(fac(r.p.faction).name)}</span><b>${r.v} PV</b></div>`).join('')}
       <div class="row end"><button class="btn alt" data-a="board">Ver tablero</button><button class="btn" data-a="menu">Menú principal</button></div>`, a => {
-      if (a === 'board') { closeModal(); A.modalKind = 'over'; }
+      if (a === 'board') {
+        closeModal(); A.modalKind = 'over';
+        if (demo) $('#repeatFinal').hidden=false;
+      } else if (demo) location.assign(location.pathname);
       else { closeModal(); toTitle(); }
+    }, demo);
+  }
+
+  // Ensayo del plano final. Simulación aislada sin pasar por begin, Save ni la red de salas.
+  async function finalDemo(id) {
+    const winner=fac(id).id;
+    const seats=[winner,...['enanos','rohan','gondor'].filter(k=>k!==winner).slice(0,2)];
+    const st=R.newGame(seats.map((faction,i)=>({faction,name:i ? AI_NAMES[faction] : 'Tú',ai:true})));
+    const memory=seats.map(()=>({}));
+    for(let i=0;i<5000 && st.winner<0;i++){
+      const p=R.waiting(st)[0], action=AI.act(st,p,memory[p]);
+      if(!action || R.apply(st,p,action)) throw Error('Simulación interrumpida');
+      if(i%40===0) { progress(Math.min(32,5+i/12)); await new Promise(requestAnimationFrame); }
+    }
+    if(st.winner<0) throw Error('Simulación incompleta');
+    // Repartir los blasones del ensayo sin alterar las construcciones ni los puntos.
+    st.players.forEach((pl,i)=>{
+      const index=(i-st.winner+seats.length)%seats.length;
+      pl.faction=seats[index];
+      pl.name=index ? AI_NAMES[pl.faction] : 'Tú';
+      if(!index) pl.owner=A.me;
     });
+    progress(35);
+    await S.init($('#stage'),()=>{},k=>progress(35+32*k));
+    A.set.low=!!ls.get('tm-settings')?.low;
+    S.setQuality(A.set.low);
+    progress(70);
+    A.st=st;
+    await S.build(st,{resume:true});
+    S.pause(false);
+    const replay=document.createElement('button');
+    replay.id='repeatFinal';
+    replay.hidden=true;
+    replay.textContent='Repetir victoria';
+    replay.onclick=()=>{replay.hidden=true;showOver(true);};
+    document.body.appendChild(replay);
+    $('#loading').remove();
+    showOver(true);
   }
 
   // Ensayo sin partida, almacenamiento de partidas ni WebGL.
@@ -1198,7 +1240,15 @@
   prepareKingdoms();
   const lerr = m => { const p = $('#lmsg'); p.textContent = m; p.hidden = false; };
   const query = new URLSearchParams(location.search);
-  if (query.has('victoria') && S) {
+  if (query.has('final') && S) {
+    finalDemo(query.get('final')).catch(err=>{
+      console.warn('Ensayo 3D no disponible',err);
+      S.pause(true);
+      $('#loading')?.remove();
+      $('#modal').classList.add('ensayo');
+      victoryDemo(query.get('final'));
+    });
+  } else if (query.has('victoria') && S) {
     $('#loading').remove();
     $('#modal').classList.add('ensayo');
     victoryDemo(query.get('victoria'));
