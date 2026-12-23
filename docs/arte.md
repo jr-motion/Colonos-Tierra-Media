@@ -108,3 +108,7 @@ La música usa notas graves sostenidas y una melodía pulsada con ecos y silenci
 En la toma baja, el agua se oscurece gradualmente hasta el mismo color del cielo (#060910). La dirección de la torre modula la distancia de la bruma sin dibujar un sector negro de bordes visibles. Se conservan las agujas, el iris y los velos de la cima.
 
 El paisaje emerge de forma continua. El Nazgûl se inclina al entrar, pierde velocidad y recupera la vertical mientras aparece su sombra. En el primer turno los puntos dorados crecen del centro hacia fuera y quedan quietos para facilitar la elección.
+
+## Victoria y avisos (23-12-2026)
+
+Los fuegos dibujan el Árbol Blanco con sus estrellas, el caballo, la torre y el Ojo, la hoja, la mano y el yunque bajo las montañas. Las partículas siguen el dibujo interior de los seis `assets/ui/crest-*.webp` sin incluir el aro. Se reutilizan las placas de `ui/partida/`, el marco de comercio y la banda de estado de `ui/juego/`. El siete muestra el iris del atlas. Se conservan los originales.

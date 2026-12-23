@@ -1059,7 +1059,7 @@
     const vx = o.vx || (Math.random() - 0.5) * 0.15, vy = o.vy == null ? 0.35 : o.vy, vz = o.vz || (Math.random() - 0.5) * 0.15, life = o.life || 2.6, op = o.op || 0.55, grow = o.grow || 2.2;
     tween(life, k => { s.position.set(x + vx * k * life, y + vy * k * life, z + vz * k * life); s.scale.setScalar(s0 * (1 + grow * k)); m.opacity = op * Math.sin(Math.min(1, k * 1.4) * Math.PI) * (1 - k * 0.3); }, () => fxG.remove(s));
   }
-  /* chispas doradas (ciudad nueva, fuegos artificiales) */
+  /* chispas doradas (ciudad nueva) */
   function sparkle(x, z, col, n, y0, power, size) {
     n = n || 40; y0 = y0 == null ? 0.6 : y0; power = power || 1; size = size || 0.16;
     const geo = new T.BufferGeometry(), pos = new Float32Array(n * 3), vel = [];
@@ -1439,41 +1439,9 @@
         out.push({ e, delay: delay + 350 });
       } else if (e.k === 'robber') {
         after(0.9, () => glowHex(e.hex, '#ff2200')); out.push({ e, delay });
-      } else if (e.k === 'win') {
-        celebrate(st, e.p); out.push({ e, delay });
       } else out.push({ e, delay });
     });
     return out;
-  }
-
-  /* victoria: los fuegos artificiales de Gandalf salen de las construcciones del ganador */
-  function celebrate(st, p) {
-    const fid = st.players[p].faction, col = colorOf(fid);
-    const spots = Object.keys(st.b).filter(v => st.b[v].p === p).map(v => G.V[v]);
-    const cols = [col, '#ffd36a', '#ffffff', '#7fe0ff', '#ff6a3a', '#9dff7a', col];
-    for (let i = 0; i < 14; i++) after(0.2 + i * 0.42 + Math.random() * 0.2, () => {
-      const s = spots.length ? spots[i % spots.length] : { x: (Math.random() - 0.5) * 4, z: (Math.random() - 0.5) * 4 };
-      rocket(s.x, s.z, cols[i % cols.length]);
-    });
-    for (let i = 0; i < 60; i++) {
-      const p = mesh(new T.BoxGeometry(0.06, 0.06, 0.01), mat(i % 2 ? col : '#d9a73a', { side: T.DoubleSide }), (Math.random() - 0.5) * 6, 5 + Math.random() * 3, (Math.random() - 0.5) * 6);
-      fxG.add(p); const sp = Math.random() * 6;
-      tween(4, k => { p.position.y -= 0.03; p.rotation.x += 0.1; p.rotation.y += 0.07 + sp * 0.01; }, () => fxG.remove(p));
-    }
-  }
-  function rocket(x, z, col) {
-    const m = new T.SpriteMaterial({ map: sparkTex, color: '#ffe8b0', transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false });
-    const s = new T.Sprite(m); s.scale.setScalar(0.18); s.position.set(x, 0.5, z); fxG.add(s);
-    const hy = 3 + Math.random() * 1.5, dx = (Math.random() - 0.5) * 1.2, dz = (Math.random() - 0.5) * 1.2;
-    SFX('launch'); let lp = 0;
-    tween(0.75, k => {
-      const e = 1 - Math.pow(1 - k, 2); s.position.set(x + dx * e, 0.5 + hy * e, z + dz * e);
-      if (k - lp > 0.08) { lp = k; smoke(s.position.x, s.position.y, s.position.z, { col: '#c9b48a', size: 0.08, vy: -0.05, life: 0.8, op: 0.5, grow: 1 }); }
-    }, () => {
-      fxG.remove(s); SFX('boom');
-      sparkle(s.position.x, s.position.z, col, 130, s.position.y, 2.4, 0.34);
-      sparkle(s.position.x, s.position.z, '#ffffff', 40, s.position.y, 1.3, 0.22);
-    });
   }
 
   /* ---------- zonas seleccionables ---------- */
@@ -1682,7 +1650,7 @@
     });
     const mesh=new T.Mesh(geo,material);
     mesh.name='Corona de Barad-dûr';
-    mesh.renderOrder=1;
+    mesh.renderOrder=3;
     return mesh;
   }
   let tower=null;
@@ -1698,7 +1666,10 @@
       const mat=new T.SpriteMaterial({map:smokeTex,color:back?'#912e14':i%3?HORIZON:'#1c202c',
         transparent:true,depthWrite:false,toneMapped:false,fog:false});
       const veil=new T.Sprite(mat);
-      veil.renderOrder=back?0:2;
+      // El agua es transparente, pero su alfa llega a 1. Pintar el halo
+      // después del mar evita que su borde lejano recorte el contraluz.
+      // Mar (1) → contraluz (2) → corona (3) → niebla frontal (4) → haz (5).
+      veil.renderOrder=back?2:4;
       veil.userData={back,phase:i*2.4,y:back?-.1:-1.55-(i%5)*.51,width:back?5.4:5+i%4};
       clouds.push(veil);g.add(veil);
     }

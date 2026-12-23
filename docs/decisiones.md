@@ -1,5 +1,13 @@
 # Decisiones
 
+## Luz, avisos y victoria (23-12-2026)
+
+El mar se dibuja antes que el resplandor de la torre para que su horizonte no corte la luz. Se conservan la intensidad del Ojo y el haz que apunta a la región del Nazgûl.
+
+La celebración acompaña a la clasificación para que se vea incluso con la ventana abierta y al ganar la IA. En vertical queda encima de los resultados y en horizontal a su lado. El color parte del reino ganador. Los tonos casi negros, incluido el de Isengard, se iluminan en plata para mantener el contraste. Con movimiento reducido aparece el escudo fijo. Los botones de salida están disponibles desde el primer momento.
+
+Los menús de portada y de partida usan el marco de comercio. Los avisos de turno, títulos, cartas jugadas y mensajes comparten el estilo de la barra de estado. Sin cambios en reglas, guardados ni estrategia.
+
 ## Selector, sonido y mirada (22-12-2026)
 
 La pantalla de reinos sustituye a la portada sin fundido. Si falla la descarga de una placa se conserva el texto durante esa apertura, para evitar que el botón cambie ante el jugador.

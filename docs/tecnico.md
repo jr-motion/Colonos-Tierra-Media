@@ -1,5 +1,13 @@
 # Técnico
 
+## Contraluz y celebración (23-12-2026)
+
+Los materiales transparentes se ordenan explícitamente con `renderOrder`. El mar (1) llega a alfa 1 en el horizonte. Se dibujan después los tres velos rojos (2), la corona (3), la niebla frontal (4) y el haz (5). No se añaden mallas ni pasadas de renderizado.
+
+`showOver` monta el resultado y llama a `Victoria.celebrate` una vez por apertura. `js/victoria.js` lee el medallón de 128 × 128 en Canvas 2D y separa el motivo del fondo según su color. Si cambia un escudo, comprobar los umbrales de `silhouette` con `?victoria=rohan`. El ensayo es silencioso y no inicia una partida. Cada estallido usa hasta 880 puntos del símbolo (440 en ligero), más las chispas exteriores. El lienzo se libera al terminar y el bucle se detiene si se cierra la ventana. Si falla la lectura, se usa la imagen fija.
+
+Pruebas con `node tests/victoria.cjs`, `node tests/reinos.js 3 231226` (360 partidas) y `tests/caminos.cjs` con Three r147. En Chrome a 400 × 820 se revisaron las seis siluetas, la configuración, Ajustes, Reglas, el aviso de turno y un resultado simulado. WebGL estaba desactivado. Para el HUD se sustituyó el renderizador en pruebas y se verificó el orden de los objetos de la escena. La comprobación visual del horizonte y el rendimiento en Safari siguen pendientes.
+
 ## Selector, corona y audio (22-12-2026)
 
 - `prepareKingdoms` decodifica las doce caras y el marco durante la carga. Si al abrir faltan imágenes, espera como máximo 800 ms. Inserta ambas caras juntas o mantiene el texto. `partida.css` oculta la portada y anula el fundido solo para la configuración local.

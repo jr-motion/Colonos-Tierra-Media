@@ -139,9 +139,9 @@
   const pcol = p => { const c = S.colorOf(A.st.players[p].faction); return c === '#2b2c31' ? '#9aa3b0' : c; }; // el negro de Isengard no se lee sobre el panel oscuro
   let toastT = null;
   function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
-  function modal(html, onClick) {
+  function modal(html, onClick, framed = true) {
     const sheet = $('#sheet'), overlay = $('#modal');
-    sheet.innerHTML = A.st && A.modalKind !== 'trade' ? `<section class="ventana">${html}</section>` : html;
+    sheet.innerHTML = framed ? `<section class="ventana">${html}</section>` : html;
     overlay.classList.add('on');
     if (!sheet.querySelector('.local')) overlay.scrollTop = 0;
     $('#sheet').onclick = e => { const b = e.target.closest('[data-a]'); if (b && onClick) onClick(b.dataset.a, b, e); };
@@ -429,20 +429,26 @@
     }, Math.max(0, delay));
   }
   function banner(fid, text, sub) {
+    if (A.st?.phase === 'over') return;
     const b = $('#banner');
-    b.innerHTML = `<div><img src="${crest(fid)}" alt="">${esc(text)}${sub ? `<small style="font:600 15px var(--serif);color:var(--ink)">${esc(sub)}</small>` : ''}</div>`;
+    b.innerHTML = `<div class="aviso"><img src="${crest(fid)}" alt=""><span>${esc(text)}
+      ${sub ? `<small>${esc(sub)}</small>` : ''}</span></div>`;
     b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
     if (text === 'Tu turno') SFX('horn');
     cancelDelay(b._t); b._t = gameDelay(() => b.classList.remove('on'), 2000);
   }
   function eye() {
-    const el = $('#eye'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    const el = $('#eye'), canvas = el.querySelector('canvas');
+    const g = canvas.getContext('2d');
+    g.clearRect(0,0,800,400);
+    window.dibujarOjoAtlas(g, performance.now()/1000, 1, {x:400,y:200}, 395, 0);
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
     cancelDelay(el._t); el._t = gameDelay(() => el.classList.remove('on'), 2300);
   }
   function showPlayed(card, p) {
     const fx = $('#fx'), el = document.createElement('div');
     el.style.cssText = 'position:absolute;left:50%;top:42%;width:min(44vw,200px);transform:translate(-50%,-50%);text-align:center';
-    el.innerHTML = `<img src="${cardArt(card)}" alt="" style="width:100%;border-radius:12px;box-shadow:0 0 40px rgba(255,200,90,.6),0 10px 30px rgba(0,0,0,.7)"><div style="margin-top:8px;font:700 16px var(--serif);text-shadow:0 2px 4px #000">${esc(A.st.players[p].name)} juega ${esc(R.DEV_NAME[card])}</div>`;
+    el.innerHTML = `<img src="${cardArt(card)}" alt="" style="width:100%;border-radius:12px;box-shadow:0 0 40px rgba(255,200,90,.6),0 10px 30px rgba(0,0,0,.7)"><div class="aviso jugada">${esc(A.st.players[p].name)} juega ${esc(R.DEV_NAME[card])}</div>`;
     fx.appendChild(el); SFX('card');
     el.animate([{ transform: 'translate(-50%,-50%) perspective(600px) rotateY(90deg) scale(.6)', opacity: 0 }, { transform: 'translate(-50%,-50%) perspective(600px) rotateY(0) scale(1)', opacity: 1, offset: 0.2 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.8 }, { transform: 'translate(-50%,-60%) scale(.9)', opacity: 0 }], { duration: 1900, easing: 'ease-out', fill: 'both' }).onfinish = () => el.remove();
   }
@@ -573,7 +579,7 @@
       if (a === 'bank') { dispatch({ t: 'bank', give: bg, get: bw }); closeModal(); return; }
       if (a === 'offer') { A.offerEv = A.st.evn; dispatch({ t: 'offer', give: Object.assign({}, give), get: Object.assign({}, get) }); $('#tresp').textContent = 'Oferta enviada…'; return; }
       if (a === 'close') { A.myOffer = false; if (A.st.trade && A.st.trade.from === me) dispatch({ t: 'cancelTrade' }); closeModal(); }
-    });
+    }, false);
   }
 
   /* La oferta propia se cerró (alguien aceptó o todos rechazaron): antes el texto se quedaba en «pensando…» */
@@ -621,31 +627,51 @@
     });
   }
 
+  // El lienzo comparte la vida del resultado. Al cerrarlo no quedan cohetes en el tablero.
+  function victory(fid, body, onClick, demo = false) {
+    modal(`<div class="victoria">
+      <div class="cielo" aria-hidden="true"><canvas></canvas><img src="${crest(fid)}" alt=""></div>
+      <section class="ventana">${body}</section></div>`, onClick, false);
+    Victoria.celebrate($('.cielo canvas'), $('.cielo img'), fid, S.colorOf(fid), A.set.low, demo ? () => {} : SFX);
+  }
+
   function showOver() {
     A.modalKind = 'over';
-    const st = A.st;
+    const st = A.st, winner = st.players[st.winner];
     const rows = st.players.map((p, i) => ({ p, i, v: R.vp(st, i, true) })).sort((a, b) => b.v - a.v);
     if (A.mode === 'local') Save.del();
-    modal(`<h2>${st.winner === mySeat() ? '¡Gobiernas la Tierra Media!' : esc(st.players[st.winner].name) + ' gobierna la Tierra Media'}</h2><p class="mut">${esc(fac(st.players[st.winner].faction).name)} alcanza ${R.vp(st, st.winner, true)} puntos.</p>
-      ${rows.map(r => `<div class="score"><span style="color:${pcol(r.i)}"><img src="${crest(r.p.faction)}" alt="">${esc(r.p.name)} · ${esc(fac(r.p.faction).name)}</span><b>${r.v} PV</b></div>`).join('')}
+    victory(winner.faction, `<h2>${st.winner === mySeat() ? '¡Gobiernas la Tierra Media!' : esc(winner.name) + ' gobierna la Tierra Media'}</h2>
+      <p class="mut">${esc(fac(winner.faction).name)} alcanza ${R.vp(st, st.winner, true)} puntos.</p>
+      ${rows.map(r => `<div class="score ${r.i === st.winner ? 'winner' : ''}"><span><img src="${crest(r.p.faction)}" alt="">${esc(r.p.name)} · ${esc(fac(r.p.faction).name)}</span><b>${r.v} PV</b></div>`).join('')}
       <div class="row end"><button class="btn alt" data-a="board">Ver tablero</button><button class="btn" data-a="menu">Menú principal</button></div>`, a => {
       if (a === 'board') { closeModal(); A.modalKind = 'over'; }
       else { closeModal(); toTitle(); }
     });
   }
 
-  /* ---------- menús ---------- */
-  /* placas de reino del boceto del usuario (el nombre y la ciudad ya van dibujados); si el propietario renombró un reino, placa con texto */
-  function factionGrid(sel, taken) {
-    return `<div class="plqs">${S.FACTIONS.map(f => {
-      const off = taken && taken.includes(f.id) && sel !== f.id ? 'disabled' : '', ren = custom.names[f.id] && (custom.names[f.id].name || custom.names[f.id].city);
-      return ren ? `<button class="plq txt ${sel === f.id ? 'on' : ''}" data-a="f-${f.id}" style="background-image:url(assets/ui/plq-${f.id}.webp);background-blend-mode:multiply;background-color:#555" ${off}><b>${esc(f.name)}</b><span>Ciudad: ${esc(f.city)}</span></button>`
-        : `<button class="plq ${sel === f.id ? 'on' : ''}" data-a="f-${f.id}" aria-label="${esc(f.name)}, ciudad ${esc(f.city)}" style="background-image:url(assets/ui/plq-${f.id}.webp)" ${off}></button>`;
-    }).join('')}</div>`;
+  // Ensayo sin partida, almacenamiento de partidas ni WebGL.
+  function victoryDemo(fid) {
+    const f = fac(fid);
+    victory(f.id, `<h2>${esc(f.name)}</h2>
+      <p class="mut">Elige un reino para ver sus fuegos artificiales.</p>
+      <div class="muestras">${S.FACTIONS.map(k => `<button data-a="${k.id}" aria-pressed="${k.id === f.id}">
+        <img src="${crest(k.id)}" alt="">${esc(k.name)}</button>`).join('')}</div>
+      <div class="row end"><button class="btn alt" data-a="menu">Menú principal</button><button class="btn" data-a="${f.id}">Repetir</button></div>`,
+      a => a === 'menu' ? location.assign(location.pathname) : victoryDemo(a), true);
   }
-  function pickFaction(id) {
-    A.faction = id;
-    document.querySelectorAll('.plq').forEach(b => { const on = b.dataset.a === 'f-' + id; b.classList.toggle('on', on); if (on) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } });
+
+  /* ---------- menús ---------- */
+  // Ambos selectores usan las dos caras precargadas y admiten nombres personalizados.
+  function factionGrid() {
+    return `<div class="kingdoms" role="group" aria-label="Tu reino">${S.FACTIONS.map(f =>
+      `<button data-a="f-${f.id}" aria-pressed="${A.faction === f.id}" aria-label="${esc(f.name)}, ciudad ${esc(f.city)}"><strong>${esc(f.name)}</strong><span>Ciudad: ${esc(f.city)}</span></button>`
+    ).join('')}</div>`;
+  }
+  function applyPlates() {
+    document.querySelectorAll('#sheet .kingdoms button').forEach(button => {
+      const id = button.dataset.a.slice(2);
+      if (plates.has(id) && !custom.names[id]?.name && !custom.names[id]?.city) button.replaceChildren(...plates.get(id));
+    });
   }
   // Preparar las dos caras de cada placa antes de montar el selector.
   const plates = new Map();
@@ -674,15 +700,12 @@
     try { await Promise.race([prepareKingdoms(), new Promise(ok => setTimeout(ok, 800))]); }
     finally { opening = false; origin.inert = false; }
     if (A.st || origin.hidden || $('#modal').classList.contains('on')) return;
-    const kingdoms = S.FACTIONS.map(f =>
-      `<button data-a="f-${f.id}" aria-pressed="${A.faction === f.id}" aria-label="${esc(f.name)}, ciudad ${esc(f.city)}"><strong>${esc(f.name)}</strong><span>Ciudad: ${esc(f.city)}</span></button>`
-    ).join('');
     modal(`<section class="local">
       <header><div class="torre"></div><h2>Partida contra la<br> máquina</h2>
       <p>Elige tu nombre, tu reino y cuántos rivales.</p></header>
       <div class="options">
         <input id="iname" value="${esc(A.name)}" placeholder="Tu nombre" maxlength="16" aria-label="Tu nombre" enterkeyhint="done" autocomplete="off">
-        <div class="kingdoms" role="group" aria-label="Tu reino">${kingdoms}</div>
+        ${factionGrid()}
         <div class="rivals" role="group" aria-label="Rivales IA">Rivales IA
           ${[2,3].map(n => `<button data-a="r${n}" aria-pressed="${A.rivals === n}">${n}</button>`).join('')}
         </div>
@@ -701,11 +724,8 @@
       if (a.startsWith('f-')) A.faction = a.slice(2);
       else A.rivals = Number(a.slice(1));
       button.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === button));
-    });
-    document.querySelectorAll('#sheet .kingdoms button').forEach(button => {
-      const id = button.dataset.a.slice(2);
-      if (plates.has(id) && !custom.names[id]?.name && !custom.names[id]?.city) button.replaceChildren(...plates.get(id));
-    });
+    }, false);
+    applyPlates();
     $('#sheet').scrollTop = 0;
     $('#iname').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); };
   }
@@ -1015,13 +1035,17 @@
     const draw = () => `<h2>Jugar online</h2><p class="mut">Crea una sala y pasa el código a tus amigos, o únete con el suyo. Para invitarles, comparte este juego con ellos como Colaborador o Editor.</p>
       <div class="row" style="margin-bottom:10px"><claude-share></claude-share></div>
       <div class="nmf"><input id="iname" value="${esc(A.name)}" placeholder="Tu nombre" maxlength="16" aria-label="Tu nombre"></div>
-      ${factionGrid(A.faction)}
+      ${factionGrid()}
       <div class="row" style="margin-top:14px"><button class="btn" data-a="create">Crear sala</button>
       <input id="icode" placeholder="Código" maxlength="4" style="width:110px;text-transform:uppercase"><button class="btn alt" data-a="join">Unirme</button></div>
       <div class="row end"><button class="btn alt" data-a="close">Volver</button></div>`;
     const h = async a => {
       A.name = ($('#iname') || {}).value || A.name;
-      if (a.startsWith('f-')) { pickFaction(a.slice(2)); return; }
+      if (a.startsWith('f-')) {
+        A.faction = a.slice(2);
+        document.querySelectorAll('#sheet .kingdoms button').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === a));
+        return;
+      }
       if (a === 'close') return closeModal();
       ls.set('tm-prefs', { name: A.name, faction: A.faction });
       try {
@@ -1038,6 +1062,7 @@
       } catch (e) { toast('No se pudo conectar a la sala'); }
     };
     modal(draw(), h);
+    applyPlates();
   }
   function drawLobby() {
     A.modalKind = 'lobby';
@@ -1122,8 +1147,8 @@
     $('.riel').setAttribute('aria-valuenow', Math.round(p));
     $('#lbar').style.width = $('#lglow').style.left = p + '%';
   }
-  const UI_ART = ['inicio/maquina', 'inicio/online', 'inicio/ajustes', 'inicio/reglas', 'inicio/oro', 'inicio/oscuro', 'inicio/corto', 'btn-gold', 'btn-dark', 'btn-empezar', 'btn-cambiar', 'btn-tirar', 'panel', 'divider', 'status', 'name-frame2', 'plaque', 'tab-on', 'tab-off', 'sel-on', 'sel-off', 'juego/menu', 'juego/costes', 'juego/cronica', 'ico-reglas']
-    .concat(Object.values(TILE).map(t => 'juego/' + t), ['juego/estado','juego/turno','juego/jugador','juego/dock','juego/oro'], ['gondor', 'rohan', 'mordor', 'elfos', 'isengard', 'enanos'].flatMap(f => ['plq-' + f, 'crest-' + f]));
+  const UI_ART = ['inicio/maquina', 'inicio/online', 'inicio/ajustes', 'inicio/reglas', 'inicio/oro', 'inicio/oscuro', 'inicio/corto', 'comercio/marco', 'comercio/emblema', 'comercio/titulo', 'juego/menu', 'juego/costes', 'juego/cronica']
+    .concat(Object.values(TILE).map(t => 'juego/' + t), ['juego/estado','juego/turno','juego/jugador','juego/dock','juego/oro'], ['gondor', 'rohan', 'mordor', 'elfos', 'isengard', 'enanos'].map(f => 'crest-' + f));
   async function boot() {
     const terrainJobs = Object.keys(S.TERRAIN).flatMap(type =>
       Terrenos.hasLevels(type) ? [[type,'far'],[type,'near']] : [[type]]);
@@ -1172,7 +1197,12 @@
   window.__tm = { get A() { return A; }, dispatch, render, begin, toTitle }; // depuración y pruebas automáticas
   prepareKingdoms();
   const lerr = m => { const p = $('#lmsg'); p.textContent = m; p.hidden = false; };
-  if (new URLSearchParams(location.search).get('diseno') === '1') {
+  const query = new URLSearchParams(location.search);
+  if (query.has('victoria') && S) {
+    $('#loading').remove();
+    $('#modal').classList.add('ensayo');
+    victoryDemo(query.get('victoria'));
+  } else if (query.get('diseno') === '1') {
     progress(100);
     finishLoading(1000);
     $('#title').hidden = false;
