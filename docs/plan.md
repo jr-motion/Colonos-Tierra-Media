@@ -33,6 +33,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
+| 26-12-2026 | Codex | Plano de victoria con Barad-dûr a la izquierda y efecto de maqueta en el tablero. |
 | 26-12-2026 | Codex | Orientación de los seis emblemas en los fuegos 3D y enfoque del fondo de hasta 2,4 px. |
 | 23-12-2026 | Codex | Arco lateral del horizonte, desenfoque suave en planos cercanos y proyección del Ojo sobre el relieve. |
 | 23-12-2026 | Codex | Horizonte curvo al acercar el tablero y plano de victoria con fuegos 3D y reflejos en el oleaje. Ensayo con `?final=isengard`. |

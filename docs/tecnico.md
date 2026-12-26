@@ -1,5 +1,9 @@
 # Técnico
 
+## Maqueta de victoria (26-12-2026)
+
+`frameFinale` sitúa la corona en coordenadas de cámara a 31 unidades durante la segunda mitad de la transición. `EYE_O` sigue fijo. Al salir, `endFinale` recupera la transformación de la torre y retira la clase `maqueta`. La máscara CSS toma como referencia la proyección del centro del tablero. El filtro llega a 5 px en calidad normal y 2 px en ligero. No interviene en la vista 2D ni con movimiento reducido.
+
 ## Plano cercano y haz del Ojo (23-12-2026)
 
 - El vértice del mar baja hasta un 0,4 % de la altura de pantalla en los extremos. La corrección crece entre los radios 9 y 16. El centro del horizonte, la costa y la proyección de las piezas se mantienen.

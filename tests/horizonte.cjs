@@ -22,7 +22,9 @@ const scene = new T.Scene();
 const lights = {tint:{value:new T.Color()},flash:{value:[new T.Vector4(),new T.Vector4()]},
   aspect:{},cinema:{},skyline:{}};
 const ocean = {lights,water:new T.Mesh()};
-const env = {T,camera,controls,scene,ocean,clamp:T.MathUtils.clamp,aim:null,
+const EYE_O=new T.Vector3(0,6.4,-10.2), tower={g:new T.Group()};
+tower.g.position.copy(EYE_O);
+const env = {T,tower,EYE_O,camera,controls,scene,ocean,clamp:T.MathUtils.clamp,aim:null,
   running:true,reducedMotion:matchMedia(),simTime:0,viewportHeight:820,
   sequence:null,intro:null,lowFx:false,shadowHex:{hex:-1},hexCaps:[],
   container:{style:{setProperty(k,v){this[k]=v;}},classList:{toggle(k,v){this[k]=v;}}},
@@ -94,6 +96,7 @@ const data = new Uint8ClampedArray(128*128*4);
 for(let i=0;i<128*128;i++) if(i%3) data[i*4+1]=230;
 const canvas = {isConnected:true,getContext:()=>({drawImage(){},clearRect(){},getImageData:()=>({data})})};
 async function run(w,h,light,early){
+  env.lowFx=light;
   camera.aspect = w/h;
   camera.fov = w<h ? 52 : 42;
   camera.updateProjectionMatrix();
@@ -109,6 +112,12 @@ async function run(w,h,light,early){
     env.seaView();
     assert(dust.geometry.drawRange.count<=dust.geometry.attributes.position.count);
     if(i===94){
+      const iris=tower.g.position.clone().project(camera);
+      assert(Math.abs((iris.x+1)/2-(view.wide ? .095 : .10))<1e-5);
+      assert((iris.y+1)/2>lights.skyline.value && iris.z<1);
+      assert(env.container.classList.maqueta);
+      assert.equal(env.container.style['--lente'],light ? '2px' : '5px');
+      assert(parseFloat(env.container.style['--nitido'])>50);
       // La máscara se recorre de arriba abajo. Tras las estelas, las
       // primeras chispas del contorno deben quedar sobre las últimas.
       const pos = dust.geometry.attributes.position;
@@ -117,18 +126,21 @@ async function run(w,h,light,early){
     }
     if(i===94 || i===174){
       assert(dust.geometry.drawRange.count>100);
-      assert(Math.abs(lights.skyline.value-(w<h ? .70:.53))<.025);
+      assert(Math.abs(lights.skyline.value-(w<h ? .70:.555))<.025);
       assert.equal(lights.flash.value.filter(f=>f.z>0).length,i===94 ? 1:2);
     }
   }
   if(!early) {assert.equal(events.length,8); assert(!dust.parent);}
   env.endFinale();
+  assert(tower.g.position.equals(EYE_O) && tower.g.scale.x===1);
+  assert(!env.container.classList.maqueta);
   assert(lights.flash.value.every(f=>f.z===0));
   assert(controls.enabled && camera.position.distanceTo(from)<1e-6 && !dust.parent);
 }
 (async()=>{
   await run(400,820,false,false);
   await run(820,400,true,false);
+  await run(1440,960,false,false);
   await run(390,844,true,true);
   env.reducedMotion.matches=true;
   assert.equal(env.startFinale(),null);

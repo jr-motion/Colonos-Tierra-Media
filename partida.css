@@ -157,6 +157,20 @@ body:has(.modal.on .pelicula) :is(#hud,#logp,#fx,#eye,#banner,#toast){visibility
   .pelicula .ventana .row.end{margin-top:8px}
 }
 
+/* Plano de victoria. La máscara deja libres el cielo y las piezas centrales.
+   El panel y los controles quedan fuera del lienzo. */
+#stage.maqueta::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  --franja:linear-gradient(transparent calc(var(--nitido) - 23%),
+    #0006 calc(var(--nitido) - 12%),transparent calc(var(--nitido) - 4%),
+    transparent calc(var(--nitido) + 3%),#000b calc(var(--nitido) + 15%),
+    #000 calc(var(--nitido) + 24%));
+  -webkit-mask-image:var(--franja);mask-image:var(--franja);
+  -webkit-backdrop-filter:blur(var(--lente));backdrop-filter:blur(var(--lente));
+  animation:entradaLente .68s ease-out both
+}
+@keyframes entradaLente{from{opacity:0}to{opacity:1}}
+
 /* Solo el fondo del tablero. Los controles, el marcador y el resultado
    se dibujan en sus propias capas, fuera del filtro. */
 #stage.enfoque::after{

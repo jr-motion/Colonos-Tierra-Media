@@ -123,7 +123,7 @@
       const skyline=lights.skyline.value;
       const wide=view.wide, aspect=camera.aspect;
       const radius=Math.min(wide ? .18:.115,aspect*(wide ? .105:.242));
-      const x0=wide ? .265:.5, y0=skyline+(wide ? .223:.145);
+      const x0=wide ? .345:.5, y0=skyline+(wide ? .223:.145);
       const fov=Math.tan(camera.fov*Math.PI/360);
       material.uniforms.pixels.value=view.pixelRatio()*innerHeight/(2*fov);
       camera.getWorldDirection(forward).setY(0).normalize();

@@ -1812,7 +1812,9 @@
     // Evita que la torre se interponga entre la cámara y las fichas.
     const facing=dz/(Math.hypot(dx,dz)||1);
     tower.fade+=(clamp((facing+.14)*4,0,1)-tower.fade)*Math.min(1,dt*4);
-    const f=tower.fade*(1-(finale?.progress || 0));
+    const progress=finale?.progress || 0;
+    // Cambiar de encuadre en el punto negro del fundido, sin cruzar el tablero.
+    const f=progress>.5 ? sstep(.5,.96,progress) : tower.fade*(1-sstep(0,.5,progress));
     tower.g.visible=f>.01;
     if(!tower.g.visible)return;
     const clock=reducedMotion.matches?0:t;
@@ -1830,7 +1832,7 @@
     }
     eye.halo.material.opacity=.29*pulse*f;
     if(!sequence && root.Despertar){
-      root.Despertar.irisFrame(eye,camera,EYE_O,clock,pulse,Math.tanh(eye.pos.x*.56),reducedMotion.matches);
+      root.Despertar.irisFrame(eye,camera,tower.g.position,clock,pulse,Math.tanh(eye.pos.x*.56),reducedMotion.matches);
       eye.eyeS.material.opacity=f;
     }
   }
@@ -2013,6 +2015,12 @@
     camera.updateMatrixWorld();
     zoomDistance=controls.getDistance();
     zoomTilt=f.zoomTilt;
+    if(tower){
+      tower.g.position.copy(EYE_O);
+      tower.g.rotation.y=0;
+      tower.g.scale.setScalar(1);
+    }
+    container.classList.toggle('maqueta',false);
     finale=null;
   }
 
@@ -2021,6 +2029,34 @@
     const run=distance+SHELF;
     const drop=Math.sqrt(run*run+height/curve)-run;
     return .5+.5*Math.tan(pitch-Math.atan(2*curve*drop))/Math.tan(fov*Math.PI/360);
+  }
+
+  // La corona se ve a distancia constante en el tercio izquierdo, incluso
+  // si el jugador acabó mirando al sur. El origen del haz no se modifica.
+  function frameFinale(f,skyline) {
+    if(tower && f.progress>.5){
+      const depth=31, half=depth*Math.tan(camera.fov*Math.PI/360);
+      const x=f.wide ? .095 : .10;
+      const y=skyline+(f.wide ? .103 : .052);
+      tower.g.position.set((2*x-1)*half*camera.aspect,(2*y-1)*half,-depth)
+        .applyMatrix4(camera.matrixWorld);
+      tower.g.rotation.y=f.yaw;
+      tower.g.scale.setScalar(half*(f.wide ? .078 : Math.min(.053,.108*camera.aspect)));
+    }
+    const focus=f.progress>.5;
+    if(f.focus!==focus){
+      f.focus=focus;
+      container.classList.toggle('maqueta',focus);
+    }
+    if(!focus)return;
+    if(f.aspect===camera.aspect && f.quality===lowFx && f.landscape===f.wide)return;
+    f.aspect=camera.aspect;
+    f.quality=lowFx;
+    f.landscape=f.wide;
+    // Proyectar el centro en el encuadre de llegada, sin leer el DOM.
+    const middle=.5+Math.tan(f.tilt)/(2*Math.tan(camera.fov*Math.PI/360));
+    container.style.setProperty('--nitido',(middle*100).toFixed(2)+'%');
+    container.style.setProperty('--lente',lowFx ? '2px' : '5px');
   }
 
   function seaView() {
@@ -2032,8 +2068,9 @@
     if (f) {
       const e=sstep(0,1.42,simTime-f.start);
       const wide=camera.aspect>=1.2 && viewportHeight*camera.aspect>=610;
-      const d=wide ? 14 : 12.6, height=wide ? 6.8 : 5.85;
+      const d=wide ? 14 : 12.6, height=wide ? 5.7 : 5.85;
       const pitch=wide ? .246-.084*(1-wideScale) : camera.fov===52 ? .403 : .367;
+      f.tilt=Math.atan(height/d)-pitch;
       const sn=Math.sin(f.yaw), cs=Math.cos(f.yaw);
       // Mantener el azimut del usuario evita atravesar la isla al cambiar de plano.
       camera.position.lerpVectors(f.from,orbitOffset.set(d*sn,height,d*cs),e);
@@ -2056,6 +2093,7 @@
     const pitch=Math.atan2(v.y,Math.hypot(v.x,v.z));
     const distance=Math.hypot(camera.position.x,camera.position.z);
     light.skyline.value=clamp(horizonHeight(distance,Math.max(0,camera.position.y),pitch,camera.fov,CURVE*scale),0,1);
+    if(f)frameFinale(f,light.skyline.value);
     if(f?.frame) f.frame(simTime-f.start);
   }
 
@@ -2132,10 +2170,11 @@
     if (!finale) controls.update();
     if (!sequence && !finale && controls.enabled) approach();
     else zoomDistance=0;
-    towerStep(t, dt);
+    if(!finale)towerStep(t, dt);
     { const cd = camera.position.distanceTo(controls.target); updateTerrain(cd); scene.fog.near = Math.max(25, cd + 8); scene.fog.far = Math.max(44, cd + 26); }
     if (sequence) sequence(dt,fine,t);
     seaView();
+    if(finale)towerStep(t, dt);
     updateGaze();
     focusBackground();
     if (!renderer.shadowMap.autoUpdate && !lowFx && simTime >= nextShadow) {

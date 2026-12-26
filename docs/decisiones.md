@@ -1,5 +1,9 @@
 # Decisiones
 
+## Encuadre de victoria (26-12-2026)
+
+La corona original reaparece al fondo a la izquierda durante la bajada de cámara. Se mantiene la animación del iris y se apaga el haz de selección para que no compita con los fuegos. El efecto de maqueta se limita a la victoria. Una máscara gradual sustituye al desenfoque óptico por profundidad para evitar otra pasada de renderizado de la escena en móvil.
+
 ## Emblemas y enfoque (26-12-2026)
 
 Al pasar del medallón a la escena 3D se invierte solo la Y del dibujo para conservar la orientación de los seis escudos. La caída sigue la gravedad. En planos cercanos el fondo alcanza 2,4 px de desenfoque para separar el relieve del horizonte. El modo ligero conserva 1,1 px por rendimiento.
