@@ -1,5 +1,27 @@
 # Decisiones
 
+## Encuadre de victoria (26-12-2026)
+
+La corona original reaparece al fondo a la izquierda durante la bajada de cámara. Se mantiene la animación del iris y se apaga el haz de selección para que no compita con los fuegos. El efecto de maqueta se limita a la victoria. Una máscara gradual sustituye al desenfoque óptico por profundidad para evitar otra pasada de renderizado de la escena en móvil.
+
+## Emblemas y enfoque (26-12-2026)
+
+Al pasar del medallón a la escena 3D se invierte solo la Y del dibujo para conservar la orientación de los seis escudos. La caída sigue la gravedad. En planos cercanos el fondo alcanza 2,4 px de desenfoque para separar el relieve del horizonte. El modo ligero conserva 1,1 px por rendimiento.
+
+## Luz, avisos y victoria (23-12-2026)
+
+El mar se dibuja antes que el resplandor de la torre para que su horizonte no corte la luz. Se conservan la intensidad del Ojo y el haz que apunta a la región del Nazgûl.
+
+La celebración acompaña a la clasificación para que se vea incluso con la ventana abierta y al ganar la IA. En vertical queda encima de los resultados y en horizontal a su lado. El color parte del reino ganador. Los tonos casi negros, incluido el de Isengard, se iluminan en plata para mantener el contraste. Con movimiento reducido aparece el escudo fijo. La cámara conserva la dirección de la mirada al descender hacia el agua. El panel entra tras el primer estallido y se puede salir antes de que termine la salva. «Ver tablero» recupera la vista anterior.
+
+Solo se curva el mar exterior. Se mantiene una zona plana que incluye la isla y los puertos para conservar la alineación de las piezas y las zonas de toque. La inclinación acompaña al último tramo del zoom. La vista general mantiene el ángulo de juego. Para reducir el coste en iPhone, la luz sobre el agua se calcula con las olas y la posición aparente de cada cohete, sin renderizar la escena por segunda vez.
+
+El arco gana unos píxeles en los extremos del mar distante. Con la cámara cerca y el horizonte visible se aplica un desenfoque gradual de pantalla que sigue la línea del mar. Evita otro renderizado 3D en móvil. También suaviza las siluetas que sobresalen en esa franja. Se desactiva al apuntar con el Ojo y durante la celebración.
+
+La marca del Ojo y la sombra del Nazgûl se calculan sobre las superficies. Así las fichas y edificios ocultan la luz del suelo, y la región bloqueada conserva su textura sin superponer una copia de la geometría. El perfil del cono se suaviza hacia los bordes para que la vista cenital no muestre una banda rectangular.
+
+Los menús de portada y de partida usan el marco de comercio. Los avisos de turno, títulos, cartas jugadas y mensajes comparten el estilo de la barra de estado. Sin cambios en reglas, guardados ni estrategia.
+
 ## Selector, sonido y mirada (22-12-2026)
 
 La pantalla de reinos sustituye a la portada sin fundido. Si falla la descarga de una placa se conserva el texto durante esa apertura, para evitar que el botón cambie ante el jugador.

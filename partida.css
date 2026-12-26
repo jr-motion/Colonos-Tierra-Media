@@ -1,4 +1,4 @@
-/* Configuración local. El diálogo online sigue usando las placas antiguas. */
+/* Placas comunes para las partidas locales y las salas. */
 body:has(.modal.on .local) #title{visibility:hidden}
 .modal.on:has(.local){animation:none;padding:0;background:#111b20 url(assets/ui/inicio/vertical.webp) center/cover}
 .sheet:has(.local){
@@ -18,16 +18,16 @@ body:has(.modal.on .local) #title{visibility:hidden}
 .sheet .local h2::after{display:none}
 .local p{font-size:max(14px,4.55cqw);margin:5.7cqw 0 7cqw}
 .options{display:grid;gap:6.5cqw;font:600 max(18px,5.6cqw)/1 EBG,Georgia,serif}
-.local input{
+.local input,.nmf input{
   width:102%;margin-left:-1%;aspect-ratio:6.73;padding:0 6% 0 13%;border:0;
   background:transparent url(assets/ui/partida/nombre.webp?v=2) center/100% 100% no-repeat;
   font:500 max(17px,5.6cqw) Crimson,Georgia,serif;filter:drop-shadow(0 3px 4px #0008)
 }
-.local input::placeholder{color:#c8bda9;opacity:1}
+.local input::placeholder,.nmf input::placeholder{color:#c8bda9;opacity:1}
 .kingdoms,.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:3.2cqw}
 .local button{position:relative;box-shadow:0 4px 7px #0009;border-radius:2cqw;transition:box-shadow .16s,transform .15s}
 .local button:active{transform:scale(.97)}
-.kingdoms button,.rivals button,.actions button{
+.kingdoms button,.rivals button,.actions button,.sq{
   background:linear-gradient(120deg,#1d262c,#192126);border:1px solid #998466;
   outline:1px solid #736956;outline-offset:-5px;min-height:44px
 }
@@ -43,7 +43,7 @@ body:has(.modal.on .local) #title{visibility:hidden}
 .rivals button{width:max(44px,13cqw);aspect-ratio:1;font-family:Crimson,Georgia,serif}
 .rivals button:first-child{margin-left:auto}
 .actions button{min-height:max(46px,13.5cqw)}
-.options .rivals [aria-pressed=true],.kingdoms [aria-pressed=true]:has(strong),.actions [data-a=go]{
+.sq.on,.options .rivals [aria-pressed=true],.kingdoms [aria-pressed=true]:has(strong),.actions [data-a=go]{
   background:linear-gradient(50deg,#946630,#f5d490 46%,#ac7940);
   border-color:#f9d999;outline-color:#f5d494;color:#38210f
 }
@@ -61,15 +61,123 @@ body:has(.modal.on .local) #title{visibility:hidden}
 /* Fuera del flujo del HUD para no desplazar ni interceptar el tablero. */
 #voz:not([hidden]){
   position:absolute;left:50%;transform:translateX(-50%);margin-top:5px;
-  pointer-events:none;display:flex;align-items:center;gap:9px;width:max-content;
-  max-width:min(92vw,480px);padding:6px 15px 7px 10px;border:1px solid #aa8747;
-  border-radius:6px;background:linear-gradient(#20282af5,#101616f5);
-  box-shadow:inset 0 0 0 2px #121616,0 3px 8px #0007;
-  color:var(--ink);font:500 17px/1.16 var(--serif);text-shadow:0 1px 2px black;
-  overflow-wrap:anywhere
+  pointer-events:none;display:flex;align-items:center;gap:9px;
+  font:500 17px/1.16 var(--serif)
 }
-#voz img{width:32px;height:36px;object-fit:contain}
-#voz b{font:700 13px Cinzel,serif;color:var(--gold2);margin-right:4px}
+#voz img{width:32px;height:36px;flex:none;object-fit:contain}
+#voz b{font:700 14px EBG,serif;color:var(--gold2);margin-right:4px}
 @media(prefers-reduced-motion:no-preference){#voz:not([hidden]){animation:voz 4s both}}
 @keyframes voz{0%,100%{opacity:0}6%,88%{opacity:1}}
 #hud:has(#voz:not([hidden])) ~ #toast{top:calc(212px + var(--sa-t))}
+
+/* Mismo marco y tipografías para las notificaciones y el estado del turno. */
+.aviso,#voz:not([hidden]){
+  background:url(assets/ui/juego/estado.webp) center/100% 100% no-repeat;
+  border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 4px 7px #000b);
+  padding:12px 24px;color:#f5e1b5;text-shadow:0 2px 3px #000;
+  overflow-wrap:anywhere;width:max-content;max-width:min(92vw,480px)
+}
+.aviso{display:flex;align-items:center;justify-content:center;text-align:center;gap:12px;font:600 18px/1.12 EBG,Georgia,serif}
+#banner .aviso{min-width:min(64vw,300px);padding:14px 28px;font-size:clamp(22px,6.6vw,32px)}
+#banner img{width:clamp(38px,11vw,56px);flex:none;filter:drop-shadow(0 2px 3px #000)}
+#banner small{display:block;color:#f6ebd7;font:500 17px/1.15 var(--serif);margin-top:3px}
+#eye .aviso{font-size:clamp(21px,5.6vw,30px)}
+.jugada{position:relative;left:50%;transform:translateX(-50%);margin-top:8px}
+.ventana .kingdoms{gap:9px;font:600 17px/1 EBG,Georgia,serif}
+.ventana .kingdoms button{position:relative}
+.ventana .kingdoms button[aria-pressed=true]{filter:drop-shadow(0 0 6px #f7bd588c)}
+.ventana .kingdoms span{font-size:14px}
+.ventana .opt .btn{flex:none}
+.ventana .score span{overflow-wrap:anywhere}
+.ventana .score img{flex:none}
+.victoria .ventana{background-color:#111a1e}
+.ventana .score.winner{color:#ffda8a;font-weight:700}
+.modal.ensayo:has(.ventana){background:linear-gradient(#050c16a8,#09171dba),url(assets/ui/inicio/vertical.webp) center/cover}
+.sheet:has(.victoria){animation:none;filter:none}
+.cielo{height:clamp(140px,34svh,340px);position:relative;pointer-events:none}
+.cielo canvas,.cielo img{position:absolute;inset:0;margin:auto}
+.cielo canvas{width:100%;height:100%}
+.cielo img{width:min(36%,18svh,140px);opacity:0;transition:opacity .35s;filter:drop-shadow(0 0 16px #f6c57550)}
+.cielo.still img{opacity:1}
+.muestras{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.muestras button{display:grid;justify-items:center;gap:4px;padding:7px 0;font:500 clamp(14px,4.7cqw,18px)/1 var(--serif)}
+.muestras img{width:clamp(38px,13cqw,60px)}
+.muestras [aria-pressed=true]{color:#ffda8a}
+.muestras [aria-pressed=true] img{filter:drop-shadow(0 0 7px #ffd36d99)}
+@media(min-aspect-ratio:6/5) and (min-width:610px){
+  .modal .sheet:has(.victoria){width:min(100%,890px)}
+  .victoria{display:grid;grid-template-columns:1fr minmax(340px,49%);align-items:center}
+  .cielo{height:min(78svh,420px)}
+  .cielo img{width:min(46%,40svh,170px)}
+}
+@media(max-height:540px){
+  .victoria .score{padding-block:4px}
+  .victoria .row.end{margin-top:8px}
+}
+@media(max-height:700px) and (orientation:portrait){
+  .cielo{height:clamp(128px,calc(100svh - 410px),220px)}
+  .victoria .score{padding-block:5px}
+}
+
+/* El horizonte y los fuegos se dibujan en el tablero. El panel solo ocupa
+   la zona inferior y deja el mar visible durante el movimiento de cámara. */
+body:has(.modal.on .pelicula) :is(#hud,#logp,#fx,#eye,#banner,#toast){visibility:hidden}
+.modal.on:has(.pelicula){
+  background:linear-gradient(transparent 32%,#03101a21 47%,#02070dd6 100%);
+  backdrop-filter:none;animation:none;
+  padding:max(10px,var(--sa-t)) max(12px,env(safe-area-inset-right)) max(14px,var(--sa-b)) max(12px,env(safe-area-inset-left))
+}
+.modal .sheet:has(.pelicula){margin:auto auto 0;width:min(100%,440px)}
+.pelicula{display:block;position:relative;animation:resultado .68s 2.35s cubic-bezier(.16,.8,.24,1) both}
+.pelicula .cielo{position:absolute;inset:0 0 auto;height:0;z-index:1}
+.pelicula .cielo canvas{display:none}
+.pelicula .cielo img{opacity:1;width:clamp(48px,8svh,78px);filter:drop-shadow(0 3px 8px #000b)}
+.pelicula .ventana{padding:clamp(31px,5svh,48px) 6.6% 20px}
+.pelicula .ventana h2{margin-bottom:7px;text-wrap:balance}
+.pelicula .ventana .mut{margin-bottom:8px;font-size:17px}
+.pelicula .score{padding:6px 3px}
+.pelicula .winner{box-shadow:0 1px #e7b55475,0 -1px #e7b55475;background:linear-gradient(90deg,transparent,#e9b85922,transparent)}
+@keyframes resultado{
+  from{visibility:hidden;opacity:0;transform:translateY(35px)}
+  to{opacity:1;transform:none}
+}
+.pelicula:focus-within{animation:none}
+#repeatFinal{
+  position:fixed;left:50%;bottom:calc(18px + var(--sa-b));transform:translateX(-50%);
+  color:#27190b;background:url(assets/ui/juego/oro.webp) center/100% 100% no-repeat;
+  min-height:46px;padding:8px 20px;font:700 18px var(--serif)
+}
+@media(min-aspect-ratio:6/5) and (min-width:610px){
+  .modal .sheet:has(.pelicula){margin:auto 2vw auto auto;width:min(44vw,440px);padding-top:35px}
+}
+@media(max-height:700px){
+  .pelicula .ventana{padding:30px 6% 14px}
+  .pelicula .score{padding:3px 2px;font-size:16px}
+  .pelicula .ventana h2{font-size:22px}
+  .pelicula .ventana .row.end{margin-top:8px}
+}
+
+/* Plano de victoria. La máscara deja libres el cielo y las piezas centrales.
+   El panel y los controles quedan fuera del lienzo. */
+#stage.maqueta::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  --franja:linear-gradient(transparent calc(var(--nitido) - 23%),
+    #0006 calc(var(--nitido) - 12%),transparent calc(var(--nitido) - 4%),
+    transparent calc(var(--nitido) + 3%),#000b calc(var(--nitido) + 15%),
+    #000 calc(var(--nitido) + 24%));
+  -webkit-mask-image:var(--franja);mask-image:var(--franja);
+  -webkit-backdrop-filter:blur(var(--lente));backdrop-filter:blur(var(--lente));
+  animation:entradaLente .68s ease-out both
+}
+@keyframes entradaLente{from{opacity:0}to{opacity:1}}
+
+/* Solo el fondo del tablero. Los controles, el marcador y el resultado
+   se dibujan en sus propias capas, fuera del filtro. */
+#stage.enfoque::after{
+  content:"";position:absolute;inset:0 0 auto;height:var(--fondo);
+  pointer-events:none;
+  -webkit-backdrop-filter:blur(var(--desenfoque));
+  backdrop-filter:blur(var(--desenfoque));
+  -webkit-mask-image:linear-gradient(#000 58%,#000e 70%,transparent);
+  mask-image:linear-gradient(#000 58%,#000e 70%,transparent)
+}

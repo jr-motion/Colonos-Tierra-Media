@@ -1,9 +1,32 @@
 # Técnico
 
+## Maqueta de victoria (26-12-2026)
+
+`frameFinale` sitúa la corona en coordenadas de cámara a 31 unidades durante la segunda mitad de la transición. `EYE_O` sigue fijo. Al salir, `endFinale` recupera la transformación de la torre y retira la clase `maqueta`. La máscara CSS toma como referencia la proyección del centro del tablero. El filtro llega a 5 px en calidad normal y 2 px en ligero. No interviene en la vista 2D ni con movimiento reducido.
+
+## Plano cercano y haz del Ojo (23-12-2026)
+
+- El vértice del mar baja hasta un 0,4 % de la altura de pantalla en los extremos. La corrección crece entre los radios 9 y 16. El centro del horizonte, la costa y la proyección de las piezas se mantienen.
+- `focusBackground` ajusta la máscara de `#stage.enfoque::after` en función del horizonte calculado y de la distancia de cámara. Usa `backdrop-filter` con un máximo de 2,4 px o 1,1 px en ligero. Es una aproximación por altura de pantalla. Se desactiva en la entrada, al apuntar, en la vista general y en la victoria.
+- `receiveGaze` extiende el material de Three r147 en `project_vertex` y `encodings_fragment`. El uniforme compartido `uGaze` contiene el centro XZ, el radio inverso y la intensidad. `uShade` corresponde a cada loseta. Al mover al Nazgûl se borra la sombra anterior. El mar comparte el perfil ámbar. El cono usa la longitud de la cuerda en la sección oblicua para suavizar los dos bordes.
+- `tests/horizonte.cjs` comprueba activación, calidad ligera, modo de apuntar, luz compartida y sombra única. Se probaron la entrada completa y el salto en Three con renderizador de prueba, los materiales y el cono en GLES, y el filtro en Playwright a 400 × 820 sobre un fotograma de prueba. Falta validar en Safari con WebGL.
+
+## Contraluz y celebración (23-12-2026)
+
+Los materiales transparentes se ordenan explícitamente con `renderOrder`. El mar (1) llega a alfa 1 en el horizonte. Se dibujan después los tres velos rojos (2), la corona (3), la niebla frontal (4) y el haz (5). El cielo usa un plano de pantalla al fondo, sin escribir profundidad. La superficie del agua es un disco de anillos con caída parabólica a partir de 6,4 unidades. Su eje de altura local es Z. `approach` guarda la inclinación añadida entre 9,5 y 4,5 unidades de distancia para deshacerla al alejar. La selección permanece en las coordenadas del tablero.
+
+`startFinale` conserva la cámara, el objetivo y el estado de los controles. `seaView` ejecuta la transición de 1,42 segundos con el reloj de la escena y calcula el horizonte por tangencia. El cielo y el agua leen las mismas dos luces que anima `Victoria`. Esta aproximación combina la posición proyectada de los cohetes y las dos corrientes del agua en el shader existente. Los cuatro cohetes comparten un solo objeto `THREE.Points`. Al acabar la última salva o cerrar la ventana se retiran sus buffers y luces. `endFinale` restaura los controles y la cámara.
+
+El ensayo silencioso `?final=isengard` simula una partida de tres máquinas en memoria y asigna el emblema solicitado al vencedor. Admite los seis identificadores de facción. Se puede volver al tablero y repetir. Si falla el arranque 3D, abre el selector 2D. Con movimiento reducido se omiten la inclinación automática, el viaje de cámara y los fuegos.
+
+`showOver` monta el resultado y llama a `Victoria.celebrate` una vez por apertura. `js/victoria.js` lee el medallón de 128 × 128 en Canvas 2D y separa el motivo del fondo según su color. Si cambia un escudo, comprobar los umbrales de `silhouette` con `?victoria=rohan`. El ensayo es silencioso y no inicia una partida. Cada estallido usa hasta 880 puntos del símbolo (440 en ligero), más las chispas exteriores. El lienzo se libera al terminar y el bucle se detiene si se cierra la ventana. Si falla la lectura, se usa la imagen fija.
+
+Pruebas con `node tests/victoria.cjs`, `node tests/reinos.js 3 231226` (360 partidas) y `tests/caminos.cjs` con Three r147. En Chrome a 400 × 820 se revisaron las seis siluetas, la configuración, Ajustes, Reglas, el aviso de turno y un resultado simulado. WebGL estaba desactivado. Para el HUD se sustituyó el renderizador en pruebas y se verificó el orden de los objetos de la escena. En el ensayo de la vista final se probaron «Ver tablero» y «Repetir victoria» con el renderizador de prueba. `node tests/horizonte.cjs /ruta/a/three.min.js` verifica la superficie plana, el zoom, las dos luces, los límites de partículas y la restauración de cámara. Se comprobaron los shaders del cielo, el agua y las partículas en GLES fuera del navegador con una representación simplificada del terreno. Queda validar la escena completa y la fluidez en Safari de iPhone.
+
 ## Selector, corona y audio (22-12-2026)
 
 - `prepareKingdoms` decodifica las doce caras y el marco durante la carga. Si al abrir faltan imágenes, espera como máximo 800 ms. Inserta ambas caras juntas o mantiene el texto. `partida.css` oculta la portada y anula el fundido solo para la configuración local.
-- `crownMesh` genera una malla de 1664 triángulos. La altura local controla el fundido hacia el horizonte. Doce velos rodean la cima. `Despertar.irisFrame` comparte una textura para la entrada y la partida, también al continuar. `poolTex` incluye el aro de luz y evita que el relieve lo oculte. La intensidad responde al estado del arrastre y a la distancia a la región válida más próxima.
+- `crownMesh` genera una malla de 1664 triángulos. La altura local controla el fundido hacia el horizonte. Doce velos rodean la cima. `Despertar.irisFrame` comparte una textura para la entrada y la partida, también al continuar. `receiveGaze` dibuja el aro de luz en la superficie. La intensidad responde al estado del arrastre y a la distancia a la región válida más próxima.
 - `Sfx.session` gestiona el ambiente al entrar en partida, pausar, volver a la portada y ocultar la página. Web Audio programa un compás de seis pulsos por vez.
 - `node tests/sonido.cjs` comprueba la lógica con dobles de audio. La mezcla de los tres impactos simultáneos, el vuelo y la música también se renderizó con OfflineAudioContext. El selector a 400 × 820 se midió al abrir y en los dos fotogramas siguientes. La corona se renderizó por separado en GLES. Queda la revisión del conjunto en iPhone.
 
