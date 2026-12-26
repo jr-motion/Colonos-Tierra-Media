@@ -2067,7 +2067,7 @@
     const skyline=ocean.lights.skyline.value;
     const amount=(finale || sequence || intro || aim || !controls.enabled) ? 0 :
       (1-sstep(5,8,controls.getDistance()))*(1-sstep(.86,.99,skyline));
-    const blur=Math.round(amount*(lowFx ? 11 : 18))/10;
+    const blur=Math.round(amount*(lowFx ? 11 : 24))/10;
     const bottom=Math.round(clamp(1-skyline+.132,.16,.46)*500)/5;
     const key=blur ? blur+'-'+bottom : '';
     if(key===lastFocus)return;

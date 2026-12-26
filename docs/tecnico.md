@@ -3,7 +3,7 @@
 ## Plano cercano y haz del Ojo (23-12-2026)
 
 - El vértice del mar baja hasta un 0,4 % de la altura de pantalla en los extremos. La corrección crece entre los radios 9 y 16. El centro del horizonte, la costa y la proyección de las piezas se mantienen.
-- `focusBackground` ajusta la máscara de `#stage.enfoque::after` en función del horizonte calculado y de la distancia de cámara. Usa `backdrop-filter` con un máximo de 1,8 px o 1,1 px en ligero. Es una aproximación por altura de pantalla. Se desactiva en la entrada, al apuntar, en la vista general y en la victoria.
+- `focusBackground` ajusta la máscara de `#stage.enfoque::after` en función del horizonte calculado y de la distancia de cámara. Usa `backdrop-filter` con un máximo de 2,4 px o 1,1 px en ligero. Es una aproximación por altura de pantalla. Se desactiva en la entrada, al apuntar, en la vista general y en la victoria.
 - `receiveGaze` extiende el material de Three r147 en `project_vertex` y `encodings_fragment`. El uniforme compartido `uGaze` contiene el centro XZ, el radio inverso y la intensidad. `uShade` corresponde a cada loseta. Al mover al Nazgûl se borra la sombra anterior. El mar comparte el perfil ámbar. El cono usa la longitud de la cuerda en la sección oblicua para suavizar los dos bordes.
 - `tests/horizonte.cjs` comprueba activación, calidad ligera, modo de apuntar, luz compartida y sombra única. Se probaron la entrada completa y el salto en Three con renderizador de prueba, los materiales y el cono en GLES, y el filtro en Playwright a 400 × 820 sobre un fotograma de prueba. Falta validar en Safari con WebGL.
 

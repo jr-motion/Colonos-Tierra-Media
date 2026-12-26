@@ -162,10 +162,11 @@
           const s=r*(1-Math.exp(-3.2*a));
           put(d.x*s,d.y*s-r*.62*a*a,d.z*s,j ? .145:.27,(1-j/trail)*(1-t/1.6));
         }
+        // En Canvas la Y crece hacia abajo. En el mundo 3D crece hacia arriba.
         for(const star of stars){
           const glow=.78+.22*Math.sin(13*t+star.phase);
           const s=r*(e+.053*t+.25*fall*star.speed);
-          put(s*star.x+fall*.33*Math.sin(star.phase),s*star.y-r*fall*fall*.57*star.speed,
+          put(s*star.x+fall*.33*Math.sin(star.phase),-s*star.y-r*fall*fall*.57*star.speed,
             (star.speed-1)*s*.68,(light ? .39:.30)*glow,fade*star.power*glow);
         }
       }

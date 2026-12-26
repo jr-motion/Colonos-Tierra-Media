@@ -77,7 +77,7 @@ for(const angle of [.42,1.18]){
   assert(camera.position.y < 2);
   env.seaView(); env.focusBackground();
   assert(env.container.classList.enfoque);
-  assert.equal(env.container.style['--desenfoque'],'1.8px');
+  assert.equal(env.container.style['--desenfoque'],'2.4px');
   env.aim={}; env.focusBackground();
   assert(!env.container.classList.enfoque);
   env.aim=null; env.lowFx=true; env.focusBackground();
@@ -108,6 +108,13 @@ async function run(w,h,light,early){
     env.simTime = view.start+i/40;
     env.seaView();
     assert(dust.geometry.drawRange.count<=dust.geometry.attributes.position.count);
+    if(i===94){
+      // La máscara se recorre de arriba abajo. Tras las estelas, las
+      // primeras chispas del contorno deben quedar sobre las últimas.
+      const pos = dust.geometry.attributes.position;
+      const first = light ? 30*6 : 62*15;
+      assert(pos.getY(first)>pos.getY(first+(light ? 329 : 619)));
+    }
     if(i===94 || i===174){
       assert(dust.geometry.drawRange.count>100);
       assert(Math.abs(lights.skyline.value-(w<h ? .70:.53))<.025);

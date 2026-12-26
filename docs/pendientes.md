@@ -1,6 +1,8 @@
 # Pendientes (en orden de prioridad)
 
 ## Ahora
+- [x] Corregir el eje vertical de los fuegos 3D y subir a 2,4 px el desenfoque máximo en calidad normal.
+- [ ] Validar en iPhone `?final=isengard` con los dedos hacia arriba y el pulgar a la izquierda, incluida la repetición.
 - [x] Acentuar ligeramente la curva del horizonte, suavizar el fondo al acercar y proyectar el aro y la sombra sobre la propia superficie.
 - [ ] En Safari de iPhone, revisar el enfoque al acercar y alejar en ambas calidades. Arrastrar el haz sobre montaña, bosque, fichas y muros. Si persiste algún destello, anotar el terreno y el ángulo de cámara y guardar una captura o un vídeo.
 - [x] Curvar el mar exterior, inclinar la cámara al acercar y llevar los fuegos al cielo de la partida con reflejos sobre el agua.

@@ -1,5 +1,9 @@
 # Decisiones
 
+## Emblemas y enfoque (26-12-2026)
+
+Al pasar del medallón a la escena 3D se invierte solo la Y del dibujo para conservar la orientación de los seis escudos. La caída sigue la gravedad. En planos cercanos el fondo alcanza 2,4 px de desenfoque para separar el relieve del horizonte. El modo ligero conserva 1,1 px por rendimiento.
+
 ## Luz, avisos y victoria (23-12-2026)
 
 El mar se dibuja antes que el resplandor de la torre para que su horizonte no corte la luz. Se conservan la intensidad del Ojo y el haz que apunta a la región del Nazgûl.
