@@ -8,6 +8,8 @@ Hay dos islas productivas de tres regiones y cuatro travesías fijas a cada una.
 
 El primer asentamiento de cada jugador en cada isla concede un punto adicional. Se conserva al subirlo a ciudad y no se repite al fundar de nuevo en esa isla. Es un incentivo provisional para compensar dos barcos. La selección de un barco requiere confirmación para evitar gastos accidentales en pantalla pequeña. Los trayectos fijos acotan la primera prueba y dejan libre el resto del mar.
 
+El color de los bajíos depende de la distancia a la costa más cercana. El antiguo límite circular de 9,5 unidades atravesaba las aguas de las islas exteriores. Los dos tableros comparten el oleaje y la espuma. La amplitud se mantiene por debajo de los puntos de navegación para proteger la lectura de las rutas.
+
 ## Encuadre de victoria (26-12-2026)
 
 La corona original reaparece al fondo a la izquierda durante la bajada de cámara. Se mantiene la animación del iris y se apaga el haz de selección para que no compita con los fuegos. El efecto de maqueta se limita a la victoria. Una máscara gradual sustituye al desenfoque óptico por profundidad para evitar otra pasada de renderizado de la escena en móvil.

@@ -33,6 +33,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
+| 27-12-2026 | Codex | Lindon · Corregido el corte circular junto a las islas. Oleaje cruzado, espuma y movimiento de los barcos en ambos tableros. |
 | 27-12-2026 | Codex | DLC III · Los Puertos Grises, fase 1. Las costas de Lindon para 3–4 jugadores locales, travesías, colonización, IA y guardado, compatible con Aliados. |
 | 27-12-2026 | Codex | DLC I opcional en local con 18 aliados, galería 3D y guía. Turnos de IA sin cinemáticas, interfaz estable y menos cálculos al tirar los dados. |
 | 26-12-2026 | Codex | Plano de victoria con Barad-dûr a la izquierda y efecto de maqueta en el tablero. |
