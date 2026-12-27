@@ -171,3 +171,9 @@ Los indicadores de selección crecen una sola vez por conjunto de destinos. Repe
 ### 23-12-2026 · Diálogos solo en pantalla
 
 Se retira la síntesis de voz porque los timbres del dispositivo no encajan con los personajes. Se conservan las frases de cada reino, las respuestas de comercio y la accesibilidad de los avisos. El doblaje queda aplazado.
+
+## DLC I · Aliados de la Tierra Media (27-12-2026)
+
+Cada reino dispone de los mismos tres efectos para que elegir facción no dé ventaja. Después de resolver la tirada se puede usar un poder por turno. Para repetir un aliado hay que usar antes otro. El descuento del próximo camino de pago (solo una arcilla) y la protección frente al próximo robo duran hasta consumirse. La protección no evita el bloqueo. Comercio cambia una carta por otra distinta disponible en el banco.
+
+La guía aparece la primera vez que se activa el DLC y se puede consultar de nuevo. Un toque salta la presentación propia. La IA anuncia el poder sin detener la partida ni abrir el visor. La galería conserva el menú de origen.

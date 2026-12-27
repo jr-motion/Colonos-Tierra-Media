@@ -104,7 +104,7 @@
     return 'road';
   }
   function needs(st, p, g) {
-    const c = R.COST[g], pl = st.players[p], n = {};
+    const pl = st.players[p], c = g==='road'?R.roadCost(pl):R.COST[g], n = {};
     RES.forEach(r => { const m = (c[r] || 0) - pl.res[r]; if (m > 0) n[r] = m; });
     return n;
   }
@@ -194,12 +194,22 @@
           if (!R.apply(copy,p,action) && copy.winner === p) return action;
         }
       }
-      if (st.lr.p !== p && (R.afford(pl,R.COST.road) || usable('road'))) {
+      if (st.lr.p !== p && (R.afford(pl,R.roadCost(pl)) || usable('road'))) {
         const id = badgeRoad(st,p);
-        if (id != null) return R.afford(pl,R.COST.road) ? { t:'build',kind:'road',id } : { t:'playDev',card:'road' };
+        if (id != null) return R.afford(pl,R.roadCost(pl)) ? { t:'build',kind:'road',id } : { t:'playDev',card:'road' };
       }
     }
 
+    if(pl.ally && pl.ally.turn!==st.turn){
+      const target=goal(st,p), cost=target==='road'?R.roadCost(pl):R.COST[target];
+      if(R.canAlly(st,p,0) && target==='road' && pl.res.brick)return {t:'ally',k:0};
+      if(R.canAlly(st,p,1)){
+        const get=RES.find(r=>pl.res[r]<(cost[r]||0)&&st.bank[r]);
+        const give=RES.find(r=>pl.res[r]>(cost[r]||0));
+        if(give && get)return {t:'ally',k:1,give,get};
+      }
+      if(R.canAlly(st,p,2)&&R.cards(pl)>=3)return {t:'ally',k:2};
+    }
     // cartas de desarrollo útiles
     if (usable('monopoly')) {
       const r = best(RES, r => st.players.reduce((s, q, i) => s + (i === p ? 0 : q.res[r]), 0));
@@ -226,12 +236,12 @@
 
     if (town)
       return { t: 'build', kind: 'settlement', id: best(spots, v => vertexScore(st, p, v, false)) };
-    if ((profile(st,p).route || profile(st,p).block) && st.lr.p !== p && R.afford(pl,R.COST.road)) {
+    if ((profile(st,p).route || profile(st,p).block) && st.lr.p !== p && R.afford(pl,R.roadCost(pl))) {
       const id = badgeRoad(st,p);
       if (id != null) return { t:'build',kind:'road',id };
     }
     const g = goal(st, p);
-    if (R.afford(pl, R.COST.road) && (g === 'road' || (!spots.length && R.cards(pl) > 5))) {
+    if (R.afford(pl, R.roadCost(pl)) && (g === 'road' || (!spots.length && R.cards(pl) > 5))) {
       const e = roadTarget(st, p);
       if (e !== null && R.legalRoads(st, p).includes(e)) return { t: 'build', kind: 'road', id: e };
     }

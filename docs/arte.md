@@ -116,3 +116,7 @@ La corona y su iris encendido asoman en la bruma a la izquierda. Los fuegos se s
 La cámara abre el cielo sobre la partida terminada. En vertical el primer estallido queda centrado sobre el mar y la clasificación entra desde abajo con el escudo sobre el borde. En horizontal el fuego queda a la izquierda del panel. La luz de la salva se rompe sobre el oleaje y se extingue junto a las chispas. El arco del horizonte se suaviza en pantallas anchas. El mar lejano cae un poco más en los extremos. Durante la partida, el desenfoque entra al acercarse con la cámara baja y se disipa antes del centro del encuadre. Los fuegos y la clasificación quedan nítidos.
 
 Los fuegos dibujan el Árbol Blanco con sus estrellas, el caballo, la torre y el Ojo, la hoja, la mano y el yunque bajo las montañas. Las partículas siguen el dibujo interior de los seis `assets/ui/crest-*.webp` sin incluir el aro. Se reutilizan las placas de `ui/partida/`, el marco de comercio y la banda de estado de `ui/juego/`. El siete muestra el iris del atlas. Se conservan los originales.
+
+## DLC I · Aliados de la Tierra Media (27-12-2026)
+
+Las 18 figuras GLB aportadas por el usuario se cargan bajo demanda desde `assets/aliados/`. El catálogo de `js/reinos.js` agrupa tres por reino. Éomer es el caballero de Rohan. El Rey Brujo conserva la textura de sustitución del usuario. La galería normaliza el encuadre y permite girar y acercar cada pieza.

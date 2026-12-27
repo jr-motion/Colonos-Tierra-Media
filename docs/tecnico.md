@@ -209,3 +209,9 @@ Abrir `paisajes.html?ojo=1` o pulsar «Barad-dûr» en el atlas. `js/paisajes.js
 En el atlas, el cono se desvanece en el tramo final y un degradado radial de intensidad decreciente ilumina el suelo. El foco de Three.js tiene `penumbra = 1`. El contorno de selección se retira al aterrizar. La partida conserva su propio efecto en `js/scene.js`.
 
 Para verificarlo, comprobar que abre en «Solo la cima», alternar las dos vistas, tocar La Comarca, confirmar el envío y arrastrar el foco de vuelta a Minas Morgul. Verificar que enviar a la región ya ocupada está deshabilitado. Probado con Canvas en vertical y horizontal. Queda por comprobar WebGL en Safari de iPhone.
+
+## DLC I · Aliados de la Tierra Media (27-12-2026)
+
+La opción local `allies` de `Rules.newGame` añade el estado `ally` a cada jugador. Si falta, se mantienen las reglas base y los guardados anteriores. Ejecutar `node tests/aliados.cjs` para comprobar los poderes y el catálogo. Las fuentes y Three r147 con sus controles y cargador, además de Cannon 0.6.2, se sirven localmente en la partida.
+
+En la simulación de dados se insertan primero todos los obstáculos fijos y después los dos dados. Mantener ese orden para excluir solo parejas de cuerpos fijos. Se reutilizan las texturas de las sumas y los objetos de efectos. Las sombras se actualizan con más frecuencia cuando se mueven piezas que las proyectan.

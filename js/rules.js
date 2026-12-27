@@ -104,6 +104,7 @@
       lr: { p: -1, len: 0 }, la: { p: -1, n: 0 }, trade: null, log: [], ev: [], winner: -1,
       balanced: !!(opts && opts.balanced)
     };
+    if(opts?.allies) players.forEach(pl=>{pl.ally={last:-1,turn:-1,shield:false,road:false}});
     log(st, 'Comienza la partida. Cada jugador coloca un poblado y un camino.');
     return st;
   }
@@ -268,6 +269,12 @@
   function stealFrom(st, p, from) {
     const pool = []; RES.forEach(r => { for (let i = 0; i < st.players[from].res[r]; i++) pool.push(r); });
     if (!pool.length) return;
+    const guard=st.players[from].ally;
+    if(guard?.shield){
+      guard.shield=false;
+      log(st,pname(st,from)+' evita el robo gracias a su aliado.');
+      return;
+    }
     const r = pool[Math.floor(Math.random() * pool.length)];
     st.players[from].res[r]--; st.players[p].res[r]++;
     log(st, `${pname(st, p)} roba una carta a ${pname(st, from)}.`);
@@ -434,15 +441,38 @@
     }
   }
 
+  const roadCost = pl => pl.ally?.road ? {brick:1} : COST.road;
+  function canAlly(st,p,k){
+    const pl=st.players[p], a=pl?.ally;
+    if(!a || st.cur!==p || st.phase!=='main' || st.trade || a.turn===st.turn || a.last===k)return false;
+    if(k===0)return !a.road && roadsOf(st,p)<LIMIT.road;
+    if(k===1)return RES.some(g=>pl.res[g] && RES.some(r=>r!==g && st.bank[r]));
+    return k===2 && !a.shield;
+  }
+
   function mainAction(st, p, a) {
     const pl = st.players[p];
     switch (a.t) {
+      case 'ally': {
+        const {k,give,get}=a;
+        if(!canAlly(st,p,k))return 'Ese aliado no está disponible.';
+        if(k===1){
+          if(!RES.includes(give)||!RES.includes(get)||give===get||!pl.res[give]||!st.bank[get])return 'Elige dos recursos distintos y disponibles.';
+          pl.res[give]--; st.bank[give]++;
+          pl.res[get]++; st.bank[get]--;
+        }
+        if(k===0)pl.ally.road=true;
+        if(k===2)pl.ally.shield=true;
+        pl.ally.turn=st.turn; pl.ally.last=k;
+        log(st,pl.name+' activa un aliado de '+['construcción','comercio','defensa'][k]+'.');
+        return null;
+      }
       case 'build': {
         const kind = a.kind;
         if (kind === 'road') {
-          if (!afford(pl, COST.road)) return 'Necesitas madera y arcilla.';
+          if (!afford(pl, roadCost(pl))) return 'Necesitas madera y arcilla.';
           if (!legalRoads(st, p).includes(a.id)) return 'Camino no válido.';
-          pay(st, p, COST.road); st.r[a.id] = p;
+          pay(st, p, roadCost(pl)); if(pl.ally)pl.ally.road=false; st.r[a.id] = p;
           ev(st, { k: 'build', kind: 'r', id: a.id, p });
           log(st, `${pl.name} construye un camino.`);
           updateLongest(st);
@@ -569,7 +599,7 @@
   }
 
   root.Rules = {
-    RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
+    canAlly, roadCost, RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
     relation, legalSettlements, legalRoads, legalCities, stealTargets, longest, waiting, count, roadsOf, freeVertex
   };
 })(typeof window !== 'undefined' ? window : globalThis);

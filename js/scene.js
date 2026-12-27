@@ -1111,36 +1111,47 @@
   }
 
   /* ---------- animaciones ---------- */
-  function tween(dur, fn, done) { anims.push({ t: 0, dur, fn, done }); }
+  function tween(dur, fn, done, castsShadow = false) { anims.push({ t: 0, dur, fn, done, castsShadow }); }
   const easeOutBounce = x => { const n = 7.5625, d = 2.75; if (x < 1 / d) return n * x * x; if (x < 2 / d) return n * (x -= 1.5 / d) * x + 0.75; if (x < 2.5 / d) return n * (x -= 2.25 / d) * x + 0.9375; return n * (x -= 2.625 / d) * x + 0.984375; };
   const easeInOut = x => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
   const easeOutBack = x => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
 
   function drop(o, y0, kind) {
     o.position.y = y0 + 2.2; o.scale.setScalar(0.4);
-    tween(0.75, k => { o.position.y = y0 + 2.2 * (1 - easeOutBounce(k)); o.scale.setScalar(0.4 + 0.6 * Math.min(1, k * 1.6)); });
+    tween(0.75, k => { o.position.y = y0 + 2.2 * (1 - easeOutBounce(k)); o.scale.setScalar(0.4 + 0.6 * Math.min(1, k * 1.6)); }, null, true);
     after(0.273, () => SFX('place', kind));
     dust(o.position.x, o.position.z, 0.3);
   }
   const dustGeo = new T.SphereGeometry(0.03, 5, 4);
+  // Se conservan geometrías y programas ya preparados entre efectos.
+  const dustPool = [], smokePool = [], labelPool = [];
+  function recycleFx(obj, pool, limit) {
+    fxG.remove(obj);
+    if (pool.length < limit) pool.push(obj);
+    else obj.material.dispose();
+  }
   function dust(x, z, delay, n, col, y) {
     after(delay || 0, () => {
       n = n || 8;
       for (let i = 0; i < n; i++) {
-        const p = mesh(dustGeo, new T.MeshStandardMaterial({ color: col || '#e8dcc0', transparent: true, opacity: 0.8 }), x, y || 0.28, z);
+        const p = dustPool.pop() || mesh(dustGeo, new T.MeshStandardMaterial({transparent:true}));
+        p.position.set(x,y||0.28,z);
+        p.material.color.set(col || '#e8dcc0'); p.material.opacity=0.8;
         p.castShadow = false; fxG.add(p);
         const a = i / n * Math.PI * 2 + Math.random() * 0.3, d = 0.3 + Math.random() * 0.15;
-        tween(0.6, k => { p.position.set(x + Math.cos(a) * k * d, (y || 0.28) + Math.sin(k * 3) * 0.06, z + Math.sin(a) * k * d); p.material.opacity = 0.8 * (1 - k); }, () => fxG.remove(p));
+        tween(0.6, k => { p.position.set(x + Math.cos(a) * k * d, (y || 0.28) + Math.sin(k * 3) * 0.06, z + Math.sin(a) * k * d); p.material.opacity = 0.8 * (1 - k); }, () => recycleFx(p,dustPool,48));
       }
     });
   }
   /* humo (sprites suaves): Mordor, rastro del Nazgûl */
   function smoke(x, y, z, o) {
     o = o || {};
-    const m = new T.SpriteMaterial({ map: smokeTex, color: o.col || '#2a2a2e', transparent: true, opacity: 0, depthWrite: false, fog: true });
-    const s = new T.Sprite(m); s.position.set(x, y, z); const s0 = o.size || 0.3; s.scale.setScalar(s0); fxG.add(s);
+    const s = smokePool.pop() || new T.Sprite(new T.SpriteMaterial({map:smokeTex, transparent:true, depthWrite:false, fog:true}));
+    const m = s.material;
+    m.color.set(o.col || '#2a2a2e'); m.opacity=0;
+    s.position.set(x, y, z); const s0 = o.size || 0.3; s.scale.setScalar(s0); fxG.add(s);
     const vx = o.vx || (Math.random() - 0.5) * 0.15, vy = o.vy == null ? 0.35 : o.vy, vz = o.vz || (Math.random() - 0.5) * 0.15, life = o.life || 2.6, op = o.op || 0.55, grow = o.grow || 2.2;
-    tween(life, k => { s.position.set(x + vx * k * life, y + vy * k * life, z + vz * k * life); s.scale.setScalar(s0 * (1 + grow * k)); m.opacity = op * Math.sin(Math.min(1, k * 1.4) * Math.PI) * (1 - k * 0.3); }, () => fxG.remove(s));
+    tween(life, k => { s.position.set(x + vx * k * life, y + vy * k * life, z + vz * k * life); s.scale.setScalar(s0 * (1 + grow * k)); m.opacity = op * Math.sin(Math.min(1, k * 1.4) * Math.PI) * (1 - k * 0.3); }, () => recycleFx(s,smokePool,32));
   }
   /* chispas doradas (ciudad nueva) */
   function sparkle(x, z, col, n, y0, power, size) {
@@ -1323,6 +1334,19 @@
       { const sz = new T.Vector3(); new T.Box3().setFromObject(robber).getSize(sz); const hw = Math.min(0.3, Math.max(0.16, Math.max(sz.x, sz.z) * 0.4)), hh = Math.max(0.32, sz.y / 2);
         box(hw, hh, hw, robber.position.x, GROUND + hh, robber.position.z, 0, { k: 'n' }); }
     }
+    // En este mundo todos los cuerpos anteriores a los dos dados son fijos.
+    // Mantener el orden de Cannon y sus filtros para los pares que sí pueden chocar.
+    const fixed = w.bodies.length;
+    w.broadphase.collisionPairs = function(world, left, right) {
+      const bodies = world.bodies;
+      for (let i=fixed; i<bodies.length; i++) {
+        const die = bodies[i];
+        for (let j=0; j<i; j++) {
+          const other = bodies[j];
+          if (this.needBroadphaseCollision(die,other)) this.intersectionTest(die,other,left,right);
+        }
+      }
+    };
     return { w, mD };
   }
   function simulateThrow(seed) {
@@ -1402,9 +1426,10 @@
     busyT = Math.max(busyT, performance.now() + total * 1000 + 300);
     return total;
   }
+  const qStart = new T.Quaternion(), qEnd = new T.Quaternion();
   function applyDiceFrame(t) {
     const a = diceAnim, F = a.sim.frames, f = Math.min(F.length - 1.001, t * 60), i0 = Math.floor(f), k = f - i0;
-    const q0 = new T.Quaternion(), q1 = new T.Quaternion();
+    const q0 = qStart, q1 = qEnd;
     dice.forEach((o, i) => {
       const A = F[i0][i], B = F[Math.min(F.length - 1, i0 + 1)][i];
       o.position.set(A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k, A[2] + (B[2] - A[2]) * k);
@@ -1436,26 +1461,35 @@
       const c = new T.Vector3(); dice.forEach(o => c.add(o.position)); c.multiplyScalar(0.5);
       sumLabel(a.sum, c);
       dice.forEach(o => sparkle(o.position.x, o.position.z, a.sum === 7 ? '#ff5a1a' : '#ffd36a', 14, o.position.y + 0.15, 0.45));
-      after(1.9, () => { const ds = dice.slice(); tween(0.4, k => ds.forEach(o => o.scale.setScalar(Math.max(0.001, 1 - k))), () => ds.forEach(o => fxG.remove(o))); });
+      after(1.9, () => { const ds = dice.slice(); tween(0.4, k => ds.forEach(o => o.scale.setScalar(Math.max(0.001, 1 - k))), () => ds.forEach(o => fxG.remove(o)), true); });
       const cbs = a.cbs; diceAnim = null; cbs.forEach(f => { try { f(); } catch (er) { console.error(er); } });
     }
   }
-  function sumLabel(n, p) {
+  // Un único lienzo por suma, incluso en partidas largas.
+  const rollLabels = new Map();
+  function labelMap(n) {
+    if (rollLabels.has(n)) return rollLabels.get(n);
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
     g.font = '900 88px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 10; g.strokeStyle = 'rgba(20,12,4,.9)'; g.strokeText(n, 64, 70);
     const gr = g.createLinearGradient(0, 30, 0, 110); gr.addColorStop(0, n === 7 ? '#ffb07a' : '#fff0b8'); gr.addColorStop(1, n === 7 ? '#d42a00' : '#d39b2a'); g.fillStyle = gr; g.fillText(n, 64, 70);
     const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding;
-    const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthTest: false, fog: false })); s.renderOrder = 30;
+    rollLabels.set(n,t);
+    return t;
+  }
+  function sumLabel(n, p) {
+    const t = labelMap(n);
+    const s = labelPool.pop() || new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthTest:false,fog:false}));
+    s.material.map=t; s.material.opacity=1; s.renderOrder=30;
     s.position.set(p.x, p.y + 0.4, p.z); s.scale.setScalar(0.01); fxG.add(s);
-    tween(1.9, k => { s.scale.setScalar(0.75 * easeOutBack(Math.min(1, k * 3))); s.position.y = p.y + 0.4 + k * 0.35; s.material.opacity = k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25; }, () => fxG.remove(s));
+    tween(1.9, k => { s.scale.setScalar(0.75 * easeOutBack(Math.min(1, k * 3))); s.position.y = p.y + 0.4 + k * 0.35; s.material.opacity = k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25; }, () => recycleFx(s,labelPool,2));
   }
   function wobble(o, amp) {
     if (!o || amp < 0.02) return;
     const ex = wobbles.find(w => w.o === o); if (ex) { ex.t = 0; ex.amp = Math.max(ex.amp * 0.5, amp); return; }
     const a = Math.random() * Math.PI * 2; wobbles.push({ o, t: 0, amp, ax: Math.cos(a), az: Math.sin(a) });
   }
-  function hopToken(i, h) { const tk = tokens[i]; if (!tk) return; tween(0.3, k => { tk.position.y = tk.userData.rest + Math.sin(k * Math.PI) * h; }); }
+  function hopToken(i, h) { const tk = tokens[i]; if (!tk) return; tween(0.3, k => { tk.position.y = tk.userData.rest + Math.sin(k * Math.PI) * h; }, null, true); }
   function legacyRoll(d, mats) { // sin cannon.js: tirada animada sin física
     const camDir = new T.Vector3().subVectors(camera.position, controls.target).setY(0).normalize(), side = new T.Vector3(-camDir.z, 0, camDir.x), base = controls.target.clone().addScaledVector(camDir, 1.4);
     d.forEach((v, i) => {
@@ -1495,7 +1529,7 @@
       tween(1.6, k => { top.emissiveIntensity = Math.sin(k * Math.PI) * 0.6; });
     }
     const tk = tokens[i];
-    if (tk) tween(0.6, k => { tk.position.y = tk.userData.rest + Math.sin(k * Math.PI) * 0.35; tk.rotation.y = Math.PI / 2 + k * Math.PI * 2; });
+    if (tk) tween(0.6, k => { tk.position.y = tk.userData.rest + Math.sin(k * Math.PI) * 0.35; tk.rotation.y = Math.PI / 2 + k * Math.PI * 2; }, null, true);
   }
 
   /* El Ojo de Sauron: la luz se vuelve roja un momento */
@@ -2117,6 +2151,7 @@
     }
   }
 
+  const movesCaster = a => a.castsShadow;
   function drawFrame(dt, t) {
     simTime += dt;
     for (let i = timers.length - 1; i >= 0; i--) { const tm = timers[i]; if (tm && tm.t <= simTime) { timers.splice(i, 1); tm.fn(); } }
@@ -2179,7 +2214,9 @@
     focusBackground();
     if (!renderer.shadowMap.autoUpdate && !lowFx && simTime >= nextShadow) {
       renderer.shadowMap.needsUpdate = true;
-      nextShadow = simTime + (intro || sequence || robberFly || anims.length ? 1 / 30 : 1 / 15);
+      // El humo y las partículas no proyectan sombra. Solo acelerar para piezas en movimiento.
+      const moving = intro || sequence || robberFly || diceAnim || wobbles.length || anims.some(movesCaster);
+      nextShadow = simTime + (moving ? 1 / 30 : 1 / 15);
     }
     if (shakeAmp > 0.001) { camOff.set((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5)).multiplyScalar(shakeAmp); camera.position.add(camOff); renderer.render(scene, camera); camera.position.sub(camOff); shakeAmp *= 0.86; }
     else renderer.render(scene, camera);

@@ -1,0 +1,72 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>Aliados de la Tierra Media · Galería</title>
+<script>if(parent!==window&&new URLSearchParams(location.search).get('desde')==='juego')document.documentElement.classList.add('fromGame');
+if(parent!==window&&new URLSearchParams(location.search).has('poder'))document.documentElement.classList.add('play','embedded')</script>
+<style>
+@font-face{font-family:C;src:url(fonts/cinzel-Cinzel.ttf)}@font-face{font-family:E;font-weight:400 800;src:url(assets/ui/inicio/ebgaramond.woff)}
+*{box-sizing:border-box}body{margin:0;background:#080b0f;color:#ffefcf;font:19px E,serif;--gold:#e4bb74;--a:#729cc8}body:before,body:after{content:'';position:fixed;inset:0;z-index:-1;background:center/cover url(assets/ui/inicio/horizontal.webp);filter:blur(5px);opacity:.28}body:after{background:radial-gradient(ellipse at 50% 43%,color-mix(in srgb,var(--a) 34%,transparent),transparent 58%),linear-gradient(#05070ac9,transparent 45%,#06090cf5 84%);opacity:1;filter:none}
+main{height:100vh;height:100dvh;padding:max(12px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));display:grid;grid-template-rows:auto auto 1fr auto;text-align:center;max-width:1100px;margin:auto}
+header,nav,footer{display:flex;align-items:center;justify-content:center;gap:8px}header{justify-content:space-between}button,a{color:inherit;background:none;border:none;text-decoration:none;cursor:pointer;font:inherit;min-height:42px;padding:4px 10px;display:inline-grid;place-items:center;touch-action:manipulation}
+small,header,nav,h1,h2,#tabs button,#use{font:600 13px C,serif;letter-spacing:.08em;color:var(--gold)}header{font-size:11px}header a{font:28px E;width:42px}h1{font-size:clamp(18px,3.3vh,33px);margin:0 0 8px;color:#fae3b5}nav button{width:clamp(40px,11vw,57px);padding:3px;opacity:.55;border-bottom:1px solid #cfa15c48}nav img{width:100%;height:clamp(34px,6vh,52px);object-fit:contain}button[aria-pressed=true]{color:#ffdc91;opacity:1;border-color:#ffc269;background:linear-gradient(transparent,#f8b44421);filter:drop-shadow(0 0 8px #f7bd4c66)}
+#stage{min-height:0;position:relative;display:grid;place-items:center}canvas{position:absolute;width:100%;height:100%;inset:0;touch-action:none;cursor:grab}#stage:before{content:'';width:65%;height:12%;position:absolute;bottom:2%;background:radial-gradient(ellipse,#000c,transparent 70%)}#stage button{position:absolute;font:38px E;color:var(--gold);width:46px;top:45%}#prev{left:2%}#next{right:2%}#hint{position:absolute;bottom:0;font:italic 15px E;color:#e3dac7;pointer-events:none}
+#tabs{display:flex;justify-content:center;gap:8px;margin:6px auto}#tabs button{border-bottom:1px solid #cbad7066;color:#c1b399;font-size:12px;letter-spacing:0;padding:4px 7px}#tabs [aria-pressed=true]{border-color:var(--gold);color:#ffe7b0}
+h2{font-size:clamp(24px,4.7vh,46px);letter-spacing:.04em;margin:4px auto;color:#fff0cd;text-shadow:0 2px 10px #000;line-height:1.13}#skill{color:#efc380;font-size:21px}#skill:before,#skill:after{content:' ◆ ';font-size:11px;vertical-align:middle}p{margin:3px auto 13px;font-size:17px}
+#use{background:linear-gradient(#ffdf96,#bd853e);color:#291809;border:1px solid #ffe6ad;outline:1px solid #976d35;outline-offset:3px;padding:10px 24px;font-weight:800}#use:disabled{opacity:.5}footer{margin:9px auto 5px}#reset{font-size:24px}
+.play header,.play #tabs,.play nav,.play h1,.play #hint,.play #stage button,.play #reset{display:none}.play main{grid-template-rows:1fr auto}.play body:after{background:radial-gradient(ellipse at center,var(--a),#090909 72%)}.play #stage{grid-row:1}.play section{animation:appear .65s ease-out both}.play #use{background:none;color:#ead9b9;outline:none;border:none}.play #stage:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse,transparent 35%,#0004);pointer-events:none}
+i{position:absolute;bottom:12%;height:3px;width:3px;border-radius:50%;background:#ffdf91;box-shadow:0 0 8px gold;pointer-events:none;animation:rise 2.4s infinite linear;opacity:0}
+@keyframes rise{20%{opacity:1}to{transform:translate(24px,-42vh);opacity:0}}@keyframes appear{from{opacity:0;transform:translateY(16px)}}
+@media(min-aspect-ratio:6/5){main,.play main{grid-template-columns:52% 48%;grid-template-rows:auto 1fr 2fr}header{grid-column:1/3}article{grid-column:2;align-self:end}#stage,.play #stage{grid-area:2/1/4/2}section,.play section{grid-area:3/2;align-self:start;padding-top:12px}.play section{grid-row:2/4;align-self:center}h1{font-size:clamp(16px,2.4vw,27px)}.play #stage{grid-row:1/4}}
+@media(max-height:500px){main{padding:3px 8px}h1{margin:0}#tabs{margin:0}#tabs button{min-height:30px}section{padding:0}p{margin:2px auto 6px;font-size:16px}nav img{height:30px}footer{margin:4px auto}#use{padding:6px 12px;min-height:34px}}
+@media(prefers-reduced-motion:reduce){i{display:none}.play section{animation:none}}
+
+@font-face{font-family:Crimson;src:url(assets/ui/inicio/crimsonpro.woff);font-weight:200 900}
+body{background:#111b20 url(assets/ui/inicio/vertical.webp) center/cover fixed;font:500 18px/1.1 Crimson,Georgia,serif;color:#f5e9d4;text-shadow:0 2px 4px #000}
+body:before{background:linear-gradient(#05070a4a,#03080d66 52%,#03080dc9);filter:none;opacity:1}
+body:after{background:radial-gradient(ellipse at 50% 43%,color-mix(in srgb,var(--a) 29%,transparent),transparent 58%)}
+main{padding-inline:max(12px,env(safe-area-inset-left),env(safe-area-inset-right))}
+header,small{font:500 15px Crimson;letter-spacing:.04em;color:#d0bb92}
+header a,#tabs button,#reset,.play #use{background:transparent url(assets/ui/inicio/corto.webp) center/100% 100% no-repeat;border:0;color:#f5e9d4;font:600 17px E;min-height:44px;padding:4px 14px;filter:drop-shadow(0 3px 4px #0008)}
+header a{width:85px}#count{min-width:70px}
+h1,h2{font:700 clamp(23px,3.8vh,38px)/1.08 Crimson;letter-spacing:0;background:linear-gradient(#ffe8b4,#bc8f53 49%,#ffe8b4 53%,#bc8f53);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 3px #000)}
+h2{font-size:clamp(29px,5.6vh,52px);margin:7px auto}
+#tabs{max-width:430px;margin:9px auto 13px;gap:6px}
+#tabs button{flex:1;line-height:1;padding-inline:5px;font-size:clamp(15px,4.2vw,18px)}
+#tabs button[aria-pressed=true],#use{background:transparent url(assets/ui/inicio/oro.webp) center/100% 100% no-repeat;border:none;outline:none;color:#171a19;filter:drop-shadow(0 4px 6px #0008)}
+#use,.play #use{font:600 20px E;letter-spacing:0;min-width:190px;min-height:49px}
+#reset{font:22px Georgia;width:54px;padding:0}
+#skill{font:600 21px E}p{font-size:18px}#hint{font:italic 16px Crimson}
+nav button[aria-pressed=true]{background:none;filter:drop-shadow(0 0 7px #f7bd588c)}
+@media(min-aspect-ratio:6/5){body{background-image:url(assets/ui/inicio/horizontal.webp)}body:after{background:radial-gradient(ellipse at 30% 50%,color-mix(in srgb,var(--a) 30%,transparent),transparent 50%)}}
+@media(max-height:500px){h1{font-size:23px}h2{font-size:28px;margin:3px auto}#tabs{margin:4px auto 6px}#tabs button{min-height:36px;font-size:16px}#use,.play #use,#reset{min-height:40px}p{font-size:16px}#skill{font-size:18px}}
+@media(max-width:370px){header{font-size:13px}#tabs button{font-size:14px}#count{min-width:45px}}
+
+/* Keep the viewport constant when the selected name wraps. */
+@media(max-aspect-ratio:6/5){
+ h2{font-size:clamp(22px,6.6vw,36px);line-height:1.08;min-height:1.1em}
+ #skill{font-size:clamp(16px,4.7vw,21px)}
+ p{min-height:2.2em;max-width:95%;margin-bottom:4px}
+ #tabs button{height:44px}
+ #tabs{margin:4px auto 6px}
+}
+@media(min-aspect-ratio:6/5){h2{font-size:clamp(21px,3.8vw,44px)}}
+@media(max-height:500px){h2{font-size:clamp(20px,3.3vw,26px)}}
+.embedded footer{display:none}
+.embedded,.embedded body{color-scheme:dark;background:transparent}.embedded #stage:after{display:none}.embedded #stage:before{bottom:11%;opacity:.55}
+.embedded body:before{display:none}
+.embedded body:after{background:radial-gradient(ellipse at center,color-mix(in srgb,var(--a) 36%,#0a1119c9),#06090ef0 80%)}
+.embedded main{padding-bottom:max(30px,env(safe-area-inset-bottom))}
+.fromGame header a{visibility:hidden}
+.play:not(.embedded) #skipScreen{
+ position:fixed;inset:0;width:100%;height:100%;z-index:3;display:block;
+ touch-action:manipulation;cursor:pointer;background:transparent
+}
+#skipScreen,.play footer{display:none}
+.play:not(.embedded) #skipScreen span{
+ position:absolute;top:max(20px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));
+ font:500 16px Crimson,Georgia,serif;color:#eddbb6;text-shadow:0 2px 3px #000
+}
+</style>
+<main><header><a href="./" aria-label="Volver al juego">Volver</a><span>Expansión I · Galería</span><span id="count"></span></header>
+<article><h1>Aliados de la Tierra Media</h1><nav aria-label="Reinos"></nav></article>
+<div id="stage"><canvas></canvas><span id="status" role="status"></span><button id="prev" aria-label="Anterior">‹</button><button id="next" aria-label="Siguiente">›</button><span id="hint">Arrastra para girar · Pellizca para acercar</span></div>
+<section><div id="tabs"></div><small id="realm"></small><h2></h2><div id="skill"></div><p></p><footer><button id="use" disabled>Probar poder</button><button id="reset" aria-label="Restablecer vista">↺</button></footer></section></main><button type="button" id="skipScreen"><span>Toca para saltar</span></button>
+<script src="vendor/three.min.js"></script><script src="vendor/GLTFLoader.js"></script><script src="vendor/OrbitControls.js"></script><script src="js/reinos.js"></script><script src="js/aliados.js?v=ritmo1"></script></html>
