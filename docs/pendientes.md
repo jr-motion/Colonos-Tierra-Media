@@ -1,6 +1,12 @@
 # Pendientes (en orden de prioridad)
 
 ## Ahora
+
+- [x] Quitar el círculo de profundidad en Lindon, cruzar dos oleajes y sincronizar los barcos con la superficie.
+- [ ] En Safari de iPhone, acercar la cámara a las dos islas exteriores, girar hacia el horizonte y comparar ambas calidades. Comprobar la continuidad del color, los reflejos en movimiento y que se leen los puntos de navegación. Repetir al volver al clásico.
+- [x] DLC III, Las costas de Lindon. Activación local independiente, dos islas, barcos, colonias, Gran Ruta, guardado, guía e IA.
+- [ ] En Safari de iPhone y iPad comprobar la entrada y el giro en ambas calidades, los estandartes y la separación de las quillas respecto de la playa, el contraste de los puntos y el toque en los tramos exteriores. Probar dos barcos, fundar, guardar y continuar con Aliados. Medir carga al alternar con el clásico y fluidez sostenida.
+- [ ] Revisar el equilibrio de Lindon con más semillas y partidas humanas, especialmente la prioridad comercial de los Elfos y el premio de la primera colonia.
 - [x] Integrar el DLC I en partida contra la máquina. Incluir galería, guía inicial, poderes equivalentes por reino y guardado. Evitar el parpadeo al recibir cartas y las pausas de presentación de la IA.
 - [ ] Medir la fluidez en una partida larga en Safari de iPhone con el DLC activo. Comparar las tiradas con muchos caminos, la primera presentación y el salto al tocar. La prueba de física en Node no mide los fotogramas del móvil.
 - [x] Encuadrar el Ojo y la corona durante la victoria y conservar una banda nítida en las losetas.

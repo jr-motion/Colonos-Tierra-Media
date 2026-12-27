@@ -327,6 +327,22 @@
     dlg.append(frame,back);
     dlg.showModal();
   }
+  function seaGuide() {
+    const {dlg,dismiss} = allyDialog('guideLayer','Cómo jugar en las costas de Lindon');
+    dlg.innerHTML = `<section class="ventana">
+      <h2>Los Puertos Grises</h2>
+      <p class="guideIntro">Las costas de Lindon · Partida local a 10 puntos</p>
+      <div class="guidePowers">
+        <p><b>1 · Elige un embarcadero</b>Empieza en la isla central. Busca los puntos dorados del mar y coloca un poblado donde empieza una línea.</p>
+        <p><b>2 · Cruza con dos barcos</b>Cada barco cuesta una madera y una lana. Toca Barco, elige la silueta dorada y confirma. Puedes construir los dos en el mismo turno.</p>
+        <p><b>3 · Funda un poblado</b>Al llegar, paga el coste habitual. El primer poblado que fundes en cada isla te da un punto extra.</p>
+      </div>
+      <p class="guideNote">Los barcos cuentan para la Gran Ruta. Une mar y tierra con un poblado o ciudad propios. Los caminos gratis solo sirven en tierra.</p>
+      <button class="btn" autofocus>Entendido</button>
+    </section>`;
+    dlg.querySelector('button').onclick=()=>{ls.set('tm-lindon-guide-v1',true);dismiss();};
+    dlg.showModal();
+  }
   function allyGuide(fid) {
     const {dlg,dismiss}=allyDialog('guideLayer','Cómo jugar con Aliados');
     const names=Allies.forRealm(fid).map(([,name])=>name);
@@ -439,6 +455,8 @@
     if (st.phase === 'over') return st.winner === me ? '¡Gobiernas la Tierra Media!' : `${esc(st.players[st.winner].name)} gobierna la Tierra Media`;
     if (st.phase === 'setup') {
       const sp = st.order[st.setup.i];
+      if (st.lindon && sp === me && st.setup.need === 'settlement')
+        return 'Coloca un poblado · Las líneas doradas marcan las salidas al mar';
       const what = st.setup.need === 'settlement' ? 'un poblado' : 'un camino junto a él';
       return sp === me ? `Coloca ${what}` : `${esc(st.players[sp].name)} coloca ${what}…`;
     }
@@ -458,6 +476,10 @@
       case 'steal': return 'Elige a quién robar';
       case 'roads': return `Coloca ${st.free} camino${st.free > 1 ? 's' : ''} gratis <button data-x="skip">Saltar</button>`;
       case 'main':
+        if (A.build === 'ship') {
+          const label = A.seaPick == null ? 'Toca un barco dorado' : '<button class="tirar" data-x="launch">Construir barco</button>';
+          return `<span>1 madera + 1 lana</span> ${label} <button data-x="cancel">Cancelar</button>`;
+        }
         if (A.build) return `Toca dónde construir ${({ road: 'el camino', settlement: 'el poblado', city: 'la ciudad' })[A.build]} <button data-x="cancel">Cancelar</button>`;
         if (st.trade) return 'Esperando respuestas a tu oferta… <button data-x="canceltr">Retirar</button>';
         if (A.holding) return 'Los dados ruedan…';
@@ -597,10 +619,22 @@
       ['trade', 'Comercio', my && !st.trade],
       ['end', 'Terminar el turno', my && !st.trade, my && !canDoAnything(st, me)]
     ];
+    if (st.lindon) acts.splice(2,0,['ship','Barco · 1 madera y 1 lana',
+      my && !st.trade && R.afford(pl,R.COST.ship) && R.legalShips(st,me).length>0]);
+    $('#actions').classList.toggle('maritime',!!st.lindon);
     syncRows($('#actions'), acts.map(([key,label,enabled,hot])=>({key,label,enabled,hot})), row=>{
       const b = document.createElement('button');
       b.className='act'; b.dataset.act=row.key;
-      b.style.backgroundImage='url('+tileUrl(row.key)+')';
+      if (row.key === 'ship') {
+        b.innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true">
+          <g fill="none" stroke="#e0b862" stroke-width="2" stroke-linejoin="round">
+            <path d="M50 7V42M50 8l17 4-17 4M46 15Q30 34 24 36H46ZM54 18Q71 22 74 37L54 35Z"/>
+            <path d="M17 39Q32 47 81 40L71 51H28Z" fill="#80602c"/>
+          </g>
+          <text x="50" y="71" text-anchor="middle" fill="#f3e7d0" font-family="Georgia,serif" font-size="21">Barco</text>
+          <g stroke="#c3a475" stroke-width="1"><rect x="34" y="81" width="13" height="12" rx="2" fill="#1d5135"/><rect x="53" y="81" width="13" height="12" rx="2" fill="#a2c864"/></g>
+        </svg>`;
+      } else b.style.backgroundImage='url('+tileUrl(row.key)+')';
       return b;
     }, (b,row)=>{
       attr(b,'aria-label',row.label); attr(b,'title',row.label);
@@ -717,6 +751,7 @@
   }
   function canDoAnything(st, p) {
     const pl = st.players[p];
+    if(st.lindon && R.afford(pl,R.COST.ship) && R.legalShips(st,p).length)return true;
     if(pl.ally && [0,1,2].some(k=>R.canAlly(st,p,k)))return true;
     return (R.afford(pl, R.roadCost(pl)) && R.legalRoads(st, p).length) || (R.afford(pl, R.COST.settlement) && R.legalSettlements(st, p).length) ||
       (R.afford(pl, R.COST.city) && R.legalCities(st, p).length) || (R.afford(pl, R.COST.dev) && st.deck.length);
@@ -732,6 +767,7 @@
     A.aim = -1; S.aimEye(null);
     if (st.cur === me && st.phase === 'roads') return S.showSpots('e', R.legalRoads(st, me));
     if (st.cur === me && st.phase === 'main' && A.build) {
+      if (A.build === 'ship') return S.showSpots('ship', A.seaPick == null ? R.legalShips(st,me) : [A.seaPick]);
       if (A.build === 'road') return S.showSpots('e', R.legalRoads(st, me));
       if (A.build === 'settlement') return S.showSpots('v', R.legalSettlements(st, me));
       if (A.build === 'city') return S.showSpots('c', R.legalCities(st, me));
@@ -745,6 +781,12 @@
     if (kind === 'aim') { A.aim = id; renderStatusOnly(); return; }
     if (kind === 'h') return dispatch({ t: 'robber', hex: id });
     if (st.phase === 'roads') return dispatch({ t: 'build', kind: 'road', id });
+    if (A.build === 'ship' && kind === 'ship') {
+      A.seaPick = id;
+      renderStatusOnly();
+      spots();
+      return;
+    }
     if (A.build) { const k = A.build; A.build = null; dispatch({ t: 'build', kind: k, id }); }
   }
 
@@ -1007,7 +1049,9 @@
     if (A.st || origin.hidden || $('#modal').classList.contains('on')) return;
     modal(`<section class="local">
       <header><div class="torre"></div><h2>Partida contra la<br> máquina</h2>
-      <p class="dlcControls"><button type="button" class="dlcSwitch" aria-pressed="false" data-a="dlc">Aliados · Desactivado</button><a data-gallery style="color:#ffda8b" href="aliados.html#${({gondor:"aragorn",rohan:"theoden",elfos:"elrond",enanos:"thorin",mordor:"sauron",isengard:"saruman"})[A.faction]}">Ver galería</a><button type="button" class="guideLink" data-a="guide">Cómo jugar</button></p></header>
+      <p class="dlcControls"><button type="button" class="dlcSwitch" aria-pressed="false" data-a="dlc">Aliados · Desactivado</button><a data-gallery style="color:#ffda8b" href="aliados.html#${({gondor:"aragorn",rohan:"theoden",elfos:"elrond",enanos:"thorin",mordor:"sauron",isengard:"saruman"})[A.faction]}">Ver galería</a><button type="button" class="guideLink" data-a="guide">Cómo jugar</button>
+      <button type="button" class="dlcSwitch" aria-pressed="false" data-a="lindon">Los Puertos Grises · Desactivado</button>
+      <button type="button" class="guideLink" data-a="seaGuide">Cómo navegar</button></p></header>
       <div class="options">
         <input id="iname" value="${esc(A.name)}" placeholder="Tu nombre" maxlength="16" aria-label="Tu nombre" enterkeyhint="done" autocomplete="off">
         ${factionGrid()}
@@ -1019,6 +1063,14 @@
       </div>
     </section>`, (a, button) => {
       if(a==='guide')return allyGuide(A.faction);
+      if(a==='seaGuide')return seaGuide();
+      if(a==='lindon'){
+        const enabled=button.getAttribute('aria-pressed')!=='true';
+        button.setAttribute('aria-pressed',String(enabled));
+        button.textContent='Los Puertos Grises · '+(enabled?'Activado':'Desactivado');
+        if(enabled&&!ls.get('tm-lindon-guide-v1'))seaGuide();
+        return;
+      }
       if(a==='dlc'){
         const enabled=button.getAttribute('aria-pressed')!=='true';
         button.setAttribute('aria-pressed',String(enabled));
@@ -1029,7 +1081,8 @@
       A.name = $('#iname').value.trim();
       if (a === 'close') return closeModal();
       if (a === 'go') {
-        const allies=$('.dlcSwitch').getAttribute('aria-pressed')==='true';
+        const lindon=$('[data-a="lindon"]').getAttribute('aria-pressed')==='true';
+        const allies=$('[data-a="dlc"]').getAttribute('aria-pressed')==='true';
         if(designOnly&&allies){
           const sample=R.newGame([{name:'Tú',faction:A.faction},...aiSeats(2,[A.faction])],{allies:true});
           sample.phase='main';sample.players[0].res.wood=1;sample.bank.wood--;
@@ -1038,7 +1091,7 @@
         if (designOnly) return toast('Vista de diseño. Abre el juego con WebGL para empezar.');
         ls.set('tm-prefs', { name: A.name, faction: A.faction });
         closeModal();
-        return startLocal(allies);
+        return startLocal(allies,lindon);
       }
       if (a.startsWith('f-')) {
         A.faction = a.slice(2);
@@ -1056,11 +1109,11 @@
     const free = S.FACTIONS.map(f => f.id).filter(f => !used.includes(f)).sort(() => Math.random() - 0.5);
     return free.slice(0, n).map(f => ({ name: AI_NAMES[f], faction: f, ai: true }));
   }
-  function startLocal(allies=false) {
+  function startLocal(allies=false,lindon=false) {
     const me = { name: A.name || 'Tú', faction: A.faction, owner: 'local' };
     const seats = [me].concat(aiSeats(A.rivals, [A.faction]));
     A.mode = 'local'; A.me = 'local'; A.mems = {};
-    begin(R.newGame(seats, { balanced: A.set.balanced, allies }));
+    begin(R.newGame(seats, { balanced: A.set.balanced, allies, lindon }));
   }
   /* La interfaz aparece al terminar o saltar la entrada. Continuar abre el tablero directamente. */
   async function begin(st, resume = false) {
@@ -1069,7 +1122,7 @@
     previousSave = A.mode === 'local' ? (A.saved ? { ...A.saved, st: JSON.stringify(A.saved.st) } : ls.get('tm-save')) : null;
     observe = Voces.create(R, st);
     $('#voz').hidden = true;
-    A.st = st; A.build = null; A.intro = true; A.holdUntil = 0; A.holding = false; A.dealing = false;
+    A.st = st; A.build = null; A.seaPick=null; A.intro = true; A.holdUntil = 0; A.holding = false; A.dealing = false;
     $('#title').hidden = true; $('#hud').classList.remove('on'); closeModal();
     const cover = $('#preparing');
     cover.hidden = false;
@@ -1447,6 +1500,11 @@
       const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
       const k = b.dataset.act;
       if (k === 'roll') dispatch({ t: 'roll' });
+      else if (k === 'ship') {
+        A.seaPick = null;
+        A.build = A.build === 'ship' ? null : 'ship';
+        render(false);
+      }
       else if (k === 'road' || k === 'settlement' || k === 'city') { A.build = A.build === k ? null : k; render(false); }
       else if (k === 'dev') dispatch({ t: 'buyDev' });
       else if (k === 'trade') showTrade();
@@ -1462,6 +1520,11 @@
       const b = e.target.closest('[data-x]'); if (!b) return;
       if(b.dataset.x==='allies'&&!A.paused&&A.mode==='local')return allyPanel(A.st,mySeat());
       if (b.dataset.x === 'roll') dispatch({ t: 'roll' });
+      if (b.dataset.x === 'launch' && !A.paused && A.build==='ship' && A.seaPick != null) {
+        const id=A.seaPick;
+        A.build=null; A.seaPick=null;
+        return dispatch({t:'build',kind:'ship',id});
+      }
       if (b.dataset.x === 'cancel') { A.build = null; render(false); }
       if (b.dataset.x === 'skip') dispatch({ t: 'skip' });
       if (b.dataset.x === 'robber-ok' && A.aim >= 0) { const h = A.aim; A.aim = -1; dispatch({ t: 'robber', hex: h }); }

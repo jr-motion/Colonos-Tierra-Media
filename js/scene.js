@@ -1,6 +1,7 @@
 /* Escena 3D: tablero de la Tierra Media, figuras por reino, dados con física, entrada animada del tablero y efectos */
 (function (root) {
-  const T = root.THREE, R = root.Rules, G = R.G;
+  const T = root.THREE, R = root.Rules;
+  let G = R.G;
   const SFX = (n, a) => root.Sfx && root.Sfx.play(n, a);
 
   const FACTIONS = [
@@ -195,8 +196,8 @@
      s = distancia con signo al contorno (negativa dentro). Con ella se modela el lecho (arena → fondo) y el color del agua. */
   const TILE_R = 0.978, HORIZON = '#060910';
   let nextShadow = 0;
-  function islandOutline() {
-    const ce = G.E.filter(e => e.hexes.length === 1), nb = {};
+  function islandOutline(first, end) {
+    const ce = G.E.filter(e => e.hexes.length === 1 && e.hexes[0]>=first && e.hexes[0]<end), nb = {};
     ce.forEach(e => { (nb[e.a] = nb[e.a] || []).push(e.b); (nb[e.b] = nb[e.b] || []).push(e.a); });
     const start = ce[0].a, ids = [start];
     let prev = -1, cur = start;
@@ -207,15 +208,20 @@
     return pts;
   }
   function makeSdf(pts) {
-    const n = pts.length;
-    return (x, z) => {
-      let d = 1e9, inside = false;
-      for (let i = 0, j = n - 1; i < n; j = i++) {
-        const [xi, zi] = pts[i], [xj, zj] = pts[j];
-        if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside;
-        const ex = xi - xj, ez = zi - zj, wx = x - xj, wz = z - zj;
-        const t = Math.max(0, Math.min(1, (wx * ex + wz * ez) / (ex * ex + ez * ez)));
-        d = Math.min(d, (wx - ex * t) ** 2 + (wz - ez * t) ** 2);
+    // Los extremos y las longitudes de la costa se repiten en cada píxel.
+    const segments = pts.map(([x,z],i)=>{
+      const [x2,z2] = pts[(i+1)%pts.length];
+      const dx=x2-x, dz=z2-z;
+      return {x,z,z2,dx,dz,length2:dx*dx+dz*dz};
+    });
+    return (x,z) => {
+      let d=1e9, inside=false;
+      for (let i=0;i<segments.length;i++) {
+        const e=segments[i], wx=x-e.x, wz=z-e.z;
+        if ((e.z > z) !== (e.z2 > z) && wx < e.dx*wz/e.dz) inside=!inside;
+        const t=Math.max(0, Math.min(1,(wx*e.dx+wz*e.dz)/e.length2));
+        const u=wx-e.dx*t, v=wz-e.dz*t;
+        d=Math.min(d,u*u+v*v);
       }
       return (inside ? -1 : 1) * Math.sqrt(d);
     };
@@ -244,20 +250,33 @@
     const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
   }
 
-  async function bedTexture(shoreS,onCoast) {
-    const N = 768, depths = new Uint8Array(N * N), cv = document.createElement('canvas'); cv.width = cv.height = N;
-    const g = cv.getContext('2d'), img = g.createImageData(N, N), d = img.data;
+  // Dejar al menos cuatro unidades de profundidad y margen para la playa
+  // irregular después de la última loseta, incluso en los lados de Lindon.
+  function bedSize() {
+    const extent = axis => Math.max(...G.V.map(v=>Math.abs(v[axis])));
+    const side = axis => Math.max(20, 2*Math.ceil(extent(axis)+4.15));
+    return new T.Vector2(side('x'),side('z'));
+  }
+
+  async function bedTexture(shoreS,onCoast,size) {
+    const N = 768, rows = Math.round(N*size.y/size.x);
+    const farX = Math.max(...G.V.map(v=>Math.abs(v.x)))+4.15;
+    const farZ = Math.max(...G.V.map(v=>Math.abs(v.z)))+4.15;
+    const depths = new Uint8Array(N * rows), cv = document.createElement('canvas');
+    cv.width = N; cv.height = rows;
+    const g = cv.getContext('2d'), img = g.createImageData(N, rows), d = img.data;
     const IN = [75, 59, 41], SAND = [232, 214, 164], WET = [201, 173, 114], MID = [63, 140, 151], DEEP = [23, 63, 92];
     const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
     let slice = performance.now();
-    for (let r = 0; r < N; r++) {
-      if (onCoast && r%32===0) onCoast(r/N);
+    for (let r = 0; r < rows; r++) {
+      if (onCoast && r%32===0) onCoast(r/rows);
       if (performance.now() - slice > 7) { await nextFrame(); slice = performance.now(); }
       for (let q = 0; q < N; q++) {
-        const x = -10 + 20 * (q + 0.5) / N, z = -10 + 20 * (r + 0.5) / N;
+        const x = size.x*((q+.5)/N-.5), z = size.y*((r+.5)/rows-.5);
         let col;
         depths[r * N + q] = 255;
-        if (Math.hypot(x, z) > 9.5) col = DEEP;
+        // Fuera de la envolvente ya se ha alcanzado la profundidad máxima.
+        if (Math.abs(x)>farX || Math.abs(z)>farZ) col = DEEP;
         else {
           const s = shoreS(x, z);
           depths[r * N + q] = Math.round(255 * Math.min(1, Math.max(0, s / 4)));
@@ -271,7 +290,7 @@
     }
     g.putImageData(img, 0, 0);
     /* huecos grabados de las regiones: se ven durante la entrada, luego las losetas los tapan (la raya oscura queda en las juntas) */
-    const P = (x, z) => [(x + 10) / 20 * N, (z + 10) / 20 * N], sc = N / 20;
+    const P = (x, z) => [(x/size.x+.5)*N, (z/size.y+.5)*rows], sc = N/size.x;
     G.H.forEach(H => {
       const path = rr => { g.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, [px, py] = P(H.x + Math.cos(a) * rr, H.z + Math.sin(a) * rr); k ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); };
       path(TILE_R - 0.07); g.fillStyle = 'rgba(0,0,0,.18)'; g.fill();
@@ -279,8 +298,8 @@
       path(1.0); g.lineWidth = 0.07 * sc; g.strokeStyle = '#21180f'; g.stroke();
     });
     const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.anisotropy = 4;
-    // Misma distancia que usa la arena. La fila cero corresponde a z = -10.
-    const coast = new T.DataTexture(depths, N, N, renderer.capabilities.isWebGL2 ? T.RedFormat : T.LuminanceFormat);
+    // Misma distancia que usa la arena. La fila cero corresponde a z = -size.y/2.
+    const coast = new T.DataTexture(depths, N, rows, renderer.capabilities.isWebGL2 ? T.RedFormat : T.LuminanceFormat);
     coast.minFilter = coast.magFilter = T.LinearFilter;
     coast.needsUpdate = true;
     return { sand: t, coast };
@@ -290,10 +309,13 @@
   // exteriores dibujan una parábola suave, tangente al plano de la isla.
   const SHELF = 6.4, CURVE = .006;
   function seaGeometry() {
-    const geometry = new T.RingGeometry(0, 52, 96, 32);
+    // Reservar los anillos más densos al oleaje que vemos al acercar.
+    const geometry = new T.RingGeometry(0, 52, 128, 60);
     const pos = geometry.attributes.position;
     for (let i=0; i<pos.count; i++) {
-      const r = Math.hypot(pos.getX(i), pos.getY(i));
+      const old = Math.hypot(pos.getX(i), pos.getY(i));
+      const r = old*.375 + Math.max(0,old-52*2/3)*1.875;
+      if (old) pos.setXY(i, pos.getX(i)*r/old, pos.getY(i)*r/old);
       pos.setZ(i, -CURVE * Math.max(0, r-SHELF)**2);
     }
     // El disco se gira sobre X al montarlo en la escena.
@@ -331,12 +353,19 @@
     scene.add(sky);
   }
 
-  async function makeWater(onCoast) {
-    const pts = islandOutline(), sdf = makeSdf(pts);
+  async function makeBed(onCoast) {
+    const main = makeSdf(islandOutline(0,19));
+    const north = G.crossings.length && makeSdf(islandOutline(19,22));
+    const south = G.crossings.length && makeSdf(islandOutline(22,25));
+    const sdf = !north ? main : (x,z) => {
+      if (Math.abs(z) < 3) return main(x,z);
+      const satellite = (z < 0 ? north : south)(x,z);
+      return Math.min(main(x,z),satellite);
+    };
     nextShadow = 0;
-    const SPAN = 20;
+    const size = bedSize();
     /* lecho: arena bajo las losetas, playa con borde irregular y fondo que se hunde */
-    const bed = new T.PlaneGeometry(SPAN, SPAN, 160, 160); bed.rotateX(-Math.PI / 2);
+    const bed = new T.PlaneGeometry(size.x, size.y, 160, size.y*8); bed.rotateX(-Math.PI / 2);
     const bp = bed.attributes.position;
     const shoreS = (x, z) => { const s0 = sdf(x, z); return s0 + wavy(x, z) * sstep(0.03, 0.12, s0); };
     let slice = performance.now();
@@ -353,9 +382,49 @@
     }
     bed.computeVertexNormals();
     /* el color va en una textura (un píxel = 2,6 cm de tablero): con colores por vértice la orilla salía en dientes de sierra */
-    const { sand, coast } = await bedTexture(shoreS,onCoast);
+    const { sand, coast } = await bedTexture(shoreS,onCoast,size);
     const bedM = new T.Mesh(bed, new T.MeshStandardMaterial({ map: sand, roughness: 0.95 }));
-    bedM.receiveShadow = true; scene.add(bedM);
+    bedM.receiveShadow = true;
+    return {bedM, coast, size};
+  }
+
+  async function selectBoard(st) {
+    const next = R.graph(st);
+    if (G === next) return;
+    const previous = G;
+    G = next;
+    try {
+      // Mantener el mar, el cielo y los sombreadores ya compilados.
+      const {bedM, coast, size} = await makeBed();
+      scene.remove(ocean.bed);
+      ocean.bed.geometry.dispose();
+      ocean.bed.material.map.dispose();
+      ocean.bed.material.dispose();
+      const depth = ocean.water.material.uniforms.coast;
+      depth.value.dispose();
+      depth.value = coast;
+      ocean.water.material.uniforms.bedSize.value.copy(size);
+      ocean.bed = bedM;
+      scene.add(bedM);
+      const span = st.lindon ? 8.6 : 5.6;
+      Object.assign(sunL.shadow.camera,{left:-span,right:span,top:span,bottom:-span});
+      sunL.shadow.camera.updateProjectionMatrix();
+      resize();
+    } catch (error) {
+      G = previous;
+      throw error;
+    }
+  }
+
+  // Dos trenes de olas oblicuos. Las mismas fases animan los cascos y el mar.
+  const seaWaves = [new T.Vector4(1.38,.86,1.56,.038),new T.Vector4(-1.04,2.18,1.94,.021)];
+  function boatHeight(x,z,t) {
+    const a=seaWaves[0], b=seaWaves[1];
+    return a.w*Math.sin(a.x*x+a.y*z-a.z*t) + b.w*Math.sin(b.x*x+b.y*z-b.z*t);
+  }
+  async function makeWater(onCoast) {
+    const {bedM, coast, size} = await makeBed(onCoast);
+    scene.add(bedM);
 
     // Una sola superficie para costa y mar abierto. Las dos corrientes comparten textura.
     envTex = skyEnv();
@@ -367,16 +436,26 @@
     const material = new T.ShaderMaterial({
       transparent: true, depthWrite: false, toneMapped: false,
       uniforms: {
-        ...lights, uGaze:gaze,
+        ...lights, uGaze:gaze, bedSize:{value:size}, detail:{value:lowFx ? 0 : 1},
+        swellA:{value:seaWaves[0]}, swellB:{value:seaWaves[1]},
         tide: seaTime, waves: { value: await waterNormalMap() }, coast: { value: coast },
         haze: { value: scene.fog.color }, lightDir: { value: sunL.position.clone().normalize() },
         beach: { value: SHORE }, towerXZ: { value: new T.Vector2(EYE_O.x, EYE_O.z) }
       },
       vertexShader: `
-        varying vec3 world;
+        varying vec3 world, wave;
         varying vec4 projected;
+        uniform vec4 swellA, swellB;
+        uniform float tide;
+        vec3 train(vec4 w, vec2 p) {
+          float phase = dot(w.xy,p)-w.z*tide;
+          return vec3(-w.xy*cos(phase),sin(phase))*w.w;
+        }
         void main() {
           world = (modelMatrix * vec4(position, 1.)).xyz;
+          wave = (train(swellA,world.xz)+train(swellB,world.xz)) *
+                 (1.-smoothstep(10.,17.,length(world.xz)));
+          world.y += wave.z;
           projected = projectionMatrix * viewMatrix * vec4(world, 1.);
           // Reforzar ligeramente el arco lateral del agua lejana.
           // La tangente central y el plano de los puertos quedan intactos.
@@ -387,11 +466,12 @@
         }`,
       fragmentShader: `
         ${amberGLSL}
-        varying vec3 world;
+        varying vec3 world, wave;
         uniform sampler2D waves, coast;
         uniform vec3 haze, lightDir;
         uniform float tide, beach;
-        uniform vec2 towerXZ;
+        uniform vec2 towerXZ, bedSize;
+        uniform float detail;
         uniform vec4 flash[2];
         uniform vec3 tint;
         uniform float cinema, aspect;
@@ -411,33 +491,49 @@
         void main() {
           vec2 p = world.xz;
           vec3 view = normalize(cameraPosition - world);
-          float d = texture2D(coast, p / 20. + .5).r * 4. - beach;
+          float d = texture2D(coast, p / bedSize + .5).r * 4. - beach;
           // Oleaje largo, con rizos transversales deformados por la corriente principal.
-          vec2 a = texture2D(waves, p * vec2(.135,.22) + tide * vec2(.012,-.025)).rg - .5;
-          vec2 b = texture2D(waves, mat2(.26,.17,-.12,.68) * p + a * .13
-                             + tide * vec2(-.024,.046)).rg - .5;
-          vec2 slope = a + b * .72;
-          vec3 n = normalize(vec3(slope.x, 1.12, slope.y));
+          vec2 a = texture2D(waves, mat2(.116,.052,-.057,.196)*p
+                             + tide*vec2(.018,-.042)).rg-.5;
+          vec2 b = texture2D(waves, mat2(.34,.19,-.18,.61)*p + a*.12
+                             + wave.xy*.11 + tide*vec2(-.048,.063)).rg-.5;
+          // La capa fina se desvanece con el zoom para evitar centelleos.
+          float closeUp = 1.-smoothstep(7.,23.,length(cameraPosition-world));
+          vec2 chop = vec2(0.);
+          if (detail>.5) {
+            chop = texture2D(waves, mat2(.96,-.54,.56,1.52)*p
+                            + b*.16 + tide*vec2(.093,-.061)).rg-.5;
+          }
+          chop *= closeUp;
+          float exposed = smoothstep(.1,1.9,d);
+          vec2 slope = wave.xy + (a*1.08 + b*.79 + chop*.47)*mix(.77,1.13,exposed);
+          vec3 n = normalize(vec3(slope.x, 1.04, slope.y));
           float swell = dot(slope, vec2(-.64,.77));
-          float depth = d + swell * .45;
+          float depth = d + swell*.51 - wave.z*2.;
           vec3 sea = mix(vec3(.038,.305,.278), vec3(.005,.074,.11), smoothstep(.02,1.36,depth));
           sea = mix(sea, vec3(.0015,.013,.031), smoothstep(.52,3.8,depth));
-          sea *= max(.35, 1. + swell * 1.44);
+          sea *= max(.34, 1. + swell*1.5 + wave.z*3.);
 
           // Las facetas que miran al cielo recogen luz fría. El sol deja destellos cálidos.
           float sky = smoothstep(.12,.57,swell);
           float grazing = 1. - max(0., dot(n,view));
-          float glint = pow(max(0.,dot(n,normalize(view + lightDir))),128.);
+          float halfLight = max(0.,dot(n,normalize(view + lightDir)));
+          float glint = pow(halfLight,104.) + .085*pow(halfLight,22.);
           sea += vec3(.086,.203,.26) * (sky * (.23 + .66 * grazing) + grazing * grazing * .62);
           sea += vec3(1.,.79,.49) * glint * .46;
 
           // Las rompientes avanzan hacia la playa y se disipan en grupos irregulares.
-          float wash = d + .14 * swell + .052 * sin(tide * 1.65 + p.x * 2. + p.y);
-          float crest = abs(fract(2.55 * wash + tide * .22 + b.x * .27) - .5);
-          float foam = (1. - smoothstep(.025,.16,crest)) * smoothstep(-.19,.25,a.y + b.x)
-                       * (1. - smoothstep(.04,.71,d));
-          foam += (1. - smoothstep(.0,.13,abs(wash - .05))) * (.49 + b.y);
-          sea = mix(sea, vec3(.61,.85,.82), clamp(foam,0.,.9));
+          float wash = d + .19*swell - wave.z*1.4 + .045*sin(tide*1.8+p.x*2.+p.y);
+          float crest = abs(fract(2.15*wash+tide*.32+b.x*.28)-.5);
+          float breakup = a.y + b.x + chop.y*.68;
+          float foam = (1.-smoothstep(.026,.185,crest))*smoothstep(-.16,.27,breakup)
+                     * (1.-smoothstep(.03,.81,d));
+          foam += (1.-smoothstep(0.,.16,abs(wash-.06)))*(.48+b.y+chop.x*.46);
+          // Borreguillos discontinuos sobre las crestas, lejos de los muelles.
+          float whitecap = smoothstep(.29,.54,swell+wave.z*3.2)
+                         * smoothstep(.02,.31,breakup+.6*b.y);
+          foam += exposed*whitecap*(.28+.47*closeUp);
+          sea = mix(sea, vec3(.56,.82,.84), clamp(foam,0.,.88));
 
           // Bruma en coordenadas del mundo. La sombra de la torre no alcanza los puertos.
           float radius = length(p);
@@ -459,7 +555,9 @@
           }
           // Durante el barrido inicial o al arrastrar por el mar.
           if(uGaze.w>0.) sea+=vec3(.58,.235,.047)*amber(p);
-          gl_FragColor = vec4(sea, min(1., .48 + .52 * smoothstep(.0,.79,d) + foam * .38));
+          // Fundir la última parte del disco con el cielo real, también en la victoria.
+          float alpha = min(1., .48+.52*smoothstep(.0,.79,d)+foam*.38);
+          gl_FragColor = vec4(sea, alpha*(1.-smoothstep(23.,46.,radius)));
           #include <encodings_fragment>
         }`
     });
@@ -482,16 +580,29 @@
 
   function resize() {
     if (!renderer) return;
+    const oldAspect = camera.aspect;
     const w = container.clientWidth || window.innerWidth, h = container.clientHeight || window.innerHeight;
     viewportHeight = h; shortSide = Math.min(w,h);
     renderer.setSize(w, h); camera.aspect = w / h;
     /* en vertical (móvil) un ángulo algo más abierto: el tablero cabe a lo ancho sin alejar tanto la cámara */
     camera.fov = camera.aspect < 0.8 ? 52 : 42; camera.updateProjectionMatrix();
     controls.maxDistance = Math.max(22, homeCam().length() * 1.2);
+    if (G.crossings.length && !intro && !finale && (oldAspect >= 1.24) !== (camera.aspect >= 1.24)) {
+      camera.position.copy(homeCam());
+      controls.target.set(0,0,.3);
+      controls.update();
+      zoomDistance = 0;
+    }
   }
   /* distancia para que la isla (con los puertos) quepa a lo ancho en vertical */
   function homeCam() {
     const a = camera.aspect;
+    if (G.crossings.length) {
+      // En horizontal se mira a lo largo de la costa para aprovechar el ancho.
+      const f = Math.tan(camera.fov*Math.PI/360);
+      if (a >= 1.24) return new T.Vector3(.49,.872,0).multiplyScalar(Math.max(7.7,10/a)/f + 1);
+      return new T.Vector3(0,.866,.5).multiplyScalar(Math.max(13.9,5.25/a)/f + 2.4);
+    }
     if (a < 1) {
       const hf = Math.atan(Math.tan(camera.fov * Math.PI / 360) * a), d = Math.min(30, 4.75 / Math.tan(hf));
       return new T.Vector3(0, 0.906, 0.423).multiplyScalar(d);
@@ -511,6 +622,7 @@
     endFinale();
     zoomDistance = 0;
     finishIntro(true);
+    await selectBoard(st);
     timers.length = anims.length = 0;
     scene.remove(robber); robber = makeRobber(); scene.add(robber);
     st0 = st;
@@ -518,6 +630,8 @@
     flock = null;
     fine = false;
     levelTiles.length = 0;
+    const lanes = boardG.getObjectByName('Travesías');
+    if (lanes) {lanes.dispose(); lanes.geometry.dispose(); lanes.material.dispose();}
     clear(boardG); clear(pieceG); clear(spotG); clear(fxG);
     spots = []; spotSig = ''; introEnd = -9;
     morgul = null;
@@ -547,6 +661,7 @@
         }
       }
     });
+    if (st.lindon) shippingLanes();
     st.ports.forEach(pt => { const g = makePort(pt); portGroups.push(g); boardG.add(g); });
     lastEv = st.evn; robberHex = -1;
     sync(st, false);
@@ -786,6 +901,52 @@
     boat.add(model);
   }
 
+  // Una malla para las ocho rutas. El extremo junto a la costa indica
+  // desde qué vértice se puede zarpar durante la colocación inicial.
+  function shippingLanes() {
+    const dots = new T.InstancedMesh(new T.CircleGeometry(.039,8),
+      new T.MeshBasicMaterial({color:0xffe6a8,transparent:true,opacity:.8,depthWrite:false}),
+      G.crossings.length*12);
+    const pose = new T.Object3D();
+    pose.rotation.x = -Math.PI/2;
+    let n=0;
+    for (const lane of G.crossings) {
+      for (let j=0;j<12;j++) {
+        const edge=G.E[lane.legs[j<6 ? 0 : 1]];
+        const a=G.V[edge.a], b=G.V[edge.b];
+        const t=(j%6+.5)/6;
+        pose.position.set(a.x+(b.x-a.x)*t, j===0 ? .29 : .075, a.z+(b.z-a.z)*t);
+        pose.scale.setScalar(j===0 ? 2.3 : 1);
+        pose.updateMatrix();
+        dots.setMatrixAt(n++,pose.matrix);
+      }
+    }
+    dots.name='Travesías';
+    dots.renderOrder=2;
+    dots.frustumCulled=false;
+    boardG.add(dots);
+  }
+  function fleetShip(fid, ghost=false) {
+    const g = new T.Group(), boat = new T.Group();
+    const model = customModel('boat',.49,ghost ? null : fid);
+    if (model) {
+      model.position.y=-.045;
+      if (ghost) model.traverse(o=>{ if(o.isMesh) o.material=previewGold; });
+      boat.add(model);
+    } else {
+      boat.add(mesh(new T.BoxGeometry(.2,.1,.48), ghost ? previewGold : mat(colorOf(fid)),0,.06,0));
+    }
+    g.add(boat);
+    if (!ghost) {
+      const flag=makeBanner(fid,.69);
+      g.add(flag);
+      g.userData.banner=flag;
+      boat.userData.bob=Math.random()*6;
+      pulses.push({boat, anchor:g});
+    }
+    return g;
+  }
+  const previewGold = new T.MeshBasicMaterial({color:0xffdc77,transparent:true,opacity:.68,depthWrite:false});
   function makePort(pt) {
     const e = G.E[pt.e], g = new T.Group();
     const len = Math.hypot(e.x, e.z), dx = e.x / len, dz = e.z / len;
@@ -1081,10 +1242,11 @@
     for (const v in pieces.v) if (!st.b[v]) { pieceG.remove(pieces.v[v].o); delete pieces.v[v]; }
     for (const e in st.r) {
       if (pieces.e[e]) continue;
-      const E = G.E[e], o = makePiece(fac(st.r[e]), 'r');
-      o.position.set(E.x, 0.25, E.z); o.rotation.y = -E.ang; o.userData.ry = o.rotation.y;
+      const E = G.E[e], o = E.sea ? fleetShip(fac(st.r[e])) : makePiece(fac(st.r[e]), 'r');
+      o.position.set(E.x, E.sea ? 0 : .25, E.z); o.rotation.y = (E.sea ? Math.PI/2 : 0)-E.ang; o.userData.ry = o.rotation.y;
       pieceG.add(o); pieces.e[e] = { o };
-      if (animate) drop(o, 0.25, 'r');
+      if (animate && !E.sea) drop(o, 0.25, 'r');
+      if (animate && E.sea && !reducedMotion.matches) tween(.36,k=>o.scale.setScalar(.3+.7*easeInOut(k)));
     }
     for (const e in pieces.e) if (st.r[e] === undefined) { pieceG.remove(pieces.e[e].o); delete pieces.e[e]; }
     // El Nazgûl solo se mueve si cambia de región (antes comparaba la posición, y el balanceo en reposo la hacía distinta en cada sync)
@@ -1317,6 +1479,7 @@
         b.position.set(V.x, GROUND + h / 2, V.z); b.userData = { k: 'v', id: v }; w.addBody(b);
       }
       for (const e in st0.r) {
+        if (G.E[e].sea) continue;
         const E = G.E[e], size = pieces.e[e] && pieces.e[e].o.userData.bridgeSize;
         const h = size ? size.y / 2 : 0.05;
         box(size ? size.x / 2 : 0.3, h, size ? size.z / 2 : 0.1, E.x, GROUND + h, E.z, -E.ang, { k: 'e', id: e });
@@ -1571,7 +1734,8 @@
     const geometry = kind === 'v' ? new T.SphereGeometry(.13,14,10)
       : kind === 'c' ? new T.TorusGeometry(.26,.04,8,24)
       : kind === 'e' ? new T.BoxGeometry(.46,.08,.14) : new T.TorusGeometry(.55,.06,8,6);
-    const area = kind === 'e' ? new T.BoxGeometry(.55,.3,.34)
+    const area = kind === 'ship' ? new T.BoxGeometry(.82,.64,.98)
+      : kind === 'e' ? new T.BoxGeometry(.55,.3,.34)
       : kind === 'h' ? new T.CylinderGeometry(.85,.85,.3,6) : new T.SphereGeometry(.28,8,6);
     const material = new T.MeshStandardMaterial({color:'#ffe08a', emissive:'#ffb21a',
       emissiveIntensity:1.2, transparent:true, opacity:.85, depthWrite:false});
@@ -1598,7 +1762,13 @@
     spotsSettled = false;
     const start = Math.max(simTime, introEnd + .9);
     for (const id of ids) {
-      const p = (kind === 'e' ? G.E : kind === 'h' ? G.H : G.V)[id];
+      const p = (kind === 'e' || kind === 'ship' ? G.E : kind === 'h' ? G.H : G.V)[id];
+      if (kind === 'ship') {
+        const ghost = fleetShip(null,true);
+        ghost.position.set(p.x,.06,p.z);
+        ghost.rotation.y = Math.PI/2-p.ang;
+        spotG.add(ghost);
+      }
       const hit = new T.Mesh(area,hitMaterial);
       hit.position.set(p.x,kind === 'e' ? .3 : kind === 'h' ? .34 : .36,p.z);
       hit.rotation.y = kind === 'e' ? -p.ang : kind === 'h' ? Math.PI/6 : 0;
@@ -1615,10 +1785,11 @@
     spotsSettled = true;
     for (const hit of spots) {
       const data = hit.userData, kind = data.kind;
-      const k = reducedMotion.matches ? 1 : sstep(0,.38,simTime-data.born);
+      const k = reducedMotion.matches || kind==='ship' ? 1 : sstep(0,.38,simTime-data.born);
       if (k < 1) spotsSettled = false;
       data.active = k > 0;
       if (!data.active) continue;
+      if (kind === 'ship') continue;
       markerPose.position.copy(hit.position);
       markerPose.rotation.set(kind === 'c' || kind === 'h' ? Math.PI/2 : 0,kind === 'e' ? hit.rotation.y : 0,0);
       markerPose.scale.setScalar(k);
@@ -1938,7 +2109,7 @@
     el.addEventListener('pointermove', e => {
       if (!aim || !aim.drag || e.pointerId !== aim.drag.id) return;
       const p = ground(e); if (!p) return;
-      let x = p.x + aim.drag.dx, z = p.z + aim.drag.dz; const d = Math.hypot(x, z); if (d > 4.2) { x *= 4.2 / d; z *= 4.2 / d; }
+      let x = p.x + aim.drag.dx, z = p.z + aim.drag.dz; const d = Math.hypot(x, z); const limit = st0?.lindon ? 8.6 : 4.2; if (d > limit) { x *= limit / d; z *= limit / d; }
       eye.mv = (eye.mv || 0) + 1; eyeAt(x, z);
       const H = G.H[nearestHex(x, z, aim.ids)];
       aim.near = Math.hypot(H.x - x, H.z - z) < 1.2;
@@ -2171,7 +2342,12 @@
     pieceG.children.forEach(o => { const b = o.userData.banner; if (b) b.rotation.y = yaw - o.rotation.y; });
     seaTime.value = simTime;
     pulses.forEach(p => {
-      if (p.boat) { p.boat.position.y = Math.sin(t * 1.6 + p.boat.userData.bob) * 0.03; p.boat.rotation.z = Math.sin(t * 1.3 + p.boat.userData.bob) * 0.08; }
+      if (p.boat) {
+        const hull = p.anchor || p.boat;
+        const {x,z} = hull.position;
+        hull.position.y = boatHeight(x,z,simTime);
+        p.boat.rotation.z = Math.sin(simTime*1.3+p.boat.userData.bob)*.067;
+      }
       else if (p.sprite) { const k = 0.75 + Math.sin(t * 2.3) * 0.25 + Math.sin(t * 7.1) * 0.05, f = p.morgul && morgul ? morgul.f : 0; p.mat.opacity = Math.min(1, k + f); p.sprite.scale.setScalar((0.4 + k * 0.14) * (1 + f * 1.6)); }
       else p.o.emissiveIntensity = p.base + Math.sin(t * p.sp) * p.amp;
     });
@@ -2241,7 +2417,11 @@
   }
   function previewPiece(fid, kind) { return makePiece(fid, kind); }
   let lowFx = false;
-  function setQuality(low) { lowFx = !!low; if (!renderer) return; renderer.shadowMap.enabled = !low; sunL.castShadow = !low; nextShadow = 0; prCur = low ? 1 : Math.min(window.devicePixelRatio || 1, prMax); renderer.setPixelRatio(prCur); resize(); scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => (m.needsUpdate = true)); }); }
+  function setQuality(low) {
+    lowFx = !!low;
+    if (ocean) ocean.water.material.uniforms.detail.value = lowFx ? 0 : 1;
+    if (!renderer) return;
+    renderer.shadowMap.enabled = !low; sunL.castShadow = !low; nextShadow = 0; prCur = low ? 1 : Math.min(window.devicePixelRatio || 1, prMax); renderer.setPixelRatio(prCur); resize(); scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => (m.needsUpdate = true)); }); }
   function idle(on) { controls.autoRotate = !!on; controls.autoRotateSpeed = 0.6; }
   function busyUntil() { return busyT; }
   function introOn() { return !!intro; }

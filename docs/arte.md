@@ -1,5 +1,11 @@
 # Arte del juego
 
+## Los Puertos Grises (27-12-2026)
+
+Se conservan los GLB originales y los terrenos del tablero. Los barcos de travesía usan `assets/models/barco.glb` con tinte y estandarte del reino. El modelo de puerto mantiene su rótulo de intercambio. Una silueta dorada indica la colocación previa. El botón Barco usa un SVG integrado sobre el fondo del dock. Validar color, tamaño y contraste en móvil.
+
+El mar combina dos oleajes oblicuos. En aguas abiertas destacan las crestas y los reflejos cálidos. En los bajíos la espuma sigue la playa y se disuelve por tramos. La altura de los cascos acompaña al oleaje. Se reutilizan el barco y la textura de normales que genera el juego.
+
 Cómo llega arte nuevo: el usuario lo sube a `assets/entrada/` (desde la web de GitHub) y pide integrarlo. El agente lo procesa, lo coloca en su carpeta, actualiza esta tabla y borra la entrada.
 
 ## Ya integrado (carpeta `assets/`)

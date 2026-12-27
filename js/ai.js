@@ -1,6 +1,6 @@
 /* IA heurística para la Tierra Media */
 (function (root) {
-  const R = root.Rules, G = R.G, RES = R.RES;
+  const R = root.Rules, RES = R.RES;
 
   // La intensidad depende del tablero inmutable, también al reanudar.
   const profiles = {
@@ -16,13 +16,13 @@
     return .85 + ((st.hexes[p].n * 7 + st.hexes[p+4].n * 3) % 17) * .018;
   }
   function pressure(st,p,v) {
-    return G.V[v].edges.filter(e => st.r[e] !== undefined && st.r[e] !== p).length;
+    return R.graph(st).V[v].edges.filter(e => st.r[e] !== undefined && st.r[e] !== p).length;
   }
 
   function vertexScore(st, p, v, early) {
     const style = profile(st,p), k = intensity(st,p);
     let s = 0; const seen = new Set();
-    G.V[v].hexes.forEach(hi => {
+    R.graph(st).V[v].hexes.forEach(hi => {
       if (hi === st.robber) return;
       const h = st.hexes[hi], r = R.TRES[h.t]; if (!r) return;
       const pip = R.PIPS(h.n);
@@ -32,11 +32,16 @@
       s += pip * (w + k * (style[r] || 0));
       if (!seen.has(r)) { seen.add(r); s += 1.2; }
     });
+    if (st.lindon) {
+      // Dar valor a los accesos sin sacrificar la producción inicial.
+      if (R.graph(st).crossings.some(c => c.a === v)) s += early ? 2.25 : 2;
+      if (R.island(v) && !R.colonies(st,p).has(R.island(v))) s += 10;
+    }
     // diversidad respecto a lo que ya produce
     const have = produced(st, p);
     seen.forEach(r => { if (!have.has(r)) s += 1.5 + k * (style.diversity || 0); });
     st.ports.forEach(pt => {
-      const e = G.E[pt.e];
+      const e = R.graph(st).E[pt.e];
       if (e.a === v || e.b === v) {
         const useful = pt.type === 'any' || have.has(pt.type) || seen.has(pt.type);
         s += (pt.type === 'any' ? 1 : useful ? 2 : .5) + (useful ? k * (style.port || 0) : 0);
@@ -47,7 +52,7 @@
   }
   function produced(st, p) {
     const s = new Set();
-    for (const v in st.b) if (st.b[v].p === p) G.V[v].hexes.forEach(hi => { const r = R.TRES[st.hexes[hi].t]; if (r) s.add(r); });
+    for (const v in st.b) if (st.b[v].p === p) R.graph(st).V[v].hexes.forEach(hi => { const r = R.TRES[st.hexes[hi].t]; if (r) s.add(r); });
     return s;
   }
   const best = (arr, f) => { let b = null, bs = -1e9; arr.forEach(x => { const s = f(x); if (s > bs) { bs = s; b = x; } }); return b; };
@@ -55,15 +60,15 @@
   /* camino hacia el mejor hueco libre */
   function roadTarget(st, p) {
     const startV = new Set();
-    for (const e in st.r) if (st.r[e] === p) { const E = G.E[e]; [E.a, E.b].forEach(v => { if (!st.b[v] || st.b[v].p === p) startV.add(v); }); }
+    for (const e in st.r) if (st.r[e] === p && !R.graph(st).E[e].sea) { const E = R.graph(st).E[e]; [E.a, E.b].forEach(v => { if (!st.b[v] || st.b[v].p === p) startV.add(v); }); }
     for (const v in st.b) if (st.b[v].p === p) startV.add(+v);
     const dist = {}, first = {}, q = [];
     startV.forEach(v => { dist[v] = 0; q.push(v); });
     while (q.length) {
       const v = q.shift(); if (dist[v] >= 3) continue;
-      for (const e of G.V[v].edges) {
-        if (st.r[e] !== undefined) continue;
-        const E = G.E[e], o = E.a === v ? E.b : E.a;
+      for (const e of R.graph(st).V[v].edges) {
+        if (st.r[e] !== undefined || R.graph(st).E[e].sea) continue;
+        const E = R.graph(st).E[e], o = E.a === v ? E.b : E.a;
         if (dist[o] !== undefined) continue;
         if (st.b[o] && st.b[o].p !== p) continue;
         dist[o] = dist[v] + 1; first[o] = dist[v] === 0 ? e : first[v]; q.push(o);
@@ -89,6 +94,16 @@
     return bv === null ? null : first[bv];
   }
 
+  function shipTarget(st,p) {
+    if (!st.lindon) return null;
+    const legal = R.legalShips(st,p);
+    const reached = R.colonies(st,p);
+    const open = R.graph(st).crossings.filter(c => !reached.has(R.island(c.b)) &&
+      c.legs.some(id => legal.includes(id)));
+    const route = best(open, c => (st.r[c.legs[0]] === p ? 20 : 0) + vertexScore(st,p,c.b,false));
+    return route ? route.legs.find(id => legal.includes(id)) : null;
+  }
+
   function goal(st, p) {
     const pl = st.players[p];
     const cities = R.legalCities(st, p).length, spots = R.legalSettlements(st, p).length;
@@ -98,6 +113,7 @@
     if (style.city && cities && pl.res.ore && pl.res.wheat) return 'city';
     if (cities && (pl.res.ore >= 2 || pl.res.wheat >= 2)) return 'city';
     if (spots && R.count(st, p, 's') < 5) return 'settlement';
+    if (shipTarget(st,p) !== null && R.count(st,p,'s') < 5) return 'ship';
     if (R.roadsOf(st, p) < 15 && roadTarget(st, p) !== null) return 'road';
     if (cities) return 'city';
     if (st.deck.length) return 'dev';
@@ -141,8 +157,8 @@
       }
       const roads = R.legalRoads(st, p);
       const e = best(roads, e => {
-        const E = G.E[e], o = E.a === st.setup.last ? E.b : E.a;
-        return Math.max(0, ...G.V[o].adj.filter(v => R.freeVertex(st, v)).map(v => vertexScore(st, p, v, true))) + Math.random() * 0.2;
+        const E = R.graph(st).E[e], o = E.a === st.setup.last ? E.b : E.a;
+        return Math.max(0, ...R.graph(st).V[o].adj.filter(v => R.freeVertex(st, v)).map(v => vertexScore(st, p, v, true))) + Math.random() * 0.2;
       });
       return { t: 'place', kind: 'road', id: e };
     }
@@ -153,7 +169,7 @@
     switch (st.phase) {
       case 'roll': {
         if (usable('knight')) {
-          const hurt = G.H[st.robber].v.some(v => st.b[v] && st.b[v].p === p);
+          const hurt = R.graph(st).H[st.robber].v.some(v => st.b[v] && st.b[v].p === p);
           if (hurt || profile(st,p).army || st.la.p !== p) return { t: 'playDev', card: 'knight' };
         }
         return { t: 'roll' };
@@ -182,6 +198,10 @@
     const cities = R.legalCities(st,p), spots = R.legalSettlements(st,p);
     const city = cities.length && R.afford(pl,R.COST.city);
     const town = spots.length && R.afford(pl,R.COST.settlement);
+    if (st.lindon && town) {
+      const landing = spots.find(v => R.island(v) && !R.colonies(st,p).has(R.island(v)));
+      if (landing !== undefined) return {t:'build',kind:'settlement',id:landing};
+    }
     if (points >= 9 && (city || town))
       return { t:'build', kind:city ? 'city' : 'settlement', id:city ? cities[0] : spots[0] };
     if (points >= 8) {
@@ -228,7 +248,7 @@
       if (picks.length === 2) return { t: 'playDev', card: 'plenty', res: picks };
     }
     if (usable('road') && roadTarget(st, p) !== null && R.roadsOf(st, p) < 14) return { t: 'playDev', card: 'road' };
-    if (usable('knight') && G.H[st.robber].v.some(v => st.b[v] && st.b[v].p === p)) return { t: 'playDev', card: 'knight' };
+    if (usable('knight') && R.graph(st).H[st.robber].v.some(v => st.b[v] && st.b[v].p === p)) return { t: 'playDev', card: 'knight' };
 
     // construir
     if (city)
@@ -241,6 +261,10 @@
       if (id != null) return { t:'build',kind:'road',id };
     }
     const g = goal(st, p);
+    if (st.lindon && !spots.length && R.count(st,p,'s') < 5 && R.afford(pl,R.COST.ship)) {
+      const id = shipTarget(st,p);
+      if (id !== null) return {t:'build',kind:'ship',id};
+    }
     if (R.afford(pl, R.roadCost(pl)) && (g === 'road' || (!spots.length && R.cards(pl) > 5))) {
       const e = roadTarget(st, p);
       if (e !== null && R.legalRoads(st, p).includes(e)) return { t: 'build', kind: 'road', id: e };
@@ -314,7 +338,7 @@
     const leader = st.players.map((_, i) => i).filter(i => i !== p).sort((a, b) => R.vp(st, b) - R.vp(st, a))[0];
     return best(st.hexes.map((_, i) => i).filter(i => i !== st.robber), hi => {
       let s = 0;
-      G.H[hi].v.forEach(v => {
+      R.graph(st).H[hi].v.forEach(v => {
         const b = st.b[v]; if (!b) return;
         const w = (b.k === 'c' ? 2 : 1) * R.PIPS(st.hexes[hi].n);
         if (b.p !== p) s -= affinity(st,p,b.p) / 4;

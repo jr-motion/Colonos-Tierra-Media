@@ -1,5 +1,13 @@
 # Técnico
 
+## Lindon (27-12-2026)
+
+`Rules.graph(st)` selecciona la geometría por estado. Sin `st.lindon` se usa el tablero anterior. Los índices 0–18 son comunes, 19–21 y 22–24 forman las dos islas. Cada travesía aporta un vértice marítimo y dos aristas consecutivas. Las aristas de mar usan `st.r` y la marca `sea` distingue tipos. La bonificación se deriva de las construcciones al cargar. La IA elige cruces abiertos hacia islas nuevas, da prioridad a completar los empezados y separa el cálculo de caminos de tierra.
+
+La escena recalcula el fondo y la textura de profundidad al cambiar de modalidad, libera los anteriores y conserva el material del océano. Se usan puntos instanciados, previsualización dorada y el modelo compartido del barco. Los dados siguen confinados a la isla central.
+
+Pruebas con `node tests/lindon.cjs` y `LINDON=1 VOCES=1 node tests/reinos.js 3 271226`. Repetir con `ALIADOS=1` y sin Lindon. Las cuatro combinaciones cubren 1.440 partidas. Se comprueban acciones, fin de partida y 19 unidades por recurso entre banco y manos. El ensayo a 400 × 820 con renderizador simulado verificó el menú, dos confirmaciones, fundación, recuperación de barcos y puntos y vuelta al tablero clásico. Tras ajustar las distancias se comprobaron por proyección las dos orientaciones y cuatro tamaños. Queda validar WebGL y rendimiento reales en Safari.
+
 ## Maqueta de victoria (26-12-2026)
 
 `frameFinale` sitúa la corona en coordenadas de cámara a 31 unidades durante la segunda mitad de la transición. `EYE_O` sigue fijo. Al salir, `endFinale` recupera la transformación de la torre y retira la clase `maqueta`. La máscara CSS toma como referencia la proyección del centro del tablero. El filtro llega a 5 px en calidad normal y 2 px en ligero. No interviene en la vista 2D ni con movimiento reducido.
@@ -13,7 +21,7 @@
 
 ## Contraluz y celebración (23-12-2026)
 
-Los materiales transparentes se ordenan explícitamente con `renderOrder`. El mar (1) llega a alfa 1 en el horizonte. Se dibujan después los tres velos rojos (2), la corona (3), la niebla frontal (4) y el haz (5). El cielo usa un plano de pantalla al fondo, sin escribir profundidad. La superficie del agua es un disco de anillos con caída parabólica a partir de 6,4 unidades. Su eje de altura local es Z. `approach` guarda la inclinación añadida entre 9,5 y 4,5 unidades de distancia para deshacerla al alejar. La selección permanece en las coordenadas del tablero.
+Los materiales transparentes se ordenan explícitamente con `renderOrder`. El mar (1) es opaco en aguas profundas y se funde con el cielo entre los radios 23 y 46. Se dibujan después los tres velos rojos (2), la corona (3), la niebla frontal (4) y el haz (5). El cielo usa un plano de pantalla al fondo, sin escribir profundidad. La superficie del agua es un disco de anillos con caída parabólica a partir de 6,4 unidades. Su eje de altura local es Z. `approach` guarda la inclinación añadida entre 9,5 y 4,5 unidades de distancia para deshacerla al alejar. La selección permanece en las coordenadas del tablero.
 
 `startFinale` conserva la cámara, el objetivo y el estado de los controles. `seaView` ejecuta la transición de 1,42 segundos con el reloj de la escena y calcula el horizonte por tangencia. El cielo y el agua leen las mismas dos luces que anima `Victoria`. Esta aproximación combina la posición proyectada de los cohetes y las dos corrientes del agua en el shader existente. Los cuatro cohetes comparten un solo objeto `THREE.Points`. Al acabar la última salva o cerrar la ventana se retiran sus buffers y luces. `endFinale` restaura los controles y la cámara.
 
@@ -62,7 +70,9 @@ Pruebas con Three r147, sintaxis de los scripts y 360 partidas con `node tests/r
 
 ## Océano y sombras de la partida (20-12-2026)
 
-En `js/scene.js`, `bedTexture` escribe también la distancia a costa en una textura de un canal de 768 × 768. El shader del mar lee esa distancia y dos muestras de la misma textura de normales con distinta orientación, escala y velocidad. La corriente principal deforma la segunda muestra. La espuma avanza según la distancia a costa y la bruma combina la distancia al centro con la posición de la torre. El material de Barad-dûr desvanece el cuerpo por altura. El reloj de simulación detiene el agua en pausa. Un plano de dos triángulos sustituye la cuadrícula de 80.000, el mar exterior y las dos bandas de espuma. El lecho pasa de 240 a 160 segmentos por lado.
+En `js/scene.js`, `bedSize` deja al menos 4,15 unidades de margen desde los vértices. Arena y profundidad comparten extensión y resolución (20 × 20 y 768 × 768 en clásico, 20 × 26 y 768 × 998 en Lindon). Al cambiar de tablero se actualiza el uniforme `bedSize`. La distancia a costa se satura a 4 unidades. Con `node tests/mar.cjs` se comprueban los bordes, la continuidad entre muestras y la cota del oleaje. En Lindon el salto máximo entre muestras adyacentes pasó de 208 a 4 sobre 255.
+
+La malla tiene 128 sectores y 60 anillos, más densos junto al tablero. El shader de vértices y `boatHeight` comparten las fases de `seaWaves` y el reloj de simulación. El desplazamiento máximo es 0,059, por debajo de los puntos de travesía a 0,075. En calidad reducida se omite la tercera muestra de normales. La espuma, los reflejos y la bruma se calculan sobre la misma superficie.
 
 Con puntero grueso o lado corto inferior a 700 px, la resolución adaptativa parte de un máximo de 1,5. El mapa solar de 1024² se reutiliza durante 1/15 s de simulación, o 1/30 s en la entrada, vuelos y otras animaciones. El modo ligero mantiene las sombras desactivadas. En escritorio el mapa es de 2048².
 
