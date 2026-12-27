@@ -3,6 +3,7 @@
   const RES = ['wood', 'brick', 'sheep', 'wheat', 'ore'];
   const TRES = { forest: 'wood', hills: 'brick', pasture: 'sheep', fields: 'wheat', mountains: 'ore', desert: null };
   const COST = {
+    ship: { wood: 1, sheep: 1 },
     road: { wood: 1, brick: 1 },
     settlement: { wood: 1, brick: 1, sheep: 1, wheat: 1 },
     city: { wheat: 2, ore: 3 },
@@ -20,12 +21,19 @@
     return a;
   }
 
-  /* ---------- geometría fija del tablero ---------- */
-  function geometry() {
+  /* ---------- geometría del tablero ---------- */
+  function geometry(lindon = false) {
     const H = [];
     for (let r = -2; r <= 2; r++) for (let q = -2; q <= 2; q++) {
       if (Math.abs(q + r) > 2) continue;
       H.push({ q, r, x: 1.5 * q, z: S3 * (r + q / 2), v: [], e: [] });
+    }
+    // Las 19 regiones y sus identificadores se conservan en ambos tableros.
+    if (lindon) for (const sign of [-1, 1]) {
+      for (const [q,r] of [[-1,4],[1,3],[0,4]]) {
+        // Desplazamiento de medio hexágono para dejar un canal navegable.
+        H.push({q, r:sign*(r+q/2+.5)-q/2, x:1.5*q, z:sign*S3*(r+q/2+.5), v:[], e:[]});
+      }
     }
     const V = [], E = [], vm = {}, em = {};
     const key = (x, z) => Math.round(x * 100) + ',' + Math.round(z * 100);
@@ -47,16 +55,48 @@
         E[id].hexes.push(hi); h.e.push(id);
       }
     });
+    const crossings = [];
+    if (lindon) {
+      // Cada canal une un embarcadero del continente con una playa.
+      const at = (x,z) => vm[key(x,z*S3)];
+      for (const sign of [-1,1]) for (const side of [-1,1]) for (const outer of [false,true]) {
+        const a = at(side*(outer ? 2.5 : 1), sign*(outer ? 1.5 : 2));
+        const b = at(side*(outer ? 2 : 1), sign*3.5);
+        const mid = V.length;
+        // El giro aleja el casco de las dos puntas de playa de la salida.
+        V.push({id:mid, sea:true, x:(V[a].x+V[b].x)/2+side*(outer ? .52 : .34),
+          z:(V[a].z+V[b].z)/2+sign*.28, edges:[], adj:[], hexes:[]});
+        const lane = {a,b,legs:[]};
+        for (const [from,to] of [[a,mid],[mid,b]]) {
+          const id=E.length;
+          V[from].edges.push(id); V[to].edges.push(id);
+          E.push({id, a:from, b:to, sea:true, hexes:[]});
+          lane.legs.push(id);
+        }
+        crossings.push(lane);
+      }
+    }
     E.forEach(e => {
       e.x = (V[e.a].x + V[e.b].x) / 2; e.z = (V[e.a].z + V[e.b].z) / 2;
       e.ang = Math.atan2(V[e.b].z - V[e.a].z, V[e.b].x - V[e.a].x);
     });
     const hadj = H.map(() => new Set());
     E.forEach(e => { if (e.hexes.length === 2) { hadj[e.hexes[0]].add(e.hexes[1]); hadj[e.hexes[1]].add(e.hexes[0]); } });
-    const coast = E.filter(e => e.hexes.length === 1).sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
-    return { H, V, E, hadj, coast };
+    const coast = E.filter(e => e.hexes.length === 1 && e.hexes[0] < 19).sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
+    return { H, V, E, hadj, coast, crossings };
   }
   const G = geometry();
+  const islands = geometry(true);
+  const graph = st => st.lindon ? islands : G;
+  function island(v) {
+    const h = islands.V[v]?.hexes[0];
+    return h >= 22 ? 2 : h >= 19 ? 1 : 0;
+  }
+  function colonies(st,p) {
+    const reached = new Set();
+    if (st.lindon) for (const v in st.b) if (st.b[v].p === p && island(v)) reached.add(island(v));
+    return reached;
+  }
   const PORT_SLOTS = [0, 3, 7, 10, 13, 17, 20, 23, 27];
 
   /* ---------- partida nueva ---------- */
@@ -83,7 +123,8 @@
     }
     const ptypes = shuffle(['any', 'any', 'any', 'any', 'wood', 'brick', 'sheep', 'wheat', 'ore']);
     const off = Math.floor(Math.random() * 3);
-    const ports = PORT_SLOTS.map((s, i) => ({ e: G.coast[(s + off) % 30].id, type: ptypes[i] }));
+    const slots = opts?.lindon ? [0,3,7,11,14,17,22,26,28] : PORT_SLOTS;
+    const ports = slots.map((s, i) => ({ e: G.coast[(s + (opts?.lindon ? 0 : off)) % 30].id, type: ptypes[i] }));
     const deck = shuffle([].concat(Array(14).fill('knight'), Array(2).fill('road'), Array(2).fill('plenty'), Array(2).fill('monopoly'), Array(5).fill('vp')));
     const n = seats.length;
     const players = seats.map(s => ({
@@ -104,6 +145,13 @@
       lr: { p: -1, len: 0 }, la: { p: -1, n: 0 }, trade: null, log: [], ev: [], winner: -1,
       balanced: !!(opts && opts.balanced)
     };
+    if (opts?.lindon) {
+      st.lindon = true;
+      for (const types of [['forest','pasture','mountains'],['fields','hills','pasture']]) {
+        const values = shuffle([5,9,10]);
+        shuffle(types).forEach((t,i) => st.hexes.push({t,n:values[i]}));
+      }
+    }
     if(opts?.allies) players.forEach(pl=>{pl.ally={last:-1,turn:-1,shield:false,road:false}});
     log(st, 'Comienza la partida. Cada jugador coloca un poblado y un camino.');
     return st;
@@ -117,12 +165,13 @@
   function pay(st, p, c) { for (const r in c) { st.players[p].res[r] -= c[r]; st.bank[r] += c[r]; } }
   const pname = (st, p) => st.players[p].name;
   const count = (st, p, k) => Object.values(st.b).filter(b => b.p === p && b.k === k).length;
-  const roadsOf = (st, p) => Object.values(st.r).filter(x => x === p).length;
+  const roadsOf = (st, p) => Object.keys(st.r).filter(e => st.r[e] === p && !graph(st).E[e].sea).length;
   function owned(st, k) { return Object.keys(st.b).filter(v => st.b[v].k === k); }
 
   function vp(st, p, hidden) {
     let v = 0;
     for (const id in st.b) if (st.b[id].p === p) v += st.b[id].k === 'c' ? 2 : 1;
+    if (st.lindon) v += colonies(st,p).size;
     if (st.lr.p === p) v += 2;
     if (st.la.p === p) v += 2;
     if (hidden) v += st.players[p].dev.filter(d => d.k === 'vp').length;
@@ -132,7 +181,7 @@
   function portsOf(st, p) {
     const s = new Set();
     st.ports.forEach(pt => {
-      const e = G.E[pt.e];
+      const e = graph(st).E[pt.e];
       if ((st.b[e.a] && st.b[e.a].p === p) || (st.b[e.b] && st.b[e.b].p === p)) s.add(pt.type);
     });
     return s;
@@ -140,31 +189,43 @@
   function rate(st, p, r) { const s = portsOf(st, p); return s.has(r) ? 2 : s.has('any') ? 3 : 4; }
 
   /* ---------- legalidad ---------- */
-  function freeVertex(st, v) { return !st.b[v] && G.V[v].adj.every(a => !st.b[a]); }
-  function touchesRoad(st, p, v) { return G.V[v].edges.some(e => st.r[e] === p); }
+  function freeVertex(st, v) { return !st.b[v] && !graph(st).V[v].sea && graph(st).V[v].adj.every(a => !st.b[a]); }
+  function touchesRoad(st, p, v) { return graph(st).V[v].edges.some(e => st.r[e] === p); }
 
   function legalSettlements(st, p) {
     const setup = st.phase === 'setup';
     if (!setup && count(st, p, 's') >= LIMIT.settlement) return [];
-    return G.V.filter(v => freeVertex(st, v.id) && (setup || touchesRoad(st, p, v.id))).map(v => v.id);
+    return graph(st).V.filter(v => freeVertex(st, v.id) && (setup ? v.id < G.V.length : touchesRoad(st, p, v.id))).map(v => v.id);
   }
   function roadOk(st, p, e) {
     if (st.r[e] !== undefined) return false;
-    const E = G.E[e];
+    const E = graph(st).E[e];
+    if (E.sea) return false;
     return [E.a, E.b].some(v => {
       const b = st.b[v];
       if (b && b.p === p) return true;
       if (b && b.p !== p) return false;
-      return G.V[v].edges.some(x => x !== e && st.r[x] === p);
+      return graph(st).V[v].edges.some(x => x !== e && !graph(st).E[x].sea && st.r[x] === p);
     });
   }
   function legalRoads(st, p) {
     if (st.phase === 'setup') {
       const v = st.setup.last; if (v === null) return [];
-      return G.V[v].edges.filter(e => st.r[e] === undefined);
+      return graph(st).V[v].edges.filter(e => !graph(st).E[e].sea && st.r[e] === undefined);
     }
     if (roadsOf(st, p) >= LIMIT.road) return [];
-    return G.E.filter(e => roadOk(st, p, e.id)).map(e => e.id);
+    return graph(st).E.filter(e => roadOk(st, p, e.id)).map(e => e.id);
+  }
+  // La travesía parte de un poblado o ciudad propios y no admite atajos.
+  function legalShips(st, p) {
+    if (!st.lindon || st.phase !== 'main') return [];
+    const result = [];
+    for (const {a,b,legs:[first,last]} of islands.crossings) {
+      if (st.b[a]?.p !== p || !freeVertex(st,b)) continue;
+      if (st.r[first] == null) result.push(first);
+      else if (st.r[first] === p && st.r[last] == null) result.push(last);
+    }
+    return result;
   }
   function legalCities(st, p) {
     if (count(st, p, 'c') >= LIMIT.city) return [];
@@ -174,20 +235,21 @@
   /* ---------- camino más largo / mayor ejército ---------- */
   function longest(st, p) {
     let best = 0;
-    const dfs = (v, used) => {
+    const dfs = (v, used, sea) => {
       let m = 0;
-      for (const e of G.V[v].edges) {
+      for (const e of graph(st).V[v].edges) {
         if (st.r[e] !== p || used.has(e)) continue;
-        const E = G.E[e], o = E.a === v ? E.b : E.a;
+        const E = graph(st).E[e], o = E.a === v ? E.b : E.a;
+        if (sea !== undefined && sea !== !!E.sea && st.b[v]?.p !== p) continue;
         const blk = st.b[o] && st.b[o].p !== p;
         used.add(e);
-        m = Math.max(m, 1 + (blk ? 0 : dfs(o, used)));
+        m = Math.max(m, 1 + (blk ? 0 : dfs(o, used, !!E.sea)));
         used.delete(e);
       }
       return m;
     };
     const starts = new Set();
-    for (const e in st.r) if (st.r[e] === p) { starts.add(G.E[e].a); starts.add(G.E[e].b); }
+    for (const e in st.r) if (st.r[e] === p) { starts.add(graph(st).E[e].a); starts.add(graph(st).E[e].b); }
     starts.forEach(v => { best = Math.max(best, dfs(v, new Set())); });
     return best;
   }
@@ -219,7 +281,7 @@
     st.hexes.forEach((h, hi) => {
       if (h.n !== roll || hi === st.robber) return;
       const r = TRES[h.t]; if (!r) return;
-      G.H[hi].v.forEach(v => {
+      graph(st).H[hi].v.forEach(v => {
         const b = st.b[v]; if (!b) return;
         const q = b.k === 'c' ? 2 : 1;
         want[r][b.p] = (want[r][b.p] || 0) + q;
@@ -243,7 +305,7 @@
 
   function stealTargets(st, p) {
     const s = new Set();
-    G.H[st.robber].v.forEach(v => { const b = st.b[v]; if (b && b.p !== p && cards(st.players[b.p]) > 0) s.add(b.p); });
+    graph(st).H[st.robber].v.forEach(v => { const b = st.b[v]; if (b && b.p !== p && cards(st.players[b.p]) > 0) s.add(b.p); });
     return [...s];
   }
   // Memoria dirigida. Un único saldo por pareja, con semivida de dos rondas.
@@ -357,7 +419,7 @@
         ev(st, { k: 'build', kind: 's', id: a.id, p });
         if (st.setup.i >= st.players.length) {
           const got = [];
-          G.V[a.id].hexes.forEach(hi => { const r = TRES[st.hexes[hi].t]; if (r) { pl.res[r]++; st.bank[r]--; got.push(RES_NAME[r]); } });
+          graph(st).V[a.id].hexes.forEach(hi => { const r = TRES[st.hexes[hi].t]; if (r) { pl.res[r]++; st.bank[r]--; got.push(RES_NAME[r]); } });
           if (got.length) log(st, `${pl.name} recibe ${got.join(', ')}.`);
         }
         return null;
@@ -401,7 +463,7 @@
         if (a.hex === st.robber || !st.hexes[a.hex]) return 'Elige otra región.';
         st.robber = a.hex;
         if (TRES[st.hexes[a.hex].t]) {
-          const blocked = new Set(G.H[a.hex].v.map(v => st.b[v]?.p));
+          const blocked = new Set(graph(st).H[a.hex].v.map(v => st.b[v]?.p));
           for (const q of blocked) if (q != null) remember(st, q, p, -.35);
         }
         ev(st, { k: 'robber', hex: a.hex });
@@ -469,7 +531,16 @@
       }
       case 'build': {
         const kind = a.kind;
-        if (kind === 'road') {
+        if (kind === 'ship') {
+          if (!legalShips(st,p).includes(a.id)) return 'Travesía no disponible.';
+          if (!afford(pl,COST.ship)) return 'Necesitas una madera y una lana.';
+          pay(st,p,COST.ship);
+          st.r[a.id] = p;
+          ev(st,{k:'build',kind:'ship',id:a.id,p});
+          log(st, pl.name + (islands.V[islands.E[a.id].b].sea ?
+            ' abre una ruta marítima.' : ' llega a la isla. Ya puede fundar un poblado.'));
+          updateLongest(st);
+        } else if (kind === 'road') {
           if (!afford(pl, roadCost(pl))) return 'Necesitas madera y arcilla.';
           if (!legalRoads(st, p).includes(a.id)) return 'Camino no válido.';
           pay(st, p, roadCost(pl)); if(pl.ally)pl.ally.road=false; st.r[a.id] = p;
@@ -479,11 +550,13 @@
         } else if (kind === 'settlement') {
           if (!afford(pl, COST.settlement)) return 'Faltan recursos para el poblado.';
           if (!legalSettlements(st, p).includes(a.id)) return 'Ahí no se puede fundar.';
-          const rivals = new Set(G.V[a.id].edges.map(e => st.r[e]));
+          const rivals = new Set(graph(st).V[a.id].edges.map(e => st.r[e]));
           for (const q of rivals) if (q != null) remember(st, q, p, -.5);
+          const firstLanding = st.lindon && island(a.id) && !colonies(st,p).has(island(a.id));
           pay(st, p, COST.settlement); st.b[a.id] = { p, k: 's' };
           ev(st, { k: 'build', kind: 's', id: a.id, p });
           log(st, `${pl.name} funda un poblado.`);
+          if (firstLanding) log(st, pl.name + ' coloniza una isla nueva y gana 1 punto adicional.');
           updateLongest(st);
         } else if (kind === 'city') {
           if (!afford(pl, COST.city)) return 'Necesitas 2 de trigo y 3 de mineral.';
@@ -599,7 +672,7 @@
   }
 
   root.Rules = {
-    canAlly, roadCost, RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
+    graph, island, colonies, legalShips, canAlly, roadCost, RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
     relation, legalSettlements, legalRoads, legalCities, stealTargets, longest, waiting, count, roadsOf, freeVertex
   };
 })(typeof window !== 'undefined' ? window : globalThis);

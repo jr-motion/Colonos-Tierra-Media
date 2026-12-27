@@ -24,7 +24,7 @@ const lights = {tint:{value:new T.Color()},flash:{value:[new T.Vector4(),new T.V
 const ocean = {lights,water:new T.Mesh()};
 const EYE_O=new T.Vector3(0,6.4,-10.2), tower={g:new T.Group()};
 tower.g.position.copy(EYE_O);
-const env = {T,tower,EYE_O,camera,controls,scene,ocean,clamp:T.MathUtils.clamp,aim:null,
+const env = {G:{crossings:[]},T,tower,EYE_O,camera,controls,scene,ocean,clamp:T.MathUtils.clamp,aim:null,
   running:true,reducedMotion:matchMedia(),simTime:0,viewportHeight:820,
   sequence:null,intro:null,lowFx:false,shadowHex:{hex:-1},hexCaps:[],
   container:{style:{setProperty(k,v){this[k]=v;}},classList:{toggle(k,v){this[k]=v;}}},

@@ -20,7 +20,7 @@ Todas son opcionales: el juego base sigue siendo el Catan base exacto (ver `deci
 |---|---|---|---|---|
 | 1 | Aliados de la Tierra Media | Helpers of Catan | Bajo | Implementada en local |
 | 2 | Ampliación 5-6 jugadores | Ampliación 5-6 | Bajo | Idea |
-| 3 | Los Puertos Grises | Navegantes | Medio | Idea |
+| 3 | Los Puertos Grises | Navegantes | Medio | Fase 1 local |
 | 4 | Mazo de Presagios (variante) | Mazo de eventos | Bajo | Idea, en duda |
 | 5 | Escenarios | Mercaderes y Bárbaros | Medio por escenario | Idea |
 | 6 | Corsarios de Umbar | Exploradores y Piratas | Alto | Idea |
@@ -38,12 +38,10 @@ Se activa al crear una partida contra la máquina. Cada reino tiene tres figuras
 - **Interfaz**: 6 marcadores en el móvil no caben en una fila: hay que rediseñarlos.
 - **Arte**: ya existen los 6 reinos; faltan figuras (Caras Galadhon, Orthanc, Montaña Solitaria).
 
-### 3. Los Puertos Grises (Navegantes)
-- **Qué es**: islas, barcos (los caminos del mar), oro y niebla por descubrir.
-- **IA**: tiene que aprender a navegar y a explorar.
-- **Interfaz**: tablero más grande; la cámara debe encuadrarlo en el móvil.
-- **Arte**: loseta de oro, barco .glb, loseta de niebla.
-- **A favor**: aprovecha el agua 3D.
+### 3. Los Puertos Grises
+- **Las costas de Lindon** ya se puede seleccionar contra la máquina. Dos islas de tres losetas, ocho travesías de dos barcos, colonización, guardado e IA. Compatible con Aliados.
+- **Siguiente revisión**. Probar en iPhone el acceso a los canales, el rendimiento y el premio de colonización antes de ampliar el mapa.
+- **Ideas para después**. Oro, exploración con niebla, rutas libres, movimiento de barcos y otros archipiélagos. El modo online sigue fuera de esta fase.
 
 ### 4. Mazo de Presagios (variante)
 - **Qué es**: 36 cartas en lugar de los dados, con las proporciones exactas del 2 al 12 y un evento temático en algunas (tormenta en el Anduin, fiesta en la Comarca…). Menos rachas de suerte.

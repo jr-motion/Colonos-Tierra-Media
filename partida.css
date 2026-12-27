@@ -244,3 +244,11 @@ body:has(.modal.on .pelicula) :is(#hud,#logp,#fx,#eye,#banner,#toast){visibility
 .guideLayer .btn{min-width:155px}
 #hand .card img{transition:filter .16s}
 @media(prefers-reduced-motion:reduce){#hand .card img{transition:none}}
+
+/* Las costas de Lindon */
+#hud #actions.maritime{grid-template-columns:repeat(8,minmax(0,1fr));gap:.5%}
+#actions .act[data-act=ship]{background-image:url(assets/ui/juego/dock.webp);background-size:100% 100%}
+#actions .act[data-act=ship] svg{width:100%;height:100%;display:block;pointer-events:none}
+#hud #status:has([data-x=launch]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px}
+#hud #status [data-x=launch]{min-height:40px}
+.local .dlcControls [data-a=lindon]{font-size:clamp(15px,4.7cqw,18px)}

@@ -1,5 +1,13 @@
 # Técnico
 
+## Lindon (27-12-2026)
+
+`Rules.graph(st)` selecciona la geometría por estado. Sin `st.lindon` se usa el tablero anterior. Los índices 0–18 son comunes, 19–21 y 22–24 forman las dos islas. Cada travesía aporta un vértice marítimo y dos aristas consecutivas. Las aristas de mar usan `st.r` y la marca `sea` distingue tipos. La bonificación se deriva de las construcciones al cargar. La IA elige cruces abiertos hacia islas nuevas, da prioridad a completar los empezados y separa el cálculo de caminos de tierra.
+
+La escena recalcula el fondo y la textura de profundidad al cambiar de modalidad, libera los anteriores y conserva el material del océano. Se usan puntos instanciados, previsualización dorada y el modelo compartido del barco. Los dados siguen confinados a la isla central.
+
+Pruebas con `node tests/lindon.cjs` y `LINDON=1 VOCES=1 node tests/reinos.js 3 271226`. Repetir con `ALIADOS=1` y sin Lindon. Las cuatro combinaciones cubren 1.440 partidas. Se comprueban acciones, fin de partida y 19 unidades por recurso entre banco y manos. El ensayo a 400 × 820 con renderizador simulado verificó el menú, dos confirmaciones, fundación, recuperación de barcos y puntos y vuelta al tablero clásico. Tras ajustar las distancias se comprobaron por proyección las dos orientaciones y cuatro tamaños. Queda validar WebGL y rendimiento reales en Safari.
+
 ## Maqueta de victoria (26-12-2026)
 
 `frameFinale` sitúa la corona en coordenadas de cámara a 31 unidades durante la segunda mitad de la transición. `EYE_O` sigue fijo. Al salir, `endFinale` recupera la transformación de la torre y retira la clase `maqueta`. La máscara CSS toma como referencia la proyección del centro del tablero. El filtro llega a 5 px en calidad normal y 2 px en ligero. No interviene en la vista 2D ni con movimiento reducido.

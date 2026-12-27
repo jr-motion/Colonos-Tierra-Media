@@ -160,12 +160,12 @@
         }
         if (e.k === 'steal') harm(e.from, e.p, 'raid', 6);
         if (e.k === 'robber' && R.TRES[st.hexes[e.hex].t]) {
-          const victims = new Set(R.G.H[e.hex].v.map(v => st.b[v]?.p));
+          const victims = new Set(R.graph(st).H[e.hex].v.map(v => st.b[v]?.p));
           for (const q of victims) if (q !== before.cur && !events.some(x => x.k === 'steal' && x.from === q))
             harm(q, before.cur, 'raid', 5);
         }
         if (e.k === 'build' && e.kind === 's') {
-          for (const q of new Set(R.G.V[e.id].edges.map(i => st.r[i])))
+          for (const q of new Set(R.graph(st).V[e.id].edges.map(i => st.r[i])))
             if (q !== e.p) harm(q, e.p, 'block', 6);
         }
       }

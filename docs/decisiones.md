@@ -1,5 +1,13 @@
 # Decisiones
 
+## Los Puertos Grises · Las costas de Lindon (27-12-2026)
+
+Escenario opcional contra la máquina. Se puede combinar con Aliados. Conserva los 10 puntos de victoria, el banco de 19 por tipo, las 19 losetas centrales y los nueve puertos. Los puertos se separan de los canales de navegación. La colocación inicial se limita a la isla central para que haya que navegar.
+
+Hay dos islas productivas de tres regiones y cuatro travesías fijas a cada una. Se empieza en un poblado o ciudad propios y cada tramo cuesta una madera y una lana. Tras el segundo se puede pagar un poblado en la orilla de destino si sigue libre y cumple la distancia. Un rival que llegue antes puede bloquear el desembarco. No se puede fundar en el mar ni saltar de barco a camino sin una construcción propia. Los barcos suman a la Gran Ruta, no gastan caminos y quedan fuera de sus descuentos y cartas gratuitas.
+
+El primer asentamiento de cada jugador en cada isla concede un punto adicional. Se conserva al subirlo a ciudad y no se repite al fundar de nuevo en esa isla. Es un incentivo provisional para compensar dos barcos. La selección de un barco requiere confirmación para evitar gastos accidentales en pantalla pequeña. Los trayectos fijos acotan la primera prueba y dejan libre el resto del mar.
+
 ## Encuadre de victoria (26-12-2026)
 
 La corona original reaparece al fondo a la izquierda durante la bajada de cámara. Se mantiene la animación del iris y se apaga el haz de selección para que no compita con los fuegos. El efecto de maqueta se limita a la victoria. Una máscara gradual sustituye al desenfoque óptico por profundidad para evitar otra pasada de renderizado de la escena en móvil.

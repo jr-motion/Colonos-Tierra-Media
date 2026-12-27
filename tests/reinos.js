@@ -10,7 +10,7 @@ function combinations(pool, n) {
 function simulate(seats, seed, totals) {
   // Generador reproducible, solo en este proceso de prueba.
   Math.random = () => (seed = (Math.imul(seed,1664525) + 1013904223) >>> 0) / 4294967296;
-  const st = R.newGame(seats.map(faction => ({name:faction,faction,ai:true})), {balanced:false,allies:process.env.ALIADOS==="1"});
+  const st = R.newGame(seats.map(faction => ({name:faction,faction,ai:true})), {balanced:false,lindon:process.env.LINDON==='1',allies:process.env.ALIADOS==="1"});
   const observe = process.env.VOCES && Voces.create(R,st);
   const mem = seats.map(() => ({}));
   const stats = seats.map(() => ({partidas:1, gana:0, ofertas:0, acuerdos:0, recibidas:0, ruta:0, ejercito:0, caminos:0, poblados:0, ciudades:0, cartas:0, puertos:0, banca:0, conPuerto:0, disputas:0, cortes:0, variedad:0, turnos:0}));
@@ -26,7 +26,7 @@ function simulate(seats, seed, totals) {
     }
     if (a.t === 'buyDev') s.cartas++;
     if (a.t === 'build' && a.kind === 'settlement') {
-      const owners = R.G.V[a.id].edges.map(e=>st.r[e]).filter(o=>o!=null && o!==p);
+      const owners = R.graph(st).V[a.id].edges.map(e=>st.r[e]).filter(o=>o!=null && o!==p);
       if (owners.length) s.disputas++;
       if (new Set(owners).size < owners.length) s.cortes++;
     }
@@ -36,7 +36,7 @@ function simulate(seats, seed, totals) {
     if (a.t === 'place' && a.kind === 'settlement') {
       const types = new Set();
       for (const v in st.b) if (st.b[v].p === p)
-        for (const h of R.G.V[v].hexes) types.add(R.TRES[st.hexes[h].t]);
+        for (const h of R.graph(st).V[v].hexes) types.add(R.TRES[st.hexes[h].t]);
       s.variedad=R.RES.filter(r=>types.has(r)).length;
     }
     for (const r of R.RES) {
@@ -53,6 +53,10 @@ function simulate(seats, seed, totals) {
     s.caminos=R.roadsOf(st,p);
     s.poblados=R.count(st,p,'s');
     s.ciudades=R.count(st,p,'c');
+    if (st.lindon) {
+      s.barcos=Object.keys(st.r).filter(e=>R.graph(st).E[e].sea && st.r[e]===p).length;
+      s.islas=R.colonies(st,p).size;
+    }
     s.puertos=R.portsOf(st,p).size;
     s.turnos=st.turn;
     const t=totals[f] ||= {};
