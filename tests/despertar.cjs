@@ -24,14 +24,14 @@ for(let [i,h] of state.hexes.entries()){
  if(h.n){const m=new T.Mesh(new T.BoxGeometry(),[null,new T.MeshStandardMaterial()]);m.userData.rest=.33;tokens[i]=m}
 }
 const morgul={g:hexGroups[state.robber],beams:[]};morgul.g.add(new T.Sprite());
-let shell=new T.Mesh(morgul.g.userData.relief.children[0].geometry);
+const shell={hex:id,visible:false,opacity:0};
 let camera=new T.PerspectiveCamera(52,400/820,.3,70),controls={target:new T.Vector3()},homeCam=()=>new T.Vector3(0,.906,.423).multiplyScalar(19.97),sun={intensity:1},hemi={intensity:.48};
 let water={material:{fragmentShader:scene.split('fragmentShader: `')[1].split('`')[0],uniforms:{}}};
 const EYE_O=new T.Vector3(0,6.4,-10.2), cv=new T.Vector3(),cw=new T.Vector3();
 const light=new T.SpotLight();light.position.copy(EYE_O);
 const geo=new T.BufferGeometry();geo.userData.n=[40,10];
 for(let k of ['normal','position'])geo.setAttribute(k,new T.BufferAttribute(new Float32Array(451*3),3));
-let eye={eyeS:new T.Sprite(),halo:new T.Sprite(),g:{},cone:{geometry:geo,userData:geo.userData},pos:new T.Vector3(target.x,.262,target.z),pool:new T.Group(),r:.92,pm:{},light,cm:{uniforms:{uA:{},uT:{}},fragmentShader:'vec4(col, a)'}};
+let eye={eyeS:new T.Sprite(),halo:new T.Sprite(),g:{},cone:{geometry:geo,userData:geo.userData},pos:new T.Vector3(target.x,.262,target.z),pool:new T.Group(),r:.92,pm:{},light,cm:{uniforms:{uA:{},uT:{},uLean:{value:new T.Vector2()}},fragmentShader:'vec4(col, a)'}};
 const coneShape=eval('('+scene.slice(scene.indexOf('function coneShape('),scene.indexOf('  function eyeToHex'))+')');
 const f=createFlock(hexGroups.filter((_,i)=>state.hexes[i].t==='pasture'));
 const robber=new T.Group();robber.position.set(.48,.39,-1.4);
@@ -47,8 +47,8 @@ for(let n=0;n<=360;n++){
  assert(eye.g.visible&&eye.k===1&&eye.cm.uniforms.uA.value>0&&eye.light.intensity>0);
  const progress=morgul.g.userData.relief.children[0].morphTargetInfluences;
  curve.push(1-progress[0]-2*progress[1]/3-progress[2]/3);
- assert(shell.material.opacity>=shadow && shell.material.opacity-shadow<.025);
- shadow=shell.material.opacity;
+ assert(shell.opacity>=shadow && shell.opacity-shadow<.025);
+ shadow=shell.opacity;
  if(n){
    const speed=robber.position.distanceTo(before);
    assert(speed<.08 && Math.abs(speed-step)<.007);

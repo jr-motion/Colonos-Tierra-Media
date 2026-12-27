@@ -181,3 +181,66 @@ body:has(.modal.on .pelicula) :is(#hud,#logp,#fx,#eye,#banner,#toast){visibility
   -webkit-mask-image:linear-gradient(#000 58%,#000e 70%,transparent);
   mask-image:linear-gradient(#000 58%,#000e 70%,transparent)
 }
+
+.local .dlcControls{display:grid;justify-items:center;gap:6px;margin:12px auto}
+.local .dlcSwitch,.allyList button,#hud #status .allyAction{
+ color:#faeacb;background:transparent url(assets/ui/inicio/oscuro.webp) center/100% 100% no-repeat;
+ border:0;padding:10px 18px;font:600 18px EBG,Georgia,serif;min-height:44px
+}
+.local .dlcSwitch{min-width:80%}
+.local .dlcSwitch[aria-pressed=true],#hud #status .allyAction{
+ background-image:url(assets/ui/inicio/oro.webp);color:#281808;text-shadow:none
+}
+.local .dlcControls a{font:500 17px Crimson,Georgia,serif;padding:5px}
+.allyList{display:grid;gap:9px;margin:12px auto}
+.allyList button{display:grid;gap:4px;text-align:left;line-height:1.07}
+.allyList span,.allyList small{font:400 16px/1.1 Crimson,Georgia,serif}
+.allyList small{color:#ffcf77}
+.allyList button:disabled{opacity:.64}
+.allyTrade{display:flex;gap:10px;margin-bottom:16px}
+.allyTrade label{flex:1}
+.allyTrade select{display:block;width:100%;margin-top:5px;background:#172027;color:#f5deb8;border:1px solid #aa9564;font:17px Crimson;padding:9px}
+.allyCinema,.allyCinema iframe{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:500;background:#090e13}
+.allyCinema iframe{pointer-events:none}
+.allyCinema button{
+ position:absolute;inset:0;z-index:501;width:100%;height:100%;touch-action:manipulation;
+ display:flex;align-items:flex-start;justify-content:flex-end;
+ padding:calc(14px + var(--sa-t)) max(18px,env(safe-area-inset-right));
+ color:#eddbb6;font:500 16px Crimson,Georgia,serif;text-shadow:0 2px 3px #000;
+ background:transparent
+}
+.allyCinema button.down{transform:none}
+.allyCinema button:focus-visible{outline-offset:-4px}
+@media(max-aspect-ratio:6/5){.local:has(.dlcControls) .options{gap:4cqw}.local:has(.dlcControls) .torre{margin-bottom:3cqw;width:12%}}
+.allyCinema{background:#03060ac7;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.allyCinema iframe{color-scheme:dark;background:transparent}
+
+.local .dlcControls{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 12px}
+.local .dlcControls .dlcSwitch{min-width:85%}
+.local .dlcControls a,.local .dlcControls .guideLink{
+ display:inline-flex;align-items:center;min-height:40px;padding:4px 6px;
+ color:#ffda8b;font:500 17px Crimson,Georgia,serif;text-decoration:underline;
+ text-underline-offset:3px;box-shadow:none
+}
+.allyDialog{border:0;padding:0;outline:none;overflow:auto;overscroll-behavior:contain;color:var(--ink)}
+.allyDialog::backdrop{background:#030b10d9}
+.galleryLayer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;background:#111b20;overflow:hidden}
+.galleryLayer iframe{width:100%;height:100%;display:block;border:none}
+.galleryExit{
+ position:absolute;top:max(12px,var(--sa-t));left:max(12px,calc((100vw - 1100px)/2 + 12px),env(safe-area-inset-left),env(safe-area-inset-right));
+ width:85px;height:44px;background:transparent url(assets/ui/inicio/corto.webp) center/100% 100% no-repeat;
+ font:600 17px EBG,Georgia,serif;color:#f5e9d4;filter:drop-shadow(0 3px 4px #0008)
+}
+@media(max-height:500px){.galleryExit{top:3px}}
+.guideLayer{background:transparent;width:min(94vw,436px);max-width:100%;max-height:calc(100dvh - var(--sa-t) - var(--sa-b) - 24px)}
+.guideLayer .ventana{padding:30px 7%;font-size:clamp(16px,4.4vw,18px);line-height:1.18}
+.guideLayer h2{color:#efc480;font:700 clamp(22px,6.1vw,28px)/1.05 Crimson,Georgia,serif}
+.guideLayer p{margin:0}
+.guideLayer .guideIntro,.guideLayer .guideNote{margin:14px auto;text-wrap:pretty}
+.guideLayer b{color:#ffda8b}
+.guidePowers{text-align:left;padding-block:12px;border-block:1px solid #b5986266}
+.guidePowers p+p{margin-top:11px}
+.guidePowers b{display:block;font:600 1.06em EBG,Georgia,serif}
+.guideLayer .btn{min-width:155px}
+#hand .card img{transition:filter .16s}
+@media(prefers-reduced-motion:reduce){#hand .card img{transition:none}}

@@ -1,6 +1,8 @@
 # Pendientes (en orden de prioridad)
 
 ## Ahora
+- [x] Integrar el DLC I en partida contra la máquina. Incluir galería, guía inicial, poderes equivalentes por reino y guardado. Evitar el parpadeo al recibir cartas y las pausas de presentación de la IA.
+- [ ] Medir la fluidez en una partida larga en Safari de iPhone con el DLC activo. Comparar las tiradas con muchos caminos, la primera presentación y el salto al tocar. La prueba de física en Node no mide los fotogramas del móvil.
 - [x] Encuadrar el Ojo y la corona durante la victoria y conservar una banda nítida en las losetas.
 - [ ] En Safari de iPhone, revisar `?final=isengard` en ambas orientaciones. Comprobar la separación entre el Ojo y los fuegos, la suavidad del primer plano y la vuelta a «Ver tablero».
 - [x] Corregir el eje vertical de los fuegos 3D y subir a 2,4 px el desenfoque máximo en calidad normal.

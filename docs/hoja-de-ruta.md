@@ -18,7 +18,7 @@ Todas son opcionales: el juego base sigue siendo el Catan base exacto (ver `deci
 ## Orden previsto
 | # | Expansión | Basada en | Esfuerzo | Estado |
 |---|---|---|---|---|
-| 1 | Aliados de la Tierra Media | Helpers of Catan | Bajo | Idea |
+| 1 | Aliados de la Tierra Media | Helpers of Catan | Bajo | Implementada en local |
 | 2 | Ampliación 5-6 jugadores | Ampliación 5-6 | Bajo | Idea |
 | 3 | Los Puertos Grises | Navegantes | Medio | Idea |
 | 4 | Mazo de Presagios (variante) | Mazo de eventos | Bajo | Idea, en duda |
@@ -30,11 +30,7 @@ Todas son opcionales: el juego base sigue siendo el Catan base exacto (ver `deci
 ## Fichas
 
 ### 1. Aliados de la Tierra Media
-- **Qué es**: cada jugador tiene un personaje (Gandalf, Aragorn, Gimli, Legolas, Sam, Galadriel…) con un poder pequeño. Tras usarlo se cambia por otro libre; quien va último en PV elige primero.
-- **IA**: una regla sencilla por personaje.
-- **Interfaz**: una carta junto a la mano + botón «Usar».
-- **Arte**: una carta por personaje (el usuario, con Gemini).
-- **Por qué primero**: mucho tema por poco trabajo; no cambia el tablero.
+Se activa al crear una partida contra la máquina. Cada reino tiene tres figuras propias con las mismas funciones de construcción, comercio y defensa. Los poderes se alternan sin repartir cartas ni cambiar de personaje entre reinos. El modo online queda fuera de esta versión.
 
 ### 2. Ampliación 5-6 jugadores
 - **Qué es**: tablero de 30 losetas, más puertos y una fase de construcción especial entre turnos.

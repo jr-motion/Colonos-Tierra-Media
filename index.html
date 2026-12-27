@@ -11,8 +11,6 @@
 <meta name="claude:search" content="Juego de mesa 3D al estilo Catan ambientado en la Tierra Media: comercia madera, arcilla, lana, trigo y mineral, funda poblados y alza ciudades como Minas Tirith, Edoras o Barad-dûr. Se juega contra la IA o en línea con amigos, con dados con física, estandartes de cada reino y el Ojo de Sauron cuando sale un 7.">
 
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Alegreya:wght@500;700;800&family=Alegreya+Sans:wght@400;500;700&display=swap">
 <link rel="preload" as="image" fetchpriority="high" href="assets/ui/inicio/titulo.webp">
 <link rel="preload" as="image" fetchpriority="high" href="assets/ui/inicio/barad-dur.webp">
 <style>
@@ -41,7 +39,11 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 </style>
-<link rel="stylesheet" href="partida.css?v=maqueta1"></head>
+<style>@font-face{font-family:'Alegreya Sans';font-weight:700;src:url(fonts/alegreyasans-AlegreyaSans-Bold.ttf);font-display:swap}
+@font-face{font-family:'Alegreya Sans';font-weight:400;src:url(fonts/alegreyasans-AlegreyaSans-Regular.ttf);font-display:swap}
+@font-face{font-family:'Cinzel';font-weight:400 900;src:url(fonts/cinzel-Cinzel.ttf);font-display:swap}
+@font-face{font-family:'Alegreya';font-weight:400 900;src:url(fonts/alegreya-Alegreya.ttf);font-display:swap}
+</style><link rel="stylesheet" href="partida.css?v=ritmo1"></head>
 <body>
 
 <style>
@@ -166,7 +168,7 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
       <button class="accion" id="bRules"><i></i>Reglas</button>
     </div>
   </div>
-  <p class="tag">Funda poblados, alza Minas Tirith o Barad-dûr y comercia con el mineral de Erebor. El primero en llegar a 10 puntos gobierna.</p>
+  <p class="tag" style="pointer-events:auto;position:relative;z-index:5"><a data-gallery href="aliados.html" style="color:#ffda8b;font-size:18px;padding:8px">Galería de aliados · DLC I</a></p>
 </div>
 <script>
 {
@@ -473,21 +475,22 @@ claude-share,claude-people{--claude-color:#1d1508;--claude-background:#d4a73a;--
 </style>
 <link rel="stylesheet" href="assets/ui/comercio/menu.css">
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js"></script>
-<script src="js/rules.js"></script>
-<script src="js/ai.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="vendor/cannon.min.js"></script>
+<script src="js/rules.js?v=aliados1"></script>
+<script src="js/ai.js?v=aliados1"></script>
 <script src="js/sfx.js?v=texto3"></script>
 <script src="js/terrenos.js"></script>
 <script src="js/rebano.js"></script>
-<script src="js/scene.js?v=maqueta1"></script>
+<script src="js/scene.js?v=ritmo1"></script>
 <script src="js/cards.js"></script>
 <script src="js/voces.js?v=texto3"></script>
 <script src="js/mirada.js"></script>
 <script src="js/despertar.js?v=foco1"></script>
 <script src="js/victoria.js?v=maqueta1"></script>
-<script src="js/app.js?v=mar2"></script>
+<script src="js/reinos.js"></script>
+<script src="js/app.js?v=ritmo1"></script>
 </body>
 </html>

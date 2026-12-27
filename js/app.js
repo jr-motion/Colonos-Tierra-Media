@@ -138,7 +138,7 @@
   const fac = id => S.FACTIONS.find(f => f.id === id) || S.FACTIONS[0];
   const pcol = p => { const c = S.colorOf(A.st.players[p].faction); return c === '#2b2c31' ? '#9aa3b0' : c; }; // el negro de Isengard no se lee sobre el panel oscuro
   let toastT = null;
-  function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+  function toast(m, duration = 2600) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), duration); }
   function modal(html, onClick, framed = true) {
     const sheet = $('#sheet'), overlay = $('#modal');
     sheet.innerHTML = framed ? `<section class="ventana">${html}</section>` : html;
@@ -255,7 +255,7 @@
   function aiStep() {
     if (A.paused) return;
     const st = A.st; if (!st || A.mode === 'guest') return;
-    if (A.intro || A.holding || S.rolling()) return scheduleAI();
+    if (A.intro || A.holding || A.dealing || S.rolling()) return scheduleAI();
     const w = R.waiting(st).filter(p => st.players[p].ai);
     if (!w.length) return;
     const p = w[0];
@@ -269,6 +269,11 @@
       if (err) { console.warn('IA', err, a); return; }
     }
     changed(refused ? p : undefined);
+    // La IA resuelve el poder en el mismo turno, sin abrir el visor ni pausar el tablero.
+    if(a.t==='ally' && st.players[p].ally?.turn===st.turn){
+      const [,name,skill]=Allies.forRealm(st.players[p].faction)[a.k];
+      toast(name+' · '+skill, 1500);
+    }
   }
 
   /* Cifras de la partida en texto */
@@ -278,6 +283,157 @@
   }
 
   /* ---------- render del HUD ---------- */
+  // La galería y la ayuda se abren encima del menú, sin desmontar el formulario.
+  function allyDialog(kind, title) {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'allyDialog ' + kind;
+    dlg.setAttribute('aria-label',title);
+    document.body.append(dlg);
+    const token = 'allies-' + Date.now();
+    history.pushState({allyLayer:token},'');
+    function pop() {
+      if(history.state?.allyLayer !== token) dlg.close();
+    }
+    function dismiss() {
+      if (history.state?.allyLayer === token) history.back();
+      else dlg.close();
+    }
+    window.addEventListener('popstate',pop);
+    dlg.addEventListener('cancel',e=>{ e.preventDefault(); dismiss(); });
+    dlg.addEventListener('close',()=>{
+      window.removeEventListener('popstate',pop);
+      dlg.remove();
+    },{once:true});
+    return {dlg,dismiss};
+  }
+  function openGallery(url) {
+    const {dlg,dismiss}=allyDialog('galleryLayer','Galería de aliados');
+    const frame=document.createElement('iframe');
+    frame.title='Galería de aliados';
+    const src = new URL(url,location.href);
+    src.searchParams.set('desde','juego');
+    frame.src=src.href;
+    const back=document.createElement('button');
+    back.textContent='Volver'; back.className='galleryExit';
+    back.onclick=dismiss;
+    // Durante la presentación el toque en esta esquina también debe saltarla.
+    function onPreview(e) {
+      if(e.source!==frame.contentWindow || e.origin!==location.origin)return;
+      if(e.data==='ally-preview-start')back.hidden=true;
+      if(e.data==='ally-preview-end')back.hidden=false;
+    }
+    window.addEventListener('message',onPreview);
+    dlg.addEventListener('close',()=>window.removeEventListener('message',onPreview),{once:true});
+    dlg.append(frame,back);
+    dlg.showModal();
+  }
+  function allyGuide(fid) {
+    const {dlg,dismiss}=allyDialog('guideLayer','Cómo jugar con Aliados');
+    const names=Allies.forRealm(fid).map(([,name])=>name);
+    dlg.innerHTML=`<section class="ventana">
+      <h2>Aliados de la Tierra Media</h2>
+      <p class="guideIntro">Tras la colocación inicial, tira los dados y resuelve la tirada. Toca <b>Aliados</b> junto al resultado y elige un poder antes de terminar tu turno.</p>
+      <div class="guidePowers">
+      <p><b>${names[0]} · Construcción</b>Tu próximo camino de pago cuesta solo una arcilla.</p>
+      <p><b>${names[1]} · Comercio</b>Entrega una carta al banco y recibe otra distinta que esté disponible.</p>
+      <p><b>${names[2]} · Defensa</b>Evita el próximo robo del Nazgûl. La región sigue bloqueada.</p>
+      </div>
+      <p class="guideNote">Puedes usar <b>un poder por turno</b>. Para repetir un aliado, usa antes a otro. El descuento y la protección duran hasta que se gasten.</p>
+      <button class="btn" autofocus>Entendido</button>
+    </section>`;
+    dlg.querySelector('button').onclick=()=>{
+      ls.set('tm-allies-guide-v1',true); dismiss();
+    };
+    dlg.showModal();
+  }
+  document.addEventListener('click',e=>{
+    const link=e.target.closest('a[data-gallery]');
+    if(!link||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
+    e.preventDefault(); openGallery(link.href);
+  });
+
+
+  // Only local games created with the expansion have allies.
+  function allyPanel(st,p,preview=false){
+    const pl=st.players[p], roster=Allies.forRealm(pl.faction), active=pl.ally;
+    const pending=[active.road?'Camino por una arcilla':'',active.shield?'Protección contra un robo':''].filter(Boolean);
+    let chosen=-1;
+    const list=()=>{
+      A.modalKind='allies';
+      modal(`<h2>Aliados de ${esc(fac(pl.faction).name)}</h2>
+      <p class="mut">${preview?'Ensayo sin gastar recursos. ':''}Un poder por turno. Alterna entre tus aliados.</p>
+      ${pending.length?'<p>'+pending.join(' · ')+'</p>':''}
+      <div class="allyList">${roster.map(([id,name,skill],k)=>{
+        const why=active.turn===st.turn?'Ya has usado un poder':active.last===k?'Elige otro aliado primero':k===0&&active.road?'Descuento pendiente':k===2&&active.shield?'Protección activa':k===1?'Sin intercambio posible':'Sin caminos disponibles';
+        const ok=R.canAlly(st,p,k);
+        return `<button data-a="${k}" ${ok?'':'disabled'}><b>${name} · ${skill}</b><span>${Allies.effects[k]}</span>${ok?'':'<small>'+why+'</small>'}</button>`
+      }).join('')}</div>
+      <div class="row end"><button class="btn alt" data-a="guide">Cómo jugar</button><button class="btn alt" data-a="back">Volver</button></div>`,a=>{
+        if(a==='guide')return allyGuide(pl.faction);
+        if(a==='back')return exit();
+        chosen=Number(a); confirm();
+      });
+    };
+    function exit(){closeModal();if(preview)showLocalSetup(true)}
+    function confirm(){
+      const [id,name,skill]=roster[chosen];
+      const options=bank=>RES.filter(r=>bank[r]).map(r=>`<option value="${r}">${R.RES_NAME[r]} (${bank[r]})</option>`).join('');
+      modal(`<h2>${name}</h2><p>${skill}</p><p class="mut">${Allies.effects[chosen]}</p>
+      ${chosen===1?`<div class="allyTrade"><label>Entregas<select id="agive">${options(pl.res)}</select></label><label>Recibes<select id="aget">${options(st.bank)}</select></label></div>`:''}
+      <div class="row end"><button class="btn alt" data-a="back">Volver</button><button class="btn" data-a="use">${preview?'Probar':'Usar poder'}</button></div>`,a=>{
+        if(a==='back')return list();
+        const action={t:'ally',k:chosen,give:$('#agive')?.value,get:$('#aget')?.value};
+        if(chosen===1&&action.give===action.get)return toast('Elige recursos distintos.');
+        if(!preview){
+          const error=R.apply(st,p,action);
+          if(error)return toast(error);
+        }
+        closeModal();
+        if(!preview)changed();
+        presentAlly(id,preview?list:null);
+      });
+      if(chosen===1){
+        const sync=()=>{
+          const get=$('#aget'),give=$('#agive');
+          for(const o of get.options)o.disabled=o.value===give.value;
+          if(get.value===give.value)get.selectedIndex=[...get.options].findIndex(o=>!o.disabled);
+          $('#sheet [data-a=use]').disabled=!get.value;
+        };
+        $('#agive').onchange=sync;sync();
+      }
+    }
+    list();
+  }
+
+  function presentAlly(id,after){
+    const overlay=document.createElement('div'),frame=document.createElement('iframe'),skip=document.createElement('button');
+    overlay.className='allyCinema';frame.title='Poder del aliado';skip.textContent='Toca para saltar';
+    skip.type='button';
+    frame.tabIndex=-1;
+    frame.setAttribute('aria-hidden','true');
+    frame.src='aliados.html?poder=1&v=ritmo1#'+id;
+    overlay.append(frame,skip);
+    if(!after)pauseGame();
+    overlay.setAttribute("role","dialog");overlay.setAttribute("aria-label","Poder del aliado");
+    document.body.append(overlay);
+    const timer=setTimeout(end,8500);
+    function end(){
+      if(!overlay.isConnected)return;
+      clearTimeout(timer);window.removeEventListener('message',onFinish);
+      overlay.remove();
+      if(after)after();else resumeGame();
+    }
+    function onFinish(e){
+      if(e.source===frame.contentWindow&&e.origin===location.origin&&e.data==='ally-finished')end();
+    }
+    window.addEventListener('message',onFinish);
+    // Consumir el clic completo para que el mismo toque no construya ni termine el turno.
+    skip.onclick=e=>{e.preventDefault();e.stopPropagation();end()};
+    skip.onkeydown=e=>{if(e.key==='Escape')end()};
+    skip.focus({preventScroll:true});
+    frame.onerror=end;
+  }
+
   function statusText() {
     const st = A.st, me = mySeat(), cur = st.players[st.cur];
     if (st.phase === 'over') return st.winner === me ? '¡Gobiernas la Tierra Media!' : `${esc(st.players[st.winner].name)} gobierna la Tierra Media`;
@@ -304,7 +460,13 @@
       case 'main':
         if (A.build) return `Toca dónde construir ${({ road: 'el camino', settlement: 'el poblado', city: 'la ciudad' })[A.build]} <button data-x="cancel">Cancelar</button>`;
         if (st.trade) return 'Esperando respuestas a tu oferta… <button data-x="canceltr">Retirar</button>';
-        if (A.holding || performance.now() < A.holdUntil) return 'Los dados ruedan…';
+        if (A.holding) return 'Los dados ruedan…';
+        if (A.dealing) return 'Repartiendo cartas…';
+        if(cur.ally){
+          const used=cur.ally.turn===st.turn;
+          const state=[cur.ally.road?'Camino por 1 arcilla':'',cur.ally.shield?'Protección activa':''].filter(Boolean).join(' · ');
+          return `<span>${state||('Tirada · '+(st.dice?st.dice[0]+st.dice[1]:'—'))}</span><button class="allyAction" data-x="allies">${used?'Poder usado':'Aliados'}</button>`;
+        }
         return `Sacaste ${st.dice ? numHtml(st.dice[0] + st.dice[1], 'num') : ''}. Construye, comercia o termina`;
     }
     return '';
@@ -317,54 +479,142 @@
     const hold = fxEvents(S.playEvents(st));
     if (hold) A.holdUntil = Math.max(A.holdUntil, performance.now() + hold);
     cancelDelay(A.hudTimer);
-    if (A.holding) { renderStatusOnly(); return; }
+    if (A.holding) {
+      const roll = $('#actions [data-act="roll"]');
+      if (roll) { roll.disabled=true; roll.classList.remove('hot'); }
+      renderStatusOnly(); return;
+    }
     const wait = A.holdUntil - performance.now();
-    if (wait > 0) { renderStatusOnly(); A.hudTimer = gameDelay(() => renderHud(), wait); return; }
+    if (wait > 0) { A.dealing = true; renderStatusOnly(); A.hudTimer = gameDelay(() => renderHud(), wait); return; }
     renderHud();
   }
-  function renderStatusOnly() { if (A.st) $('#status').innerHTML = statusText(); }
+  // Una misma ficha, carta o acción conserva su nodo y sus animaciones.
+  function syncRows(parent, rows, create, update) {
+    const current = new Map(Array.from(parent.children, el => [el.dataset.slot, el]));
+    const needed = new Set(rows.map(row => row.key));
+    for (const [key, el] of current) if (!needed.has(key)) el.remove();
+    rows.forEach((row, i) => {
+      const el = current.get(row.key) || create(row);
+      if (!current.has(row.key)) el.dataset.slot = row.key;
+      update(el, row);
+      if (parent.children[i] !== el) parent.insertBefore(el, parent.children[i] || null);
+    });
+  }
+  function textIfChanged(el, value) {
+    const str = String(value);
+    if (el.textContent !== str) el.textContent = str;
+  }
+  function attr(el, key, value) {
+    if (el.getAttribute(key) !== String(value)) el.setAttribute(key, value);
+  }
+  function renderStatusOnly() {
+    if (!A.st) return;
+    const el = $('#status'), next = statusText();
+    if (el.lastNotice !== next) {
+      el.innerHTML = next;
+      el.lastNotice = next;
+    }
+  }
+  function updateChips(st, me) {
+    const turn = st.phase === 'setup' ? st.order[st.setup.i] : st.cur;
+    syncRows($('#chips'), st.players.map((pl, i) => ({key:String(i), pl, i})), ({i}) => {
+      const el = document.createElement('div');
+      el.className = 'chip'; el.dataset.p = i;
+      el.innerHTML = '<b><img><em></em></b><span class="cc"><i class="pv"></i><img alt="Recursos"><span></span><img alt="Desarrollo"><span></span></span><span class="awards"></span>';
+      return el;
+    }, (el, {pl,i}) => {
+      const f = fac(pl.faction), vp = R.vp(st, i, i === me);
+      const role = pl.ai ? 'IA' : (i === me ? 'Tú' : 'Amigo');
+      el.classList.toggle('on', i === turn);
+      const c = pcol(i);
+      if (el.style.getPropertyValue('--c') !== c) el.style.setProperty('--c', c);
+      const [title, counts, badges] = el.children;
+      attr(title,'title',pl.name+' · '+f.name+' · '+role+' · '+pl.knights+' caballeros');
+      attr(title.firstChild,'src',crest(pl.faction)); attr(title.firstChild,'alt',f.name);
+      title.lastChild.classList.toggle('long', pl.name.length > 10);
+      textIfChanged(title.lastChild,pl.name);
+      const [score,back,res,devBack,dev] = counts.children;
+      attr(score,'aria-label',vp+' puntos de victoria'); textIfChanged(score,vp);
+      attr(back,'src',cardArt('back')); attr(devBack,'src',cardArt('back-dev'));
+      textIfChanged(res,R.cards(pl)); textIfChanged(dev,pl.dev.length);
+      const awards = [];
+      if (st.lr.p === i) awards.push({key:'longest', name:'Gran Ruta', label:'Gran Ruta Comercial'});
+      if (st.la.p === i) awards.push({key:'army', name:'Ejército', label:'Gran Ejército de Caballería'});
+      syncRows(badges,awards,()=>document.createElement('button'),(b,row)=>{
+        attr(b,'class','award'); attr(b,'data-award',row.key);
+        attr(b,'aria-label',row.label); textIfChanged(b,row.name);
+      });
+    });
+  }
+  function updateHand(st, me) {
+    const pl = st.players[me], rows = [];
+    if (pl) {
+      for (const key of RES) rows.push({key, label:R.RES_NAME[key], n:pl.res[key]});
+      const counts = {}, fresh = {};
+      for (const d of pl.dev) {
+        counts[d.k] = (counts[d.k] || 0) + 1;
+        if (d.t >= st.turn) fresh[d.k] = (fresh[d.k] || 0) + 1;
+      }
+      if (pl.dev.length) rows.push({key:'sep-dev',sep:true});
+      for (const key of DEVS) if (counts[key]) rows.push({
+        key,dev:true,label:R.DEV_NAME[key],n:counts[key],fresh:key!=='vp' && counts[key]===fresh[key]
+      });
+      if (st.lr.p===me || st.la.p===me) rows.push({key:'sep-awards',sep:true});
+      if (st.lr.p===me) rows.push({key:'longest',label:'Gran Ruta Comercial'});
+      if (st.la.p===me) rows.push({key:'army',label:'Gran Ejército de Caballería'});
+    }
+    syncRows($('#hand'), rows, row => {
+      const el = document.createElement(row.sep?'span':'button');
+      if (row.sep) { el.className='sep'; return el; }
+      el.className = row.dev ? 'card dev' : 'card';
+      el.dataset[row.dev?'dev':'view'] = row.key;
+      el.append(document.createElement('img'));
+      if (row.n != null) el.append(document.createElement('b'));
+      return el;
+    }, (el,row) => {
+      if (row.sep) return;
+      attr(el,'title',row.label); attr(el.firstChild,'src',cardArt(row.key));
+      attr(el.firstChild,'alt',row.label);
+      el.classList.toggle('z',row.n===0); el.classList.toggle('new',!!row.fresh);
+      if(row.n!=null) textIfChanged(el.lastChild,row.n);
+    });
+  }
   function renderHud() {
     const st = A.st; if (!st || A.intro) return;
     const me = mySeat();
-    // jugadores
-    $('#chips').innerHTML = st.players.map((pl, i) => {
-      const f = fac(pl.faction), vp = R.vp(st, i, i === me);
-      const role = pl.ai ? 'IA' : (i === me ? 'Tú' : 'Amigo');
-      const awards = [
-        st.lr.p === i && '<button class="award" data-award="longest" aria-label="Gran Ruta Comercial">Gran Ruta</button>',
-        st.la.p === i && '<button class="award" data-award="army" aria-label="Gran Ejército de Caballería">Ejército</button>'
-      ].filter(Boolean).join('');
-      return `<div class="chip ${i === st.cur && st.phase !== 'setup' || (st.phase === 'setup' && st.order[st.setup.i] === i) ? 'on' : ''}" style="--c:${pcol(i)}" data-p="${i}">
-        <b title="${esc(pl.name)} · ${esc(f.name)} · ${role} · ${pl.knights} caballeros"><img src="${crest(pl.faction)}" alt="${esc(f.name)}"><em class="${pl.name.length > 10 ? 'long' : ''}">${esc(pl.name)}</em></b>
-        <span class="cc">${numHtml(vp, 'pv', vp + ' puntos de victoria')}<img src="${cardArt('back')}" alt="Recursos"><span>${R.cards(pl)}</span><img src="${cardArt('back-dev')}" alt="Desarrollo"><span>${pl.dev.length}</span></span><span class="awards">${awards}</span></div>`;
-    }).join('');
-    $('#status').innerHTML = statusText();
-    // mano
-    if (me >= 0) {
-      const pl = st.players[me];
-      const res = RES.map(r => `<button class="card ${pl.res[r] ? '' : 'z'}" data-view="${r}" title="${R.RES_NAME[r]}"><img src="${cardArt(r)}" alt="${R.RES_NAME[r]}"><b>${pl.res[r]}</b></button>`).join('');
-      const spec = (st.lr.p === me ? `<button class="card" data-view="longest"><img src="${cardArt('longest')}" alt="Gran Ruta Comercial"></button>` : '') + (st.la.p === me ? `<button class="card" data-view="army"><img src="${cardArt('army')}" alt="Gran Ejército de Caballería"></button>` : '');
-      const counts = {}; const fresh = {};
-      pl.dev.forEach(d => { counts[d.k] = (counts[d.k] || 0) + 1; if (d.t >= st.turn) fresh[d.k] = (fresh[d.k] || 0) + 1; });
-      const devs = DEVS.filter(k => counts[k]).map(k => `<button class="card dev ${fresh[k] === counts[k] && k !== 'vp' ? 'new' : ''}" data-dev="${k}" title="${R.DEV_NAME[k]}"><img src="${cardArt(k)}" alt="${R.DEV_NAME[k]}"><b>${counts[k]}</b></button>`).join('');
-      $('#hand').innerHTML = res + (devs ? '<span class="sep"></span>' + devs : '') + (spec ? '<span class="sep"></span>' + spec : '');
-    }
+    A.dealing = false;
+    updateChips(st, me);
+    renderStatusOnly();
+    updateHand(st, me);
     // acciones
     const my = st.cur === me && st.phase === 'main', pl = st.players[me] || { res: {} };
     const acts = [
       ['roll', 'Tirar los dados', st.cur === me && st.phase === 'roll', st.cur === me && st.phase === 'roll'],
-      ['road', 'Camino: madera y arcilla', my && R.afford(pl, R.COST.road) && R.legalRoads(st, me).length > 0],
+      ['road', pl.ally?.road?'Camino: una arcilla':'Camino: madera y arcilla', my && R.afford(pl, R.roadCost(pl)) && R.legalRoads(st, me).length > 0],
       ['settlement', 'Poblado: madera, arcilla, lana y trigo', my && R.afford(pl, R.COST.settlement) && R.legalSettlements(st, me).length > 0],
       ['city', 'Ciudad: 2 trigo y 3 mineral', my && R.afford(pl, R.COST.city) && R.legalCities(st, me).length > 0],
       ['dev', 'Carta de desarrollo: lana, trigo y mineral', my && R.afford(pl, R.COST.dev) && st.deck.length > 0],
       ['trade', 'Comercio', my && !st.trade],
       ['end', 'Terminar el turno', my && !st.trade, my && !canDoAnything(st, me)]
     ];
-    $('#actions').innerHTML = acts.map(([id, label, en, hot]) =>
-      `<button class="act ${hot ? 'hot' : ''} ${A.build === id ? 'sel' : ''}" data-act="${id}" aria-label="${label}" title="${label}" style="background-image:url(${tileUrl(id)})" ${en ? '' : 'disabled'}></button>`).join('');
-    // registro
-    $('#logp').innerHTML = st.log.slice(-25).map(l => `<p>${esc(l)}</p>`).join('');
-    $('#logp').scrollTop = 1e6;
+    syncRows($('#actions'), acts.map(([key,label,enabled,hot])=>({key,label,enabled,hot})), row=>{
+      const b = document.createElement('button');
+      b.className='act'; b.dataset.act=row.key;
+      b.style.backgroundImage='url('+tileUrl(row.key)+')';
+      return b;
+    }, (b,row)=>{
+      attr(b,'aria-label',row.label); attr(b,'title',row.label);
+      b.classList.toggle('hot', !!row.hot); b.classList.toggle('sel', A.build===row.key);
+      if (b.disabled !== !row.enabled) b.disabled = !row.enabled;
+    });
+    const log = $('#logp'), entries = st.log.slice(-25);
+    const signature = JSON.stringify(entries);
+    if (log.lastEntries !== signature) {
+      log.lastEntries = signature;
+      syncRows(log,entries.map((line,i)=>({key:String(i),line})),()=>document.createElement('p'),
+        (el,row)=>textIfChanged(el,row.line));
+      log.scrollTop = log.scrollHeight;
+    }
     spots();
     prompts();
   }
@@ -400,7 +650,11 @@
     });
     if (roll) {
       A.holding = true; const rest = Math.max(0, hold - land);
-      S.onLand(() => { A.holding = false; A.holdUntil = Math.max(A.holdUntil, performance.now() + rest); cancelDelay(A.hudTimer); renderStatusOnly(); A.hudTimer = gameDelay(renderHud, rest); });
+      S.onLand(() => { A.holding = false;
+        A.holdUntil = Math.max(A.holdUntil, performance.now() + rest);
+        cancelDelay(A.hudTimer);
+        if (rest > 0) { A.dealing = true; renderStatusOnly(); }
+        A.hudTimer = gameDelay(renderHud, rest); });
       return 0;
     }
     return hold;
@@ -413,7 +667,15 @@
   }
   function bump(p, r) {
     const el = p === mySeat() && r ? document.querySelector(`#hand [data-view="${r}"]`) : chipEl(p);
-    if (!el) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    if (!el || el.classList.contains('bump') || $('#hud').classList.contains('enter')) return;
+    el.classList.add('bump');
+    const clear = () => {
+      el.classList.remove('bump');
+      el.removeEventListener('animationend', clear);
+      el.removeEventListener('animationcancel', clear);
+    };
+    el.addEventListener('animationend', clear);
+    el.addEventListener('animationcancel', clear);
   }
   function flyCard(src, from, toFn, delay, done) {
     const fx = $('#fx'); if (!fx) return;
@@ -455,7 +717,8 @@
   }
   function canDoAnything(st, p) {
     const pl = st.players[p];
-    return (R.afford(pl, R.COST.road) && R.legalRoads(st, p).length) || (R.afford(pl, R.COST.settlement) && R.legalSettlements(st, p).length) ||
+    if(pl.ally && [0,1,2].some(k=>R.canAlly(st,p,k)))return true;
+    return (R.afford(pl, R.roadCost(pl)) && R.legalRoads(st, p).length) || (R.afford(pl, R.COST.settlement) && R.legalSettlements(st, p).length) ||
       (R.afford(pl, R.COST.city) && R.legalCities(st, p).length) || (R.afford(pl, R.COST.dev) && st.deck.length);
   }
 
@@ -482,7 +745,7 @@
     if (kind === 'aim') { A.aim = id; renderStatusOnly(); return; }
     if (kind === 'h') return dispatch({ t: 'robber', hex: id });
     if (st.phase === 'roads') return dispatch({ t: 'build', kind: 'road', id });
-    if (A.build) { const k = A.build; A.build = null; dispatch({ t: 'build', kind: k, id }); render(false); }
+    if (A.build) { const k = A.build; A.build = null; dispatch({ t: 'build', kind: k, id }); }
   }
 
   /* modales que dependen del estado */
@@ -744,7 +1007,7 @@
     if (A.st || origin.hidden || $('#modal').classList.contains('on')) return;
     modal(`<section class="local">
       <header><div class="torre"></div><h2>Partida contra la<br> máquina</h2>
-      <p>Elige tu nombre, tu reino y cuántos rivales.</p></header>
+      <p class="dlcControls"><button type="button" class="dlcSwitch" aria-pressed="false" data-a="dlc">Aliados · Desactivado</button><a data-gallery style="color:#ffda8b" href="aliados.html#${({gondor:"aragorn",rohan:"theoden",elfos:"elrond",enanos:"thorin",mordor:"sauron",isengard:"saruman"})[A.faction]}">Ver galería</a><button type="button" class="guideLink" data-a="guide">Cómo jugar</button></p></header>
       <div class="options">
         <input id="iname" value="${esc(A.name)}" placeholder="Tu nombre" maxlength="16" aria-label="Tu nombre" enterkeyhint="done" autocomplete="off">
         ${factionGrid()}
@@ -755,15 +1018,32 @@
         <div class="actions"><button data-a="close">Volver</button><button data-a="go">Empezar</button></div>
       </div>
     </section>`, (a, button) => {
+      if(a==='guide')return allyGuide(A.faction);
+      if(a==='dlc'){
+        const enabled=button.getAttribute('aria-pressed')!=='true';
+        button.setAttribute('aria-pressed',String(enabled));
+        button.textContent='Aliados · '+(enabled?'Activado':'Desactivado');
+        if(enabled&&!ls.get('tm-allies-guide-v1'))allyGuide(A.faction);
+        return;
+      }
       A.name = $('#iname').value.trim();
       if (a === 'close') return closeModal();
       if (a === 'go') {
+        const allies=$('.dlcSwitch').getAttribute('aria-pressed')==='true';
+        if(designOnly&&allies){
+          const sample=R.newGame([{name:'Tú',faction:A.faction},...aiSeats(2,[A.faction])],{allies:true});
+          sample.phase='main';sample.players[0].res.wood=1;sample.bank.wood--;
+          return allyPanel(sample,0,true);
+        }
         if (designOnly) return toast('Vista de diseño. Abre el juego con WebGL para empezar.');
         ls.set('tm-prefs', { name: A.name, faction: A.faction });
         closeModal();
-        return startLocal();
+        return startLocal(allies);
       }
-      if (a.startsWith('f-')) A.faction = a.slice(2);
+      if (a.startsWith('f-')) {
+        A.faction = a.slice(2);
+        $('#sheet .local a').hash = ({gondor:'aragorn',rohan:'theoden',elfos:'elrond',enanos:'thorin',mordor:'sauron',isengard:'saruman'})[A.faction];
+      }
       else A.rivals = Number(a.slice(1));
       button.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === button));
     }, false);
@@ -776,11 +1056,11 @@
     const free = S.FACTIONS.map(f => f.id).filter(f => !used.includes(f)).sort(() => Math.random() - 0.5);
     return free.slice(0, n).map(f => ({ name: AI_NAMES[f], faction: f, ai: true }));
   }
-  function startLocal() {
+  function startLocal(allies=false) {
     const me = { name: A.name || 'Tú', faction: A.faction, owner: 'local' };
     const seats = [me].concat(aiSeats(A.rivals, [A.faction]));
     A.mode = 'local'; A.me = 'local'; A.mems = {};
-    begin(R.newGame(seats, { balanced: A.set.balanced }));
+    begin(R.newGame(seats, { balanced: A.set.balanced, allies }));
   }
   /* La interfaz aparece al terminar o saltar la entrada. Continuar abre el tablero directamente. */
   async function begin(st, resume = false) {
@@ -789,7 +1069,7 @@
     previousSave = A.mode === 'local' ? (A.saved ? { ...A.saved, st: JSON.stringify(A.saved.st) } : ls.get('tm-save')) : null;
     observe = Voces.create(R, st);
     $('#voz').hidden = true;
-    A.st = st; A.build = null; A.intro = true; A.holdUntil = 0; A.holding = false;
+    A.st = st; A.build = null; A.intro = true; A.holdUntil = 0; A.holding = false; A.dealing = false;
     $('#title').hidden = true; $('#hud').classList.remove('on'); closeModal();
     const cover = $('#preparing');
     cover.hidden = false;
@@ -921,6 +1201,8 @@
   function showRules() {
     modal(`<h2>Reglas</h2><div class="rules">
       <h3>Objetivo</h3><p>Ser el primero en alcanzar 10 puntos de victoria durante tu turno.</p>
+      <h3>Expansión opcional · Aliados</h3><p>Actívala al crear una partida contra la máquina. Cada reino tiene tres personajes con los mismos tipos de poder.</p>
+      <button class="btn alt" data-a="guide">Cómo jugar con Aliados</button>
       <h3>Recursos</h3><ul><li>Bosques de Lothlórien → Madera</li><li>Colinas de Hierro → Arcilla</li><li>Pastos de la Comarca → Lana</li><li>Campos del Pelennor → Trigo</li><li>Minas de Erebor → Mineral</li><li>Minas Morgul → no produce; de allí sale el Nazgûl.</li></ul>
       <h3>Preparación</h3><p>En orden y luego en orden inverso, cada jugador coloca un poblado y un camino. El segundo poblado da un recurso de cada región vecina.</p>
       <h3>Tu turno</h3><ul><li>Tira los dados: cada región con ese número produce para los poblados (1) y ciudades (2) que la tocan.</li><li>Construye: camino (madera + arcilla), poblado (madera + arcilla + lana + trigo), ciudad (2 trigo + 3 mineral), carta de desarrollo (lana + trigo + mineral).</li><li>Comercia con el banco a 4:1, en puertos 3:1 o 2:1, o con otros jugadores.</li></ul>
@@ -929,7 +1211,10 @@
       <h3>Cartas de desarrollo</h3><ul><li>Caballero · Montaraz del Norte (14): mueve al Nazgûl y roba.</li><li>Construcción de carreteras · Caminos de la Tierra Media (2): 2 caminos gratis.</li><li>Año de abundancia · Banquete en Rivendel (2): 2 materias primas del banco.</li><li>Monopolio · Tesoro de Erebor (2): todos te dan una materia prima.</li><li>Punto de victoria · Minas Tirith (5): 1 punto oculto.</li></ul><p>Solo una por turno y no la que acabas de comprar.</p>
       <h3>Bonificaciones</h3><p>La Gran Ruta Comercial (camino continuo de 5 o más, el más largo) y el Gran Ejército de Caballería (3 o más caballeros jugados, el mayor) valen 2 puntos cada una. Cambian de manos si alguien te supera.</p>
       <h3>Límites</h3><p>15 caminos, 5 poblados y 4 ciudades por jugador.</p></div>
-      <div class="row end"><button class="btn" data-a="close">Entendido</button></div>`, () => closeModal());
+      <div class="row end"><button class="btn" data-a="close">Entendido</button></div>`, a => {
+        if(a==='guide')return allyGuide(A.st?.players[mySeat()]?.faction || A.faction);
+        closeModal();
+      });
   }
 
   /* ---------- pantalla de personalización ---------- */
@@ -1175,6 +1460,7 @@
     $('#bCost').onclick = () => viewCard('costs');
     $('#status').onclick = e => {
       const b = e.target.closest('[data-x]'); if (!b) return;
+      if(b.dataset.x==='allies'&&!A.paused&&A.mode==='local')return allyPanel(A.st,mySeat());
       if (b.dataset.x === 'roll') dispatch({ t: 'roll' });
       if (b.dataset.x === 'cancel') { A.build = null; render(false); }
       if (b.dataset.x === 'skip') dispatch({ t: 'skip' });
@@ -1257,7 +1543,8 @@
     finishLoading(1000);
     $('#title').hidden = false;
     $('#bLocal').onclick = () => showLocalSetup(true);
-    for (const id of ['#bOnline', '#bSettings', '#bRules']) {
+    $('#bRules').onclick = showRules;
+    for (const id of ['#bOnline', '#bSettings']) {
       $(id).onclick = () => toast('Vista de diseño del menú contra la máquina');
     }
   } else if (!window.THREE || !THREE.OrbitControls) lerr('No se pudo cargar el motor 3D. Revisa la conexión y recarga.');
