@@ -395,6 +395,14 @@
     function exit(){closeModal();if(preview)showLocalSetup(true)}
     function confirm(){
       const [id,name,skill]=roster[chosen];
+      // Adelantar la descarga mientras se confirma el poder.
+      const href='assets/aliados/'+id+'.glb'+(id==='brujo'?'?v=tripo2':'');
+      if(!document.querySelector('link[data-ally="'+id+'"]')){
+        const link=document.createElement('link');
+        link.dataset.ally=id;
+        Object.assign(link,{rel:'preload',as:'fetch',crossOrigin:'anonymous',href});
+        document.head.append(link);
+      }
       const options=bank=>RES.filter(r=>bank[r]).map(r=>`<option value="${r}">${R.RES_NAME[r]} (${bank[r]})</option>`).join('');
       modal(`<h2>${name}</h2><p>${skill}</p><p class="mut">${Allies.effects[chosen]}</p>
       ${chosen===1?`<div class="allyTrade"><label>Entregas<select id="agive">${options(pl.res)}</select></label><label>Recibes<select id="aget">${options(st.bank)}</select></label></div>`:''}
@@ -423,33 +431,49 @@
     list();
   }
 
+  // Mantener la escena y el audio activos. Solo la capa superior captura el toque.
   function presentAlly(id,after){
     const overlay=document.createElement('div'),frame=document.createElement('iframe'),skip=document.createElement('button');
-    overlay.className='allyCinema';frame.title='Poder del aliado';skip.textContent='Toca para saltar';
+    overlay.className='allyCinema';
+    overlay.setAttribute('role','dialog');
+    overlay.setAttribute('aria-modal','true');
+    const info=Allies.groups.flatMap(g=>g.slice(2)).find(s=>s.startsWith(id+'|'));
+    overlay.setAttribute('aria-label',info.split('|').slice(1).join(' · '));
     skip.type='button';
+    skip.textContent='Toca para saltar';
     frame.tabIndex=-1;
     frame.setAttribute('aria-hidden','true');
-    frame.src='aliados.html?poder=1&v=ritmo1#'+id;
+    frame.src='aliados.html?poder=1&v=velo20#'+id;
     overlay.append(frame,skip);
-    if(!after)pauseGame();
-    overlay.setAttribute("role","dialog");overlay.setAttribute("aria-label","Poder del aliado");
-    document.body.append(overlay);
+    const previous=document.activeElement;
+    let closing=false;
     const timer=setTimeout(end,8500);
     function end(){
-      if(!overlay.isConnected)return;
-      clearTimeout(timer);window.removeEventListener('message',onFinish);
-      overlay.remove();
-      if(after)after();else resumeGame();
+      if(closing)return;
+      closing=true;
+      clearTimeout(timer);
+      window.removeEventListener('message',onMessage);
+      overlay.classList.add('leaving');
+      setTimeout(()=>{
+        overlay.remove();
+        if(previous?.isConnected)previous.focus({preventScroll:true});
+        after?.();
+      },matchMedia('(prefers-reduced-motion: reduce)').matches?90:280);
     }
-    function onFinish(e){
-      if(e.source===frame.contentWindow&&e.origin===location.origin&&e.data==='ally-finished')end();
+    function onMessage(e){
+      if(e.source!==frame.contentWindow || e.origin!==location.origin)return;
+      if(e.data==='ally-ready')overlay.classList.add('ready');
+      if(e.data==='ally-finished')end();
     }
-    window.addEventListener('message',onFinish);
-    // Consumir el clic completo para que el mismo toque no construya ni termine el turno.
+    window.addEventListener('message',onMessage);
     skip.onclick=e=>{e.preventDefault();e.stopPropagation();end()};
-    skip.onkeydown=e=>{if(e.key==='Escape')end()};
-    skip.focus({preventScroll:true});
+    skip.onkeydown=e=>{
+      if(e.key==='Escape')end();
+      if(e.key==='Tab')e.preventDefault();
+    };
     frame.onerror=end;
+    document.body.append(overlay);
+    skip.focus({preventScroll:true});
   }
 
   function statusText() {
@@ -988,14 +1012,23 @@
   }
 
   // Ensayo aislado. Reproduce el evento normal de tirada sin iniciar turnos ni abrir el guardado.
-  async function diceDemo() {
+  async function diceDemo(ally=false) {
     const seats = ['gondor','rohan','enanos'].map(faction=>({faction,name:AI_NAMES[faction],ai:true}));
     const st = R.newGame(seats,{lindon:true});
-    await S.init($('#stage'),()=>{},k=>progress(10+55*k));
-    loadSettings();
-    progress(75);
-    await S.build(st,{resume:true});
-    S.pause(false);
+    try {
+      await S.init($('#stage'),()=>{},k=>progress(10+55*k));
+      loadSettings();
+      progress(75);
+      await S.build(st,{resume:true});
+      S.pause(false);
+    } catch(err) {
+      if(!ally)throw err;
+      // El visor de figuras tiene su propio renderizador por software.
+      console.warn('Ensayo sin tablero WebGL',err);
+      $('#stage').style.display='none';
+      document.body.style.background='center / cover url(assets/ui/inicio/vertical.webp)';
+      toast('WebGL no disponible. Ensayo de figuras sin tablero.');
+    }
     const panel = document.createElement('div');
     panel.id = 'diceDemo';
     panel.innerHTML = '<a href="./">Menú</a><button type="button">Tirar dados</button>';
@@ -1007,6 +1040,22 @@
       S.playEvents({evn:++st.evn, ev:[{n:st.evn,k:'roll',d:[die(),die()]}]});
       S.onLand(()=>{button.disabled=false;});
     };
+    if(ally){
+      let current=0;
+      const roster=Allies.groups.flatMap(g=>g.slice(2).map(s=>s.split('|')));
+      const label=()=>{button.textContent=roster[current][1]};
+      label();
+      button.onclick=()=>{
+        if(button.disabled)return;
+        button.disabled=true;
+        presentAlly(roster[current][0],()=>{
+          current=(current+3)%roster.length;
+          if(current<3)current=(current+1)%3;
+          label();
+          button.disabled=false;
+        });
+      };
+    }
     document.body.appendChild(panel);
     $('#loading').remove();
   }
@@ -1723,6 +1772,8 @@
   const query = new URLSearchParams(location.search);
   if (query.get('lindon')==='1' && S) {
     lindonDemo().catch(err=>{console.error(err);lerr('No se pudo preparar la travesía.');});
+  } else if (query.get('aliados')==='1' && S) {
+    diceDemo(true).catch(err=>{console.error(err);lerr('No se pudo preparar el ensayo de Aliados.');});
   } else if (query.get('dados')==='1' && S) {
     diceDemo().catch(err=>{console.error(err);lerr('No se pudo iniciar el ensayo de dados.');});
   } else if (query.has('final') && S) {

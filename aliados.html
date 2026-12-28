@@ -50,9 +50,19 @@ nav button[aria-pressed=true]{background:none;filter:drop-shadow(0 0 7px #f7bd58
 @media(min-aspect-ratio:6/5){h2{font-size:clamp(21px,3.8vw,44px)}}
 @media(max-height:500px){h2{font-size:clamp(20px,3.3vw,26px)}}
 .embedded footer{display:none}
-.embedded,.embedded body{color-scheme:dark;background:transparent}.embedded #stage:after{display:none}.embedded #stage:before{bottom:11%;opacity:.55}
+.embedded,.embedded body{color-scheme:normal;background:transparent}.embedded #stage:after{display:none}.embedded #stage:before{bottom:11%;opacity:.55}
 .embedded body:before{display:none}
-.embedded body:after{background:radial-gradient(ellipse at center,color-mix(in srgb,var(--a) 36%,#0a1119c9),#06090ef0 80%)}
+.embedded body:after{display:none}
+.embedded #stage{background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--a) 36%,transparent),transparent)}
+.embedded #stage:before{background:radial-gradient(ellipse,#000b,transparent 65%);opacity:.85}
+.embedded section{animation:none;text-shadow:0 2px 6px #000,0 1px 14px #000}
+.embedded h2{filter:drop-shadow(0 2px 4px #000)}
+.embedded #realm,.embedded section p{display:none}
+.embedded #skill{color:#ffefcd}
+.embedded main{max-height:840px;margin:auto;position:absolute;inset:0}
+.embedded i{background:var(--a);box-shadow:0 0 7px var(--a)}
+@media(max-aspect-ratio:6/5){.embedded main{height:78dvh}.embedded #stage{grid-row:1}}
+@media(min-aspect-ratio:6/5){.embedded main{max-width:900px;height:90dvh}}
 .embedded main{padding-bottom:max(30px,env(safe-area-inset-bottom))}
 .fromGame header a{visibility:hidden}
 .play:not(.embedded) #skipScreen{
@@ -69,4 +79,4 @@ nav button[aria-pressed=true]{background:none;filter:drop-shadow(0 0 7px #f7bd58
 <article><h1>Aliados de la Tierra Media</h1><nav aria-label="Reinos"></nav></article>
 <div id="stage"><canvas></canvas><span id="status" role="status"></span><button id="prev" aria-label="Anterior">‹</button><button id="next" aria-label="Siguiente">›</button><span id="hint">Arrastra para girar · Pellizca para acercar</span></div>
 <section><div id="tabs"></div><small id="realm"></small><h2></h2><div id="skill"></div><p></p><footer><button id="use" disabled>Probar poder</button><button id="reset" aria-label="Restablecer vista">↺</button></footer></section></main><button type="button" id="skipScreen"><span>Toca para saltar</span></button>
-<script src="vendor/three.min.js"></script><script src="vendor/GLTFLoader.js"></script><script src="vendor/OrbitControls.js"></script><script src="js/reinos.js"></script><script src="js/aliados.js?v=ritmo1"></script></html>
+<script src="vendor/three.min.js"></script><script src="vendor/GLTFLoader.js"></script><script src="vendor/OrbitControls.js"></script><script src="js/reinos.js"></script><script src="js/aliados.js?v=velo20"></script></html>
