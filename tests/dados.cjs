@@ -11,7 +11,11 @@ const document = {body:{appendChild(){}},createElement:()=>({
   getContext:()=>({strokeText(){},fillText(){},createLinearGradient:()=>({addColorStop(){}})})
 })};
 class Output {
-  constructor(){this.domElement=canvas;}
+  constructor(options){
+    assert.equal(options.antialias,true);
+    assert.equal(options.alpha,true);
+    this.domElement=canvas;
+  }
   compile(){}
   setSize(w,h){canvas.width=w;canvas.height=h;}
   render(scene,lens){scene.updateMatrixWorld();lens.updateMatrixWorld();}
@@ -59,6 +63,9 @@ for(const [w,h] of [[400,820],[820,400],[768,1024],[1024,768],[320,640],[1366,10
     const values=[1+i%6,1+Math.floor(i/6)];
     duration+=test.rollDice(values);
     const {diceAnim,glass}=test.state();
+    const scale=Math.min(2,Math.sqrt(1600000/(w*h)));
+    assert.equal(canvas.width,Math.round(w*scale));
+    assert.equal(canvas.height,Math.round(h*scale));
     const events=diceAnim.sim.events;
     hits+=Number(events.some(e=>e.o.k==='w'));
     pairs+=Number(events.some(e=>e.o.k==='d'));

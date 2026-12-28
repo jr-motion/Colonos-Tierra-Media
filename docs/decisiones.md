@@ -1,5 +1,9 @@
 # Decisiones
 
+## Cantos de los dados (28-12-2026)
+
+La capa de dados pide antialiasing propio porque el suavizado del tablero solo afecta a su lienzo. En calidad normal se eleva el límite de escala a 2× con el mismo techo de píxeles para contener el coste en iPad. El redondeo se refina en la malla visual. La caja de colisión permanece intacta.
+
 ## Dados sobre la pantalla (28-12-2026)
 
 La tirada pertenece a la pantalla para que los dados sigan siendo legibles con cualquier zoom. Se sustituyen la valla circular y los obstáculos de la isla por el suelo y cuatro paredes invisibles. Se conserva Cannon.js con la misma gravedad, masa, rozamiento, restitución y amortiguación. El impulso inicial se adapta al recorrido disponible. El motor de reglas sigue fijando los valores antes de simular los choques. La interfaz espera a que se detengan ambos dados.

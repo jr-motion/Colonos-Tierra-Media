@@ -2,7 +2,7 @@
 
 ## Dados en pantalla (28-12-2026)
 
-`js/scene.js` prepara una cámara ortográfica y una capa transparente reutilizable. Se dibuja solo con dados visibles desde el bucle de la escena. El lienzo ignora los toques y respeta las áreas seguras. Su resolución se limita a 1,6 millones de píxeles. Si falla el segundo contexto se usa el principal tras limpiar la profundidad, en ese caso el HUD queda por encima. La pausa local detiene el reloj compartido. Al salir se limpia la capa.
+`js/scene.js` prepara una cámara ortográfica y una capa transparente reutilizable. Se dibuja solo con dados visibles desde el bucle de la escena. El lienzo ignora los toques y respeta las áreas seguras. Se solicita suavizado nativo al crear el contexto. La escala máxima es 2× en calidad normal y 1× en reducida, con un presupuesto de 1,6 millones de píxeles. La malla compartida usa 20 segmentos por eje. Si falla el segundo contexto se usa el principal tras limpiar la profundidad, en ese caso el HUD queda por encima. La pausa local detiene el reloj compartido. Al salir se limpia la capa.
 
 `physicsWorld` mantiene la gravedad −30, 14 iteraciones y el paso de 1/120 s. El suelo conserva fricción 0,32 y restitución 0,34. Los contactos entre dados y con las paredes usan 0,15 y 0,5. `containDie` limita la proyección según la rotación y el radio de las esquinas para compensar penetraciones de un paso sin alterar el cálculo físico.
 

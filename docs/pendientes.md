@@ -2,6 +2,8 @@
 
 ## Ahora
 
+- [x] Activar el suavizado de contornos de la capa de dados y aumentar la resolución en móvil.
+- [ ] Revisar en Safari los cantos diagonales durante el giro y al detenerse. Comparar fluidez y nitidez en ambas calidades.
 - [x] Tirar los dados sobre la pantalla con cuatro bordes, sombras, sonidos y cámara independiente. Ensayo repetible con `?dados=1`.
 - [ ] En Safari de iPhone y iPad comprobar la nitidez, los bordes junto a la isla dinámica y el indicador de inicio, el giro durante el vuelo, la pausa y el rendimiento en ambas calidades. Revisar una tirada de 7 en partida y la secuencia de reparto. El navegador de pruebas no pudo iniciar WebGL.
 - [x] Quitar el círculo de profundidad en Lindon, cruzar dos oleajes y sincronizar los barcos con la superficie.

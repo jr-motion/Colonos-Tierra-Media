@@ -1459,7 +1459,7 @@
     layer.add(sun,new T.HemisphereLight(0xfff8ea,0x9397ac,.92));
     let out;
     try {
-      out = new T.WebGLRenderer({alpha:true,antialias:false});
+      out = new T.WebGLRenderer({alpha:true,antialias:true});
       out.outputEncoding = T.sRGBEncoding;
       const el = out.domElement;
       el.id = 'diceGlass';
@@ -1479,7 +1479,8 @@
     label.visible = false;
     layer.add(label,...shadows);
     glass = {layer,lens,out,shadows,label};
-    dieGeo = roundedBox(DIE,ROUND,8);
+    // Compartir la malla y dar más segmentos a la curva de los cantos.
+    dieGeo = roundedBox(DIE,ROUND,20);
     const sample = new T.Mesh(dieGeo,getFaceMats());
     layer.add(sample);
     out.compile(layer,lens);
@@ -1491,7 +1492,8 @@
     if (out !== renderer) el.hidden = false;
     const w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight;
     if (out !== renderer) {
-      const ratio = Math.min(devicePixelRatio || 1,lowFx ? 1 : 1.5, Math.sqrt(1600000/(w*h)));
+      // Más detalle en Retina sin aumentar el presupuesto de píxeles en tablet.
+      const ratio = Math.min(devicePixelRatio || 1, lowFx ? 1 : 2, Math.sqrt(1600000/(w*h)));
       const rw = Math.round(w*ratio), rh = Math.round(h*ratio);
       if (el.width !== rw || el.height !== rh) out.setSize(rw,rh,false);
     }
