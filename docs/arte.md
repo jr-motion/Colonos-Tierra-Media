@@ -1,5 +1,9 @@
 # Arte del juego
 
+## Bancos de niebla en Lindon (28-12-2026)
+
+La niebla blanca con sombras azuladas flota sobre el agua y avanza con el reloj de la escena. El primer barco abre la playa y el segundo separa los jirones para mostrar las losetas y sus fichas. Se conserva la línea dorada de navegación. La silueta de la playa y la espuma se ocultan hasta zarpar. El relieve, las fichas y las ovejas se ocultan por separado para que el ángulo de cámara no desvele los recursos.
+
 ## Tirada sobre el cristal (28-12-2026)
 
 Se conservan las seis caras originales y los cantos redondeados. Las sombras se abren y pierden intensidad al elevarse los dados. La suma dorada busca espacio entre ellos o a un lado, con el siete en rojo. El tablero recupera el enfoque al aterrizar. Se omite el desenfoque en calidad reducida y con movimiento reducido.

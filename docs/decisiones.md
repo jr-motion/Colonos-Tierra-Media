@@ -1,5 +1,13 @@
 # Decisiones
 
+## Lindon y la niebla blanca (28-12-2026)
+
+En las partidas nuevas de Lindon la exploración es común. La primera salida hacia una isla deja entrever su playa. La primera travesía completa revela las tres regiones a todos, independientemente del reino que llegue. Se evita que una colonia rival produzca recursos desde un lugar invisible. El punto adicional sigue vinculado al primer poblado de cada reino en cada isla. Al llegar en barco aún hay que pagar el poblado.
+
+Cada isla mantiene una pradera y los números 5, 9 y 10 en orden aleatorio. Los otros cuatro terrenos se reparten al azar entre ambas para que el norte no tenga siempre el mismo lote. No se vuelve a sortear al cargar. La IA estima el valor de una playa oculta sin leer su producción. El Nazgûl solo puede bloquear losetas descubiertas.
+
+Los guardados anteriores mantienen sus regiones visibles y su reparto. La niebla forma parte del escenario opcional local. Otros mapas, rutas libres, oro y desplazamiento de barcos quedan como posibles ampliaciones.
+
 ## Cantos de los dados (28-12-2026)
 
 La capa de dados pide antialiasing propio porque el suavizado del tablero solo afecta a su lienzo. En calidad normal se eleva el límite de escala a 2× con el mismo techo de píxeles para contener el coste en iPad. El redondeo se refina en la malla visual. La caja de colisión permanece intacta.

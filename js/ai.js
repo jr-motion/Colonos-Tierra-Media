@@ -24,6 +24,8 @@
     let s = 0; const seen = new Set();
     R.graph(st).V[v].hexes.forEach(hi => {
       if (hi === st.robber) return;
+      // Mismo valor esperado para todas las playas aún sin explorar.
+      if (R.hidden(st,hi)) { s+=6; return; }
       const h = st.hexes[hi], r = R.TRES[h.t]; if (!r) return;
       const pip = R.PIPS(h.n);
       let w = 1;
@@ -336,7 +338,7 @@
 
   function robberHex(st, p) {
     const leader = st.players.map((_, i) => i).filter(i => i !== p).sort((a, b) => R.vp(st, b) - R.vp(st, a))[0];
-    return best(st.hexes.map((_, i) => i).filter(i => i !== st.robber), hi => {
+    return best(st.hexes.map((_, i) => i).filter(i => i !== st.robber && !R.hidden(st,i)), hi => {
       let s = 0;
       R.graph(st).H[hi].v.forEach(v => {
         const b = st.b[v]; if (!b) return;

@@ -50,6 +50,17 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
 #stage{position:fixed;inset:0}
 #stage canvas{display:block;touch-action:none}
 #stage.throwing canvas{filter:blur(1.25px) brightness(.88)}
+#seaDemo{position:fixed;inset:0;pointer-events:none;z-index:10;text-align:center}
+#seaDemo header,#seaDemo nav{position:absolute;left:0;right:0;display:grid;justify-content:center;align-items:center}
+#seaDemo header{top:0;padding:calc(16px + var(--sa-t)) 5% 28px;background:linear-gradient(#050e18e6,#08101eb0 56%,transparent);gap:5px;text-shadow:0 2px 4px #000}
+#seaDemo b{color:#ffdc91;font:600 clamp(17px,4.7vw,23px) EBG,Georgia,serif;letter-spacing:.025em}
+#seaDemo span{font:500 clamp(15px,4.4vw,19px)/1.16 var(--serif);max-width:31em;text-wrap:balance}
+#seaDemo nav{bottom:calc(16px + var(--sa-b));grid-auto-flow:column;gap:8px}
+#seaDemo nav>*{pointer-events:auto;font:700 clamp(16px,4.5vw,20px) var(--serif);width:min(45vw,185px);height:48px;display:grid;place-items:center;text-decoration:none}
+#seaDemo button{color:#2c1b09;background:url(assets/ui/juego/oro.webp) center/100% 100% no-repeat}
+#seaDemo button:disabled{opacity:.55}
+#seaDemo a{color:#ffe3a3;background:#101921ed;border:1px solid #d4a73a80;border-radius:6px}
+@media(max-height:500px){#seaDemo header{padding:5px 16% 12px;gap:1px}#seaDemo b{font-size:16px}#seaDemo span{font-size:14px}#seaDemo nav{bottom:max(4px,var(--sa-b))}}
 #diceDemo{position:fixed;inset:auto 0 calc(16px + var(--sa-b));display:flex;justify-content:center;align-items:center;gap:14px;z-index:10}
 #diceDemo button,#diceDemo a{display:grid;place-items:center;min-height:48px;text-decoration:none;padding:0 22px;font:700 19px var(--serif)}
 #diceDemo a{color:#ffe3a3;background:#0e151deb;border:1px solid #d4a73a80;border-radius:6px}
@@ -492,18 +503,19 @@ claude-share,claude-people{--claude-color:#1d1508;--claude-background:#d4a73a;--
 <script src="vendor/OrbitControls.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
 <script src="vendor/cannon.min.js"></script>
-<script src="js/rules.js?v=lindon1"></script>
-<script src="js/ai.js?v=lindon1"></script>
+<script src="js/rules.js?v=bruma1"></script>
+<script src="js/ai.js?v=bruma1"></script>
 <script src="js/sfx.js?v=texto3"></script>
 <script src="js/terrenos.js"></script>
-<script src="js/rebano.js"></script>
-<script src="js/scene.js?v=dados-cristal2"></script>
+<script src="js/rebano.js?v=bruma1"></script>
+<script src="js/bruma.js?v=bruma1"></script>
+<script src="js/scene.js?v=bruma1"></script>
 <script src="js/cards.js"></script>
 <script src="js/voces.js?v=lindon1"></script>
 <script src="js/mirada.js"></script>
 <script src="js/despertar.js?v=foco1"></script>
 <script src="js/victoria.js?v=maqueta1"></script>
 <script src="js/reinos.js"></script>
-<script src="js/app.js?v=dados-cristal1"></script>
+<script src="js/app.js?v=bruma1"></script>
 </body>
 </html>

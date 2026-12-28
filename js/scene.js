@@ -29,6 +29,7 @@
   const anims = [], timers = [], smokers = [];
   const pulses = [];
   const levelTiles = [];
+  const mistBanks = [];
   let ocean, sequence = null;
   let flock = null, fine = false, viewportHeight = 1, shortSide = 1;
   let reducedMotion;
@@ -385,6 +386,16 @@
     /* el color va en una textura (un píxel = 2,6 cm de tablero): con colores por vértice la orilla salía en dientes de sierra */
     const { sand, coast } = await bedTexture(shoreS,onCoast,size);
     const bedM = new T.Mesh(bed, new T.MeshStandardMaterial({ map: sand, roughness: 0.95 }));
+    // Hundir la playa antes de zarpar. La misma máscara retira el oleaje
+    // costero para que una cámara rasante tampoco delate la isla.
+    const cover = bedM.userData.cover = new T.Vector2();
+    if (G.crossings.length) bedM.material.onBeforeCompile = shader => {
+      shader.uniforms.cover = {value:cover};
+      shader.vertexShader = 'uniform vec2 cover;\n'+shader.vertexShader.replace(
+        '#include <begin_vertex>', `#include <begin_vertex>
+        transformed.y -= .94*smoothstep(4.65,5.85,abs(position.z))*
+                         (position.z < 0. ? cover.x : cover.y);`);
+    };
     bedM.receiveShadow = true;
     return {bedM, coast, size};
   }
@@ -405,6 +416,7 @@
       depth.value.dispose();
       depth.value = coast;
       ocean.water.material.uniforms.bedSize.value.copy(size);
+      ocean.water.material.uniforms.cover.value=bedM.userData.cover;
       ocean.bed = bedM;
       scene.add(bedM);
       const span = st.lindon ? 8.6 : 5.6;
@@ -437,7 +449,7 @@
     const material = new T.ShaderMaterial({
       transparent: true, depthWrite: false, toneMapped: false,
       uniforms: {
-        ...lights, uGaze:gaze, bedSize:{value:size}, detail:{value:lowFx ? 0 : 1},
+        ...lights, uGaze:gaze, bedSize:{value:size}, cover:{value:bedM.userData.cover}, detail:{value:lowFx ? 0 : 1},
         swellA:{value:seaWaves[0]}, swellB:{value:seaWaves[1]},
         tide: seaTime, waves: { value: await waterNormalMap() }, coast: { value: coast },
         haze: { value: scene.fog.color }, lightDir: { value: sunL.position.clone().normalize() },
@@ -471,7 +483,7 @@
         uniform sampler2D waves, coast;
         uniform vec3 haze, lightDir;
         uniform float tide, beach;
-        uniform vec2 towerXZ, bedSize;
+        uniform vec2 towerXZ, bedSize, cover;
         uniform float detail;
         uniform vec4 flash[2];
         uniform vec3 tint;
@@ -493,6 +505,8 @@
           vec2 p = world.xz;
           vec3 view = normalize(cameraPosition - world);
           float d = texture2D(coast, p / bedSize + .5).r * 4. - beach;
+          float conceal = p.y < 0. ? cover.x : cover.y;
+          d = mix(d, 3.79, conceal*smoothstep(4.65,6.65,abs(p.y)));
           // Oleaje largo, con rizos transversales deformados por la corriente principal.
           vec2 a = texture2D(waves, mat2(.116,.052,-.057,.196)*p
                              + tide*vec2(.018,-.042)).rg-.5;
@@ -634,13 +648,22 @@
     levelTiles.length = 0;
     const lanes = boardG.getObjectByName('Travesías');
     if (lanes) {lanes.dispose(); lanes.geometry.dispose(); lanes.material.dispose();}
+    for (const bank of mistBanks) bank.dispose();
+    ocean.bed.userData.cover.set(0,0);
+    mistBanks.length=0;
     clear(boardG); clear(pieceG); clear(spotG); clear(fxG);
     spots = []; spotSig = ''; introEnd = -9;
     morgul = null;
     pieces.v = {}; pieces.e = {}; hexMeshes.length = 0; hexCaps.length = 0; hexGroups.length = 0; tokens.length = 0; pulses.length = 0; portGroups.length = 0; smokers.length = 0;
     clearDice();
+    if (st.exploration) for (const id of [1,2]) {
+      mistBanks.push(root.LindonMist.bank(boardG,id,R.exploration(st,id)));
+    }
     st.hexes.forEach((h, i) => {
-      const g = makeHex(h, i); hexGroups[i] = g; boardG.add(g);
+      const g = makeHex(h, i);
+      hexGroups[i] = g;
+      const bank = i>=19 && mistBanks[i<22 ? 0 : 1];
+      (bank ? bank.land : boardG).add(g);
       if (h.t === 'desert') {
         smokers.push({ i, next: 0 });
         /* El haz nace en la corona, también en la variante ilustrada. */
@@ -1225,6 +1248,7 @@
   /* ---------- sincronización con el estado ---------- */
   function sync(st, animate) {
     st0 = st;
+    mistBanks.forEach((bank,i)=>bank.sync(R.exploration(st,i+1),animate));
     const fac = p => st.players[p].faction;
     for (const v in st.b) {
       const b = st.b[v], cur = pieces.v[v];
@@ -1786,9 +1810,12 @@
         out.push({ e, delay: 0, land: delay });
       } else if (e.k === 'prod') {
         const s = new Set();
-        st.hexes.forEach((h, i) => { if (h.n === e.roll) s.add(i); });
+        st.hexes.forEach((h, i) => { if (h.n === e.roll && !R.hidden(st,i)) s.add(i); });
         after(delay / 1000, () => s.forEach(i => glowHex(i, i === st.robber ? '#ff2200' : '#ffd36a')));
         out.push({ e, delay: delay + 350 });
+      } else if (e.k === 'discover') {
+        SFX('coin',.7);
+        if (!reducedMotion.matches) busyT=Math.max(busyT,performance.now()+900);
       } else if (e.k === 'robber') {
         after(0.9, () => glowHex(e.hex, '#ff2200')); out.push({ e, delay });
       } else out.push({ e, delay });
@@ -2448,6 +2475,10 @@
     if (!sequence && !finale && controls.enabled) approach();
     else zoomDistance=0;
     if(!finale)towerStep(t, dt);
+    for (let i=0;i<mistBanks.length;i++) {
+      const cover=mistBanks[i].update(dt,simTime,lowFx,reducedMotion.matches);
+      ocean.bed.userData.cover.setComponent(i,cover);
+    }
     { const cd = camera.position.distanceTo(controls.target); updateTerrain(cd); scene.fog.near = Math.max(25, cd + 8); scene.fog.far = Math.max(44, cd + 26); }
     if (sequence) sequence(dt,fine,t);
     seaView();

@@ -334,13 +334,14 @@
       <p class="guideIntro">Las costas de Lindon · Partida local a 10 puntos</p>
       <div class="guidePowers">
         <p><b>1 · Elige un embarcadero</b>Empieza en la isla central. Busca los puntos dorados del mar y coloca un poblado donde empieza una línea.</p>
-        <p><b>2 · Cruza con dos barcos</b>Cada barco cuesta una madera y una lana. Toca Barco, elige la silueta dorada y confirma. Puedes construir los dos en el mismo turno.</p>
-        <p><b>3 · Funda un poblado</b>Al llegar, paga el coste habitual. El primer poblado que fundes en cada isla te da un punto extra.</p>
+        <p><b>2 · Cruza con dos barcos</b>Cada barco cuesta una madera y una lana. Toca Barco, elige una silueta dorada y confirma. Puedes construir ambos en el mismo turno.</p>
+        <p><b>3 · Despeja la niebla</b>El primer barco deja entrever la playa. El segundo revela las tres losetas a todos los reinos. El Nazgûl solo puede ir a regiones visibles.</p>
+        <p><b>4 · Funda un poblado</b>Al llegar, paga el coste habitual. El primer poblado que fundes en cada isla te da un punto extra.</p>
       </div>
       <p class="guideNote">Los barcos cuentan para la Gran Ruta. Une mar y tierra con un poblado o ciudad propios. Los caminos gratis solo sirven en tierra.</p>
       <button class="btn" autofocus>Entendido</button>
     </section>`;
-    dlg.querySelector('button').onclick=()=>{ls.set('tm-lindon-guide-v1',true);dismiss();};
+    dlg.querySelector('button').onclick=()=>{ls.set('tm-lindon-guide-v2',true);dismiss();};
     dlg.showModal();
   }
   function allyGuide(fid) {
@@ -477,7 +478,9 @@
       case 'roads': return `Coloca ${st.free} camino${st.free > 1 ? 's' : ''} gratis <button data-x="skip">Saltar</button>`;
       case 'main':
         if (A.build === 'ship') {
-          const label = A.seaPick == null ? 'Toca un barco dorado' : '<button class="tirar" data-x="launch">Construir barco</button>';
+          const dest = A.seaPick == null ? 0 : R.island(R.graph(st).E[A.seaPick].b);
+          const action = !dest ? 'Zarpar' : R.exploration(st,dest)<2 ? 'Descubrir isla' : 'Desembarcar';
+          const label = A.seaPick == null ? 'Toca un barco dorado' : `<button class="tirar" data-x="launch">${action}</button>`;
           return `<span>1 madera + 1 lana</span> ${label} <button data-x="cancel">Cancelar</button>`;
         }
         if (A.build) return `Toca dónde construir ${({ road: 'el camino', settlement: 'el poblado', city: 'la ciudad' })[A.build]} <button data-x="cancel">Cancelar</button>`;
@@ -680,6 +683,9 @@
         gameDelay(() => banner(st.players[me].faction, 'Tu turno'), Math.max(0, S.busyUntil() - performance.now()));
       } else if (e.k === 'badge') {
         gameDelay(() => { banner(st.players[e.p].faction, e.b === 'lr' ? 'Gran Ruta Comercial' : 'Gran Ejército', st.players[e.p].name); SFX('horn'); }, 900);
+      } else if (e.k === 'discover') {
+        const who=e.p===me?'Has descubierto':st.players[e.p].name+' ha descubierto';
+        toast(who+' la isla del '+(e.island===1?'norte':'sur')+'.',2300);
       } else if (e.k === 'build' && e.kind === 'c') SFX('build');
     });
     if (roll) {
@@ -763,7 +769,11 @@
       if (st.setup.need === 'settlement') return S.showSpots('v', R.legalSettlements(st, me));
       return S.showSpots('e', R.legalRoads(st, me));
     }
-    if (st.cur === me && st.phase === 'robber') { S.showSpots(null, []); S.aimEye(st.hexes.map((_, i) => i).filter(i => i !== st.robber)); return; }
+    if (st.cur === me && st.phase === 'robber') {
+      S.showSpots(null, []);
+      S.aimEye(st.hexes.map((_, i) => i).filter(i => i !== st.robber && !R.hidden(st,i)));
+      return;
+    }
     A.aim = -1; S.aimEye(null);
     if (st.cur === me && st.phase === 'roads') return S.showSpots('e', R.legalRoads(st, me));
     if (st.cur === me && st.phase === 'main' && A.build) {
@@ -959,7 +969,6 @@
     }, demo);
   }
 
-  // Ensayo del plano final. Simulación aislada sin pasar por begin, Save ni la red de salas.
   // Ensayo aislado. Reproduce el evento normal de tirada sin iniciar turnos ni abrir el guardado.
   async function diceDemo() {
     const seats = ['gondor','rohan','enanos'].map(faction=>({faction,name:AI_NAMES[faction],ai:true}));
@@ -984,6 +993,73 @@
     $('#loading').remove();
   }
 
+  // Travesía guiada con la construcción, los costes y la puntuación reales.
+  // El estado vive solo en este ensayo. Nunca pasa por begin(), Save ni la IA.
+  async function lindonDemo() {
+    const seats=['elfos','rohan','gondor'].map(faction=>({faction,name:AI_NAMES[faction]}));
+    const st=R.newGame(seats,{lindon:true});
+    const lanes=R.graph(st).crossings;
+    const routes=[lanes[0],lanes[6]];
+    st.phase='main';
+    for (const route of routes) st.b[route.a]={p:0,k:'s'};
+    for (const [r,n] of Object.entries({wood:6,sheep:6,wheat:2,brick:2})) {
+      st.players[0].res[r]=n;
+      st.bank[r]-=n;
+    }
+    let next=[],locked=false;
+    await S.init($('#stage'),(kind,id)=>{
+      const move=next.find(m=>m.id===id && (m.kind==='ship'?'ship':'v')===kind);
+      if(move) play(move);
+    },k=>progress(10+55*k));
+    loadSettings();
+    progress(75);
+    await S.build(st,{resume:true});
+    S.pause(false);
+    const panel=document.createElement('div');
+    panel.id='seaDemo';
+    panel.innerHTML='<header><b></b><span role="status"></span></header><nav></nav>';
+    document.body.appendChild(panel);
+    const nav=panel.querySelector('nav');
+    function prompt(){
+      const progress=routes.map(({b,legs})=>st.b[b]?3:st.r[legs[1]]!=null?2:st.r[legs[0]]!=null?1:0);
+      const step=Math.max(...progress.filter(x=>x<3),-1);
+      panel.querySelector('b').textContent='Las costas de Lindon · '+R.vp(st,0)+' puntos';
+      panel.querySelector('span').textContent=step<0?'Dos colonias fundadas · Dos puntos extra':
+        step===0?'Elige una travesía · 1 madera y 1 lana por barco':
+        step===1?'Ya se ve la playa. El segundo barco descubre la isla.':
+        '¡Tierra a la vista! Funda tu primer poblado para ganar un punto extra.';
+      next=[];
+      nav.replaceChildren();
+      for (const [i,{legs,b}] of routes.entries()){
+        if (progress[i]!==step) continue;
+        const move={t:'build',kind:step===2?'settlement':'ship',id:step===2?b:legs[step]};
+        next.push(move);
+        const button=document.createElement('button');
+        button.textContent=step===2?'Fundar poblado':step===1?'Segundo barco':i?'Zarpar al sur':'Zarpar al norte';
+        button.onclick=()=>play(move);
+        nav.appendChild(button);
+      }
+      if(step<0) nav.innerHTML='<button>Repetir</button>';
+      if(step<0) nav.firstChild.onclick=()=>location.reload();
+      if(step<0 || next.length===1) nav.insertAdjacentHTML('beforeend','<a href="?lindon=jugar">Jugar partida</a>');
+      S.showSpots(step===2?'v':'ship',next.map(m=>m.id));
+    }
+    function play(move){
+      if(locked || !next.includes(move))return;
+      const err=R.apply(st,0,move);
+      if(err)return toast(err);
+      locked=true;
+      nav.querySelectorAll('button').forEach(b=>b.disabled=true);
+      S.showSpots(null,[]);
+      S.sync(st,true);
+      S.playEvents(st);
+      setTimeout(()=>{locked=false;prompt();}, move.kind==='ship'?1020:620);
+    }
+    $('#loading').remove();
+    prompt();
+  }
+
+  // Ensayo del plano final. Simulación aislada sin pasar por begin, Save ni la red de salas.
   async function finalDemo(id) {
     const winner=fac(id).id;
     const seats=[winner,...['enanos','rohan','gondor'].filter(k=>k!==winner).slice(0,2)];
@@ -1092,7 +1168,7 @@
         const enabled=button.getAttribute('aria-pressed')!=='true';
         button.setAttribute('aria-pressed',String(enabled));
         button.textContent='Los Puertos Grises · '+(enabled?'Activado':'Desactivado');
-        if(enabled&&!ls.get('tm-lindon-guide-v1'))seaGuide();
+        if(enabled&&!ls.get('tm-lindon-guide-v2'))seaGuide();
         return;
       }
       if(a==='dlc'){
@@ -1278,6 +1354,8 @@
   function showRules() {
     modal(`<h2>Reglas</h2><div class="rules">
       <h3>Objetivo</h3><p>Ser el primero en alcanzar 10 puntos de victoria durante tu turno.</p>
+      <h3>Los Puertos Grises</h3><p>En Lindon, dos barcos completan una travesía. Al llegar, la isla se descubre para todos. El primer poblado de cada reino en cada isla vale un punto extra.</p>
+      <button class="btn alt" data-a="seaGuide">Cómo navegar</button>
       <h3>Expansión opcional · Aliados</h3><p>Actívala al crear una partida contra la máquina. Cada reino tiene tres personajes con los mismos tipos de poder.</p>
       <button class="btn alt" data-a="guide">Cómo jugar con Aliados</button>
       <h3>Recursos</h3><ul><li>Bosques de Lothlórien → Madera</li><li>Colinas de Hierro → Arcilla</li><li>Pastos de la Comarca → Lana</li><li>Campos del Pelennor → Trigo</li><li>Minas de Erebor → Mineral</li><li>Minas Morgul → no produce; de allí sale el Nazgûl.</li></ul>
@@ -1289,6 +1367,7 @@
       <h3>Bonificaciones</h3><p>La Gran Ruta Comercial (camino continuo de 5 o más, el más largo) y el Gran Ejército de Caballería (3 o más caballeros jugados, el mayor) valen 2 puntos cada una. Cambian de manos si alguien te supera.</p>
       <h3>Límites</h3><p>15 caminos, 5 poblados y 4 ciudades por jugador.</p></div>
       <div class="row end"><button class="btn" data-a="close">Entendido</button></div>`, a => {
+        if(a==='seaGuide')return seaGuide();
         if(a==='guide')return allyGuide(A.st?.players[mySeat()]?.faction || A.faction);
         closeModal();
       });
@@ -1593,7 +1672,12 @@
     loadSettings();
     (async () => { try { const u = window.claude && window.claude.use ? await window.claude.use('user') : null; A.owner = !!(u && await u.isOwner()); } catch (e) { A.owner = false; } })();
     toTitle();
-    finishLoading(500);
+    await finishLoading(500);
+    if(query.get('lindon')==='jugar'){
+      await showLocalSetup();
+      const toggle=$('#modal [data-a="lindon"]');
+      if(toggle?.getAttribute('aria-pressed')==='false')toggle.click();
+    }
   }
 
   // La torre se usa como máscara CSS. Esperamos también su decodificación
@@ -1613,7 +1697,9 @@
   prepareKingdoms();
   const lerr = m => { const p = $('#lmsg'); p.textContent = m; p.hidden = false; };
   const query = new URLSearchParams(location.search);
-  if (query.get('dados')==='1' && S) {
+  if (query.get('lindon')==='1' && S) {
+    lindonDemo().catch(err=>{console.error(err);lerr('No se pudo preparar la travesía.');});
+  } else if (query.get('dados')==='1' && S) {
     diceDemo().catch(err=>{console.error(err);lerr('No se pudo iniciar el ensayo de dados.');});
   } else if (query.has('final') && S) {
     finalDemo(query.get('final')).catch(err=>{

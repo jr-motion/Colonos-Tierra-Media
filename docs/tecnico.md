@@ -1,5 +1,13 @@
 # Técnico
 
+## Exploración de Lindon (28-12-2026)
+
+Las partidas nuevas del escenario incluyen `st.exploration`. `Rules.exploration(st,id)` devuelve 0, 1 o 2 a partir de los tramos guardados en `st.r`. El estado 2 es también el valor para mapas antiguos. `Rules.hidden(st,hi)` protege la selección del Nazgûl, la evaluación de la IA y los efectos de producción. El evento `discover` solo se emite la primera vez por isla.
+
+`js/bruma.js` genera una textura compartida de 256 × 160 con ruido determinista. Cada banco tiene una base y seis capas orientadas a cámara, tres en calidad ligera. La escena usa un grupo padre por isla que también oculta los elementos durante la entrada. El agua y el lecho comparten el uniforme `cover`. El reloj de la escena respeta la pausa y el movimiento reducido salta la transición. Al reconstruir se liberan geometría y materiales de cada banco.
+
+`?lindon=1` permite completar dos travesías y fundar dos colonias con recursos de ensayo. No accede al guardado. `?lindon=jugar` abre la configuración local con el escenario seleccionado. `node tests/bruma.cjs` prueba ambas órdenes de llegada, las ocho rutas, la compatibilidad con partidas anteriores, la IA, el bloqueo y las capas de niebla. Las pruebas de escena usan Three sin salida WebGL.
+
 ## Dados en pantalla (28-12-2026)
 
 `js/scene.js` prepara una cámara ortográfica y una capa transparente reutilizable. Se dibuja solo con dados visibles desde el bucle de la escena. El lienzo ignora los toques y respeta las áreas seguras. Se solicita suavizado nativo al crear el contexto. La escala máxima es 2× en calidad normal y 1× en reducida, con un presupuesto de 1,6 millones de píxeles. La malla compartida usa 20 segmentos por eje. Si falla el segundo contexto se usa el principal tras limpiar la profundidad, en ese caso el HUD queda por encima. La pausa local detiene el reloj compartido. Al salir se limpia la capa.
@@ -233,3 +241,7 @@ Para verificarlo, comprobar que abre en «Solo la cima», alternar las dos vista
 La opción local `allies` de `Rules.newGame` añade el estado `ally` a cada jugador. Si falta, se mantienen las reglas base y los guardados anteriores. Ejecutar `node tests/aliados.cjs` para comprobar los poderes y el catálogo. Las fuentes y Three r147 con sus controles y cargador, además de Cannon 0.6.2, se sirven localmente en la partida.
 
 Se reutilizan las texturas de las sumas y los objetos de efectos. Las sombras del tablero se actualizan con más frecuencia cuando se mueven piezas que las proyectan.
+
+## Comprobación de partidas de exploración (28-12-2026)
+
+Se ejecutó `VOCES=1 node tests/reinos.js 3 281226` con las cuatro combinaciones de `LINDON` y `ALIADOS` a 0 y 1. Fueron 360 partidas por combinación. De las 720 de Lindon, 52 acabaron sin descubrir islas, 326 con una y 342 con ambas. En 605 se fundó al menos una colonia. Para repetir el recuento al terminar cada partida, contar las islas 1 y 2 con `R.exploration(st,id)===2` y comprobar si algún asiento tiene `R.colonies(st,p).size>0`. Son partidas entre máquinas. Queda valorar la experiencia y el equilibrio con jugadores humanos.

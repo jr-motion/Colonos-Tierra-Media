@@ -2,6 +2,8 @@
 
 ## Ahora
 
+- [x] Los Puertos Grises · Niebla blanca de exploración, dos etapas, reparto variable, descubrimiento común, IA y guía interactiva sin guardado.
+- [ ] En Safari de iPhone y iPad comprobar `?lindon=1` en ambas orientaciones y calidades. Revisar la silueta desde el mar, las rutas doradas y el fundido junto al segundo barco. En una partida nueva, guardar después del primero y continuar. Las partidas anteriores conservan las islas visibles.
 - [x] Activar el suavizado de contornos de la capa de dados y aumentar la resolución en móvil.
 - [ ] Revisar en Safari los cantos diagonales durante el giro y al detenerse. Comparar fluidez y nitidez en ambas calidades.
 - [x] Tirar los dados sobre la pantalla con cuatro bordes, sombras, sonidos y cámara independiente. Ensayo repetible con `?dados=1`.

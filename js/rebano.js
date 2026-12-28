@@ -92,7 +92,7 @@
       }
       wasMoving = moving;
       for (const animal of animals) {
-        if (animal.g.visible) pose(animal,t,fine);
+        if (animal.g.visible && animal.g.parent?.visible !== false && !(animal.g.parent?.position.y < -.01)) pose(animal,t,fine);
       }
       mesh.count = index;
       mesh.instanceMatrix.needsUpdate = true;

@@ -92,6 +92,21 @@
     const h = islands.V[v]?.hexes[0];
     return h >= 22 ? 2 : h >= 19 ? 1 : 0;
   }
+  // El mapa es común. La propia flota guarda el avance, incluso al reanudar.
+  // Los guardados anteriores a la niebla conservan las dos islas visibles.
+  function exploration(st,id) {
+    if (!st.exploration || !id) return 2;
+    let stage = 0;
+    for (const {b,legs:[first,last]} of islands.crossings) {
+      if (island(b)!==id) continue;
+      if (st.r[last]!=null) return 2;
+      if (st.r[first]!=null) stage=1;
+    }
+    return stage;
+  }
+  function hidden(st,hi) {
+    return hi>=19 && exploration(st,hi<22 ? 1 : 2)<2;
+  }
   function colonies(st,p) {
     const reached = new Set();
     if (st.lindon) for (const v in st.b) if (st.b[v].p === p && island(v)) reached.add(island(v));
@@ -147,7 +162,11 @@
     };
     if (opts?.lindon) {
       st.lindon = true;
-      for (const types of [['forest','pasture','mountains'],['fields','hills','pasture']]) {
+      st.exploration = true;
+      // Una pradera por isla y dos recursos distintos sin un reparto fijo norte/sur.
+      const lands = shuffle(['forest','mountains','fields','hills']);
+      for (let i=0;i<2;i++) {
+        const types = ['pasture',lands.pop(),lands.pop()];
         const values = shuffle([5,9,10]);
         shuffle(types).forEach((t,i) => st.hexes.push({t,n:values[i]}));
       }
@@ -279,7 +298,7 @@
     const want = {}; RES.forEach(r => (want[r] = {}));
     const items = [];
     st.hexes.forEach((h, hi) => {
-      if (h.n !== roll || hi === st.robber) return;
+      if (h.n !== roll || hi === st.robber || hidden(st,hi)) return;
       const r = TRES[h.t]; if (!r) return;
       graph(st).H[hi].v.forEach(v => {
         const b = st.b[v]; if (!b) return;
@@ -461,6 +480,7 @@
       case 'robber': {
         if (a.t !== 'robber') return 'Mueve al Nazgûl.';
         if (a.hex === st.robber || !st.hexes[a.hex]) return 'Elige otra región.';
+        if (hidden(st,a.hex)) return 'La niebla oculta esa región.';
         st.robber = a.hex;
         if (TRES[st.hexes[a.hex].t]) {
           const blocked = new Set(graph(st).H[a.hex].v.map(v => st.b[v]?.p));
@@ -534,11 +554,15 @@
         if (kind === 'ship') {
           if (!legalShips(st,p).includes(a.id)) return 'Travesía no disponible.';
           if (!afford(pl,COST.ship)) return 'Necesitas una madera y una lana.';
+          const dest = island(islands.E[a.id].b);
+          const discovery = dest && exploration(st,dest)<2;
           pay(st,p,COST.ship);
           st.r[a.id] = p;
           ev(st,{k:'build',kind:'ship',id:a.id,p});
-          log(st, pl.name + (islands.V[islands.E[a.id].b].sea ?
-            ' abre una ruta marítima.' : ' llega a la isla. Ya puede fundar un poblado.'));
+          if (discovery) {
+            ev(st,{k:'discover',island:dest,p});
+            log(st, pl.name+' descubre la isla '+(dest===1?'del norte':'del sur')+'. Todos los reinos pueden verla.');
+          } else log(st, pl.name + (dest ? ' llega a la isla. Ya puede fundar un poblado.' : ' abre una ruta marítima.'));
           updateLongest(st);
         } else if (kind === 'road') {
           if (!afford(pl, roadCost(pl))) return 'Necesitas madera y arcilla.';
@@ -672,7 +696,7 @@
   }
 
   root.Rules = {
-    graph, island, colonies, legalShips, canAlly, roadCost, RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
+    graph, island, exploration, hidden, colonies, legalShips, canAlly, roadCost, RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
     relation, legalSettlements, legalRoads, legalCities, stealTargets, longest, waiting, count, roadsOf, freeVertex
   };
 })(typeof window !== 'undefined' ? window : globalThis);
