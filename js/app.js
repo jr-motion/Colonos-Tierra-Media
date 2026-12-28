@@ -1469,7 +1469,7 @@
         <div class="ci" style="display:block"><b class="cz">El Nazgûl (ladrón)</b><div class="mrow"><label class="${custom.models.robber ? 'has' : ''}">Figura<br><small>${custom.models.robber ? 'propia · quitar' : 'subir .glb'}</small>
           ${custom.models.robber ? '<button data-a="rm-model:robber" hidden></button>' : '<input type="file" accept=".glb,.gltf,model/gltf-binary" data-up="model:robber">'}</label></div></div></div>`;
     } else {
-      body = `<p class="mut">Una imagen por tipo de región, centrada en un hexágono con vértices a izquierda y derecha. Sustituye a la ilustración actual.</p><div class="cz-list">${Object.keys(S.TERRAIN).map(t => `<div class="ci"><span style="width:60px;height:60px;border-radius:8px;flex:none;background:${S.TERRAIN[t].top}"></span>
+      body = `<p class="mut">Una imagen por tipo de región, centrada en un hexágono con vértices a izquierda y derecha. Sustituye a la ilustración actual.</p><div class="cz-list">${Object.keys(S.TERRAIN).filter(type => type !== 'mithril').map(t => `<div class="ci"><span style="width:60px;height:60px;border-radius:8px;flex:none;background:${S.TERRAIN[t].top}"></span>
         <div class="tx"><b>${S.TERRAIN[t].name}</b><span>${custom.tiles[t] ? 'Imagen propia' : 'Ilustración del juego'}</span></div><div class="bt">
         <label class="btn" style="text-align:center">Subir<input type="file" accept="image/*" data-up="tile:${t}" hidden></label>${custom.tiles[t] ? `<button class="btn alt" data-a="rm-tile:${t}">Original</button>` : ''}</div></div>`).join('')}</div>`;
     }
@@ -1717,7 +1717,7 @@
   const UI_ART = ['inicio/maquina', 'inicio/online', 'inicio/ajustes', 'inicio/reglas', 'inicio/oro', 'inicio/oscuro', 'inicio/corto', 'comercio/marco', 'comercio/emblema', 'comercio/titulo', 'juego/menu', 'juego/costes', 'juego/cronica']
     .concat(Object.values(TILE).map(t => 'juego/' + t), ['juego/estado','juego/turno','juego/jugador','juego/dock','juego/oro'], ['gondor', 'rohan', 'mordor', 'elfos', 'isengard', 'enanos'].map(f => 'crest-' + f));
   async function boot() {
-    const terrainJobs = Object.keys(S.TERRAIN).flatMap(type =>
+    const terrainJobs = Object.keys(S.TERRAIN).filter(type => type !== 'mithril').flatMap(type =>
       Terrenos.hasLevels(type) ? [[type,'far'],[type,'near']] : [[type]]);
     let done = 0; const total = UI_ART.length + 17 + terrainJobs.length;
     const tick = () => progress(8 + 80 * (++done / total));

@@ -1,5 +1,9 @@
 # Decisiones
 
+## Arranque con mithril (28-12-2026)
+
+Mantener la mina en el catálogo de nombres para el Nazgûl. Excluirla de la generación de terrenos y de las ilustraciones personalizables porque utiliza un modelo independiente.
+
 ## Aliados sobre el tablero (28-12-2026)
 
 Para mantener la continuidad, el poder humano se presenta sobre el tablero y se puede saltar con un toque. No se pausa la escena ni el audio. El efecto se aplica una sola vez antes de la animación. La IA sigue sin presentación. La galería independiente conserva su duración.

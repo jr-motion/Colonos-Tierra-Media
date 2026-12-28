@@ -33,6 +33,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
+| 28-12-2026 | Codex | Corrección del bloqueo de precarga del mithril y prueba de arranque. |
 | 28-12-2026 | Codex | Aliados · Presentación breve sobre el tablero con desenfoque y ensayo privado. |
 | 28-12-2026 | Codex | Lindon · Minas de mithril, halo azul y elección de materias. Victoria a 14 en partidas nuevas. |
 | 28-12-2026 | Codex | Lindon · Tormenta más continua, luz difusa entre las nubes y truenos reservados para las descargas fuertes. |
