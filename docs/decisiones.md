@@ -2,7 +2,7 @@
 
 ## Tormenta en la lejanía (28-12-2026)
 
-El color de la bruma es común al agua y a la costa para que las islas se distingan por su relieve. Las descargas de Lindon son ambientales, sin efectos de juego. Se espacian entre 16 y 32 segundos y quedan detrás de la torre para conservar la lectura de las fichas. Reducir movimiento desactiva la tormenta. Silenciar los efectos conserva la luz.
+El color de la bruma es común al agua y a la costa para que las islas se distingan por su relieve. Las descargas de Lindon son ambientales, sin efectos de juego. Los rayos se espacian entre 6 y 10 segundos. Solo las descargas fuertes llevan trueno. Entre ellas hay destellos difusos que quedan detrás de la torre para conservar la lectura de las fichas. Reducir movimiento desactiva la tormenta. Silenciar los efectos conserva la luz.
 
 ## Tierra a la vista en Lindon (28-12-2026)
 

@@ -4,7 +4,7 @@
 
 El mar y el lecho usan la misma función de color `silverMist`. El lecho mezcla el velo tras el ajuste ACES y la niebla de escena, convertido al espacio de salida, para evitar el matiz verdoso. Se mantiene la máscara de descubrimiento.
 
-`stormStep` recibe el tiempo de simulación. La descarga reutiliza una textura de 192 × 192 detrás de la corona. Se inhibe durante la entrada, la victoria, el movimiento reducido y cuando la torre se oculta. La primera descarga llega tras cinco segundos de visibilidad. A los 720 ms se solicita `thunder` a los efectos Web Audio, con tres capas de ruido filtrado. `node tests/velo.cjs` prueba el retardo, la reutilización, el modo clásico y el movimiento reducido.
+`stormStep` recibe el tiempo de simulación. La descarga reutiliza una textura de 192 × 192 detrás de la corona. Se inhibe durante la entrada, la victoria, el movimiento reducido y cuando la torre se oculta. El primer destello difuso llega a los 1,4 segundos y el primer rayo a los 5. Dos planos aditivos reutilizan una textura de 128 × 128 derivada de la bruma y se iluminan con 210 ms de desfase. El reloj reserva espacio para que cada pareja se apague antes de cambiar de posición. Las descargas alternan intensidad cada 6 a 10 segundos. En las fuertes, a los 720 ms se solicita `thunder` a los efectos Web Audio, con tres capas de ruido filtrado. `node tests/velo.cjs` prueba el retardo, la reutilización, el modo clásico y el movimiento reducido.
 
 ## Bruma ambiental de Lindon (28-12-2026)
 

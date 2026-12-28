@@ -381,6 +381,10 @@
     light.lindon.value=on ? 1 : 0;
     if(on && !tower.lightning)tower.lightning=stormLight();
     if(tower.lightning)tower.lightning.visible=false;
+    if(on && !tower.sheets)tower.sheets=cloudLights(light.veilMap.value.image);
+    if(tower.sheets)for(const sheet of tower.sheets)sheet.visible=false;
+    tower.sheetTime=-1.4;
+    tower.pulseIndex=0;
     tower.stormTime=-5;
     tower.strike=0;
     tower.model.material.uniforms.mist.value.set(on ? '#aec3ce' : HORIZON);
@@ -2281,29 +2285,82 @@
     tower.g.add(sprite);
     return sprite;
   }
+  // Dos zonas del mismo banco se iluminan en cascada. El borde se apaga
+  // antes de llegar al límite de la textura incluso al acercar la cámara.
+  function cloudLights({width:n,data:noise}){
+    const rgba=new Uint8Array(n*n*4);
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+      const k=4*(i+n*j), a=noise[k]/255;
+      const b=noise[4*((3*i)%n+n*((3*j)%n))]/255;
+      const r=Math.hypot((2*i+1)/n-1,(2*j+1)/n-1);
+      rgba[k]=rgba[k+1]=rgba[k+2]=255;
+      rgba[k+3]=255*(1-sstep(.04,1,r))*(.21+.53*a+.26*b);
+    }
+    const map=new T.DataTexture(rgba,n,n);
+    map.magFilter=map.minFilter=T.LinearFilter;
+    map.needsUpdate=true;
+    return ['#b2d8ff','#d7dbff'].map(color=>{
+      const sp=new T.Sprite(new T.SpriteMaterial({map,color,transparent:true,
+        opacity:0,depthWrite:false,blending:T.AdditiveBlending,fog:false,toneMapped:false}));
+      sp.visible=false;
+      sp.renderOrder=2;
+      tower.g.add(sp);
+      return sp;
+    });
+  }
+  function sheetStep(dt,bolt) {
+    const t=tower.sheetTime=bolt ? 0 : tower.sheetTime+dt;
+    if(t<0)return;
+    if(bolt || t<dt){
+      const k=++tower.pulseIndex;
+      const x=bolt ? tower.lightning.position.x : 5.2*Math.sin(2.34*k);
+      const y=bolt ? tower.lightning.position.y : .96*Math.cos(k*1.63)-.38;
+      tower.brightness=bolt ? .39 : .21+.09*Math.sin(4.1*k);
+      tower.sheets.forEach((sp,i)=>{
+        sp.position.set(x*(1+.58*i),y-.64*i,-2.05-i*.6);
+        sp.scale.set(9.4+1.6*Math.cos(k+i),4.4+.88*Math.sin(1.7*k+i),1);
+        sp.material.rotation=.22*Math.sin(k*1.41+i*3);
+      });
+    }
+    for(let i=0;i<2;i++){
+      const sp=tower.sheets[i], age=t-.21*i;
+      const pulse=sstep(0,.14+.08*i,age)*(1-sstep(.16,1.08+.22*i,age));
+      sp.material.opacity=tower.fade*tower.brightness*pulse*(i ? .68 : 1);
+      sp.visible=sp.material.opacity>.002;
+    }
+    if(t>=1.55){
+      // Dejar que se apague la luz antes de mover el foco al siguiente rayo.
+      const untilBolt=-tower.stormTime;
+      const wait=1.66+.72*Math.cos(tower.pulseIndex*2.7);
+      tower.sheetTime=untilBolt<2.5 ? -untilBolt : -Math.min(wait,untilBolt-1.6);
+    }
+  }
   function stormStep(dt,enabled) {
     const sp=tower.lightning;
     if(!sp)return;
     sp.visible=false;
     if(!enabled){
       tower.stormTime=Math.min(-4,tower.stormTime);
+      tower.sheetTime=-1.4;
+      for(const sheet of tower.sheets)sheet.visible=false;
       return;
     }
     const prev=tower.stormTime, t=tower.stormTime+=dt;
-    if(t<0)return;
-    if(prev<0){
+    if(prev<0 && t>=0){
       const k=++tower.strike;
       sp.position.set((k%2?1:-1)*(2.9+.7*Math.sin(k*3.7)),.48*Math.sin(k*1.9),-1.6);
       sp.scale.set(6.7,4.2+.65*Math.cos(k),1);
       sp.material.rotation=.45*Math.sin(k*2.7);
     }
+    sheetStep(dt,prev<0 && t>=0);
+    if(t<0)return;
     if(t<.86){
       sp.visible=true;
-      sp.material.opacity=.59*sstep(0,.085,t)*Math.exp(-3.85*Math.max(0,t-.085))*
+      sp.material.opacity=(tower.strike%2 ? .59 : .43)*sstep(0,.085,t)*Math.exp(-3.85*Math.max(0,t-.085))*
         (1-sstep(.53,.86,t))*tower.fade;
     }
-    if(prev<.72 && t>=.72)SFX('thunder');
-    if(t>=1) tower.stormTime=-15-8*(1+Math.sin(2.4*tower.strike));
+    if(tower.strike%2 && prev<.72 && t>=.72)SFX('thunder');
+    if(t>=1) tower.stormTime=-7-2*Math.sin(2.4*tower.strike);
   }
   function towerStep(t,dt){
     if(!tower)return;

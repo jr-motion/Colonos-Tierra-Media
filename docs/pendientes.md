@@ -2,6 +2,8 @@
 
 ## Ahora
 
+- [x] Aumentar la frecuencia de rayos y añadir destellos encadenados entre las nubes. Comprobar intervalos y movimiento reducido.
+- [ ] Valorar en partida larga en iPhone la frecuencia de los destellos y la legibilidad del Ojo durante las descargas más fuertes.
 - [x] Igualar el tono de la bruma oceánica y costera. Introducir descargas localizadas y trueno diferido en Lindon.
 - [ ] En Safari de iPhone y iPad comprobar la unión de tonos en las dos costas, la intensidad del destello tras la torre y el volumen del trueno con sonido activo después de tocar la pantalla.
 - [x] Mantener a la vista las siluetas de ambas islas bajo la bruma continua. Al llegar, despejar primero la playa y después revelar el paisaje sin elevarlo.

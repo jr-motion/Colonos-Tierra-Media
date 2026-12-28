@@ -1,5 +1,9 @@
 # Arte del juego
 
+## Luz entre las nubes (28-12-2026)
+
+Una luz azulada se enciende dentro de la bruma y se extiende hacia una segunda zona ligeramente violácea. Ambas se apagan de manera gradual. El foco cambia de lado, altura y anchura entre descargas. Los rayos conservan su trazo y las nubes se iluminan al mismo tiempo alrededor de la ramificación.
+
 ## Tormenta lejana en Lindon (28-12-2026)
 
 La niebla conserva el tono blanco azulado del mar sobre las islas. Las lomas se distinguen por una leve sombra. Los relámpagos fríos se filtran entre las nubes a un lado u otro de la corona. El resplandor naranja del Ojo permanece estable durante la descarga y el tablero mantiene su iluminación.

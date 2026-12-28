@@ -63,7 +63,7 @@ assert.deepEqual(tower.clouds.map(capture),original);
 assert.equal(stone.getHex(),dark);
 setSeaMist(true);
 assert.equal(lights.veilMap.value,tex);
-assert.equal(tower.g.children.length,count+1);
+assert.equal(tower.g.children.length,count+3);
 const flash=tower.lightning;
 for(let i=0;i<51;i++)towerStep(i*.1,.1);
 assert(flash.visible && flash.material.opacity>0 && flash.position.z<0);
@@ -81,4 +81,30 @@ assert.deepEqual(sounds,['thunder']);
 assert(!flash.visible);
 setSeaMist(true);
 assert.equal(tower.lightning,flash);
+const [near,far]=tower.sheets;
+assert.equal(near.material.map,far.material.map);
+let bolts=0,glows=0,lastBolt=0,lastGlow=0,lit=false,bright=false;
+sounds.length=0;
+for(let frame=1;frame<=60*90;frame++){
+  towerStep(frame/60,1/60);
+  const glow=near.visible || far.visible;
+  if(glow && !bright){
+    assert((frame-lastGlow)/60<4.2 && (frame-lastGlow)/60>1.3);
+    lastGlow=frame;
+    glows++;
+  }
+  if(flash.visible && !lit){
+    if(lastBolt)assert((frame-lastBolt)/60>=6 && (frame-lastBolt)/60<10.1);
+    lastBolt=frame;
+    bolts++;
+  }
+  bright=glow;
+  lit=flash.visible;
+}
+assert(glows>2*bolts && bolts>=10);
+assert(Math.abs(sounds.length-bolts/2)<=.5);
+console.log({bolts,glows,thunder:sounds.length});
+reducedMotion.matches=true;
+towerStep(90,1/60);
+assert(!near.visible && !far.visible && !flash.visible);
 console.log('Velo de Lindon, movimiento reducido y retorno al clásico correctos.');
