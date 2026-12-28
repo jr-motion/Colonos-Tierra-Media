@@ -10,9 +10,11 @@ En `js/scene.js`, `setSeaMist` sigue a la selección de tablero. El mar y el cie
 
 Las partidas nuevas del escenario incluyen `st.exploration`. `Rules.exploration(st,id)` devuelve 0, 1 o 2 a partir de los tramos guardados en `st.r`. El estado 2 es también el valor para mapas antiguos. `Rules.hidden(st,hi)` protege la selección del Nazgûl, la evaluación de la IA y los efectos de producción. El evento `discover` solo se emite la primera vez por isla.
 
-`js/bruma.js` genera una textura compartida de 256 × 160 con ruido determinista. Cada banco tiene una base y seis capas orientadas a cámara, tres en calidad ligera. La escena usa un grupo padre por isla que también oculta los elementos durante la entrada. El agua y el lecho comparten el uniforme `cover`. El reloj de la escena respeta la pausa y el movimiento reducido salta la transición. Al reconstruir se liberan geometría y materiales de cada banco.
+`js/bruma.js` controla la altura y visibilidad del grupo de cada isla sin crear planos de niebla. El agua y el lecho comparten `shoreMask` y un valor de `cover` por isla. Con 1 solo se ve mar, con 0,5 asoma el frente de playa y con 0 se ve la isla completa. La pausa detiene la transición y el movimiento reducido salta al estado final.
 
-`?lindon=1` permite completar dos travesías y fundar dos colonias con recursos de ensayo. No accede al guardado. `?lindon=jugar` abre la configuración local con el escenario seleccionado. `node tests/bruma.cjs` prueba ambas órdenes de llegada, las ocho rutas, la compatibilidad con partidas anteriores, la IA, el bloqueo y las capas de niebla. Las pruebas de escena usan Three sin salida WebGL.
+En Lindon la textura de profundidad lleva dos canales, RG en WebGL 2 y luminancia y alfa en WebGL 1. Uno representa todas las costas y el otro solo la isla central. La mezcla de distancias precede al cálculo de espuma, reflejos y bruma. El clásico conserva su textura de un canal. `node tests/mar.cjs` coteja el segundo canal con el contorno central. Se comprobaron los tres estados del agua a 400 × 820 en Mesa GLES, sin componer la escena completa.
+
+`?lindon=1` permite completar dos travesías y fundar dos colonias con recursos de ensayo. No accede al guardado. `?lindon=jugar` abre la configuración local con el escenario seleccionado. `node tests/bruma.cjs` prueba ambas órdenes de llegada, las ocho rutas, la compatibilidad con partidas anteriores, la IA, el bloqueo y la apertura de la costa. Las pruebas de escena usan Three sin salida WebGL.
 
 ## Dados en pantalla (28-12-2026)
 

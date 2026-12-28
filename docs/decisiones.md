@@ -1,8 +1,8 @@
 # Decisiones
 
-## Dos densidades de bruma en Lindon (28-12-2026)
+## Bruma continua en Lindon (28-12-2026)
 
-El velo fino permanece al completar las travesías para dar continuidad al paisaje. Solo los bancos densos comunican el progreso de exploración. Así se distingue de un vistazo qué terreno falta por descubrir. El cambio se limita a Lindon y no modifica las reglas ni los guardados.
+Retiramos las nubes blancas independientes porque sus bordes delataban la ubicación y el tamaño de las islas. El mar usa el mismo color, textura y viento sobre toda la zona oculta. La línea de navegación guía al jugador y el avance se reconoce por la aparición de la costa. Se mantienen las dos etapas, las reglas y los guardados.
 
 ## Lindon y la niebla blanca (28-12-2026)
 

@@ -1,12 +1,10 @@
 # Arte del juego
 
-## Bruma de mar en Lindon (28-12-2026)
+## Una sola bruma en Lindon (28-12-2026)
 
-Una bruma blanca de sombra azul se extiende por todo el mar abierto. Las vetas se desplazan lentamente con el viento. La base de la torre se pierde entre ellas y las agujas se recortan alrededor del Ojo naranja. Se conserva el contraste de la costa turquesa, los puertos y las losetas. Los bancos más espesos señalan los destinos que quedan por explorar.
+La misma bruma blanca de sombra azul se extiende por todo el mar abierto, incluidas las dos islas ocultas. La base de la torre se pierde entre las vetas y las agujas se recortan alrededor del Ojo naranja. Se conserva el contraste de la costa turquesa, los puertos y las losetas.
 
-## Bancos de niebla en Lindon (28-12-2026)
-
-La niebla blanca con sombras azuladas flota sobre el agua y avanza con el reloj de la escena. El primer barco abre la playa y el segundo separa los jirones para mostrar las losetas y sus fichas. Se conserva la línea dorada de navegación. La silueta de la playa y la espuma se ocultan hasta zarpar. El relieve, las fichas y las ovejas se ocultan por separado para que el ángulo de cámara no desvele los recursos.
+Las líneas doradas guían la navegación. Hasta zarpar, el mar sigue continuo incluso al mirar a ras del agua. El primer barco descubre la orilla más cercana. El segundo deja ver la costa completa, las tres losetas y sus fichas. La bruma permanece en alta mar.
 
 ## Tirada sobre el cristal (28-12-2026)
 

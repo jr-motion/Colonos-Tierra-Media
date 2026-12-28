@@ -260,11 +260,13 @@
     return new T.Vector2(side('x'),side('z'));
   }
 
-  async function bedTexture(shoreS,onCoast,size) {
+  async function bedTexture(shoreS,onCoast,size,openSea) {
+    const channels = openSea ? 2 : 1;
+    const encode = s => Math.round(255 * Math.min(1, Math.max(0, s / 4)));
     const N = 768, rows = Math.round(N*size.y/size.x);
     const farX = Math.max(...G.V.map(v=>Math.abs(v.x)))+4.15;
     const farZ = Math.max(...G.V.map(v=>Math.abs(v.z)))+4.15;
-    const depths = new Uint8Array(N * rows), cv = document.createElement('canvas');
+    const depths = new Uint8Array(N * rows * channels).fill(255), cv = document.createElement('canvas');
     cv.width = N; cv.height = rows;
     const g = cv.getContext('2d'), img = g.createImageData(N, rows), d = img.data;
     const IN = [75, 59, 41], SAND = [232, 214, 164], WET = [201, 173, 114], MID = [63, 140, 151], DEEP = [23, 63, 92];
@@ -276,12 +278,14 @@
       for (let q = 0; q < N; q++) {
         const x = size.x*((q+.5)/N-.5), z = size.y*((r+.5)/rows-.5);
         let col;
-        depths[r * N + q] = 255;
         // Fuera de la envolvente ya se ha alcanzado la profundidad máxima.
         if (Math.abs(x)>farX || Math.abs(z)>farZ) col = DEEP;
         else {
           const s = shoreS(x, z);
-          depths[r * N + q] = Math.round(255 * Math.min(1, Math.max(0, s / 4)));
+          const offset = (r*N+q)*channels;
+          depths[offset] = encode(s);
+          // La segunda distancia ignora las dos islas. Una sola lectura en GPU.
+          if (openSea) depths[offset+1] = Math.abs(z)<3 ? depths[offset] : encode(openSea(x,z));
           if (s < 0) col = mix(IN, SAND, sstep(-0.05, 0, s));
           else if (s < SHORE) col = mix(SAND, WET, sstep(SHORE - 0.06, SHORE, s));
           else if (s < 1.2) col = mix(WET, MID, sstep(SHORE, 1.2, s));
@@ -301,7 +305,10 @@
     });
     const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.anisotropy = 4;
     // Misma distancia que usa la arena. La fila cero corresponde a z = -size.y/2.
-    const coast = new T.DataTexture(depths, N, rows, renderer.capabilities.isWebGL2 ? T.RedFormat : T.LuminanceFormat);
+    const format = renderer.capabilities.isWebGL2
+      ? (openSea ? T.RGFormat : T.RedFormat)
+      : (openSea ? T.LuminanceAlphaFormat : T.LuminanceFormat);
+    const coast = new T.DataTexture(depths, N, rows, format);
     coast.minFilter = coast.magFilter = T.LinearFilter;
     coast.needsUpdate = true;
     return { sand: t, coast };
@@ -411,6 +418,16 @@
     scene.add(sky);
   }
 
+  // El agua y la arena retroceden juntas. La primera etapa abre únicamente
+  // el frente de playa más cercano a Lindon, sin exponer los huecos de losetas.
+  const shoreMaskGLSL = `
+    uniform vec2 cover;
+    float shoreMask(vec2 p) {
+      float c = p.y < 0. ? cover.x : cover.y;
+      float front = smoothstep(5.95,6.82,abs(p.y)+.055*sin(4.3*p.x));
+      return mix(front*smoothstep(0.,.5,c),1.,smoothstep(.5,1.,c));
+    }`;
+
   async function makeBed(onCoast) {
     const main = makeSdf(islandOutline(0,19));
     const north = G.crossings.length && makeSdf(islandOutline(19,22));
@@ -425,7 +442,11 @@
     /* lecho: arena bajo las losetas, playa con borde irregular y fondo que se hunde */
     const bed = new T.PlaneGeometry(size.x, size.y, 160, size.y*8); bed.rotateX(-Math.PI / 2);
     const bp = bed.attributes.position;
-    const shoreS = (x, z) => { const s0 = sdf(x, z); return s0 + wavy(x, z) * sstep(0.03, 0.12, s0); };
+    const roughen = distance => (x,z) => {
+      const s0 = distance(x,z);
+      return s0 + wavy(x,z) * sstep(.03,.12,s0);
+    };
+    const shoreS = roughen(sdf);
     let slice = performance.now();
     for (let i = 0; i < bp.count; i++) {
       if (!(i % 1024) && performance.now() - slice > 7) { await nextFrame(); slice = performance.now(); }
@@ -440,17 +461,16 @@
     }
     bed.computeVertexNormals();
     /* el color va en una textura (un píxel = 2,6 cm de tablero): con colores por vértice la orilla salía en dientes de sierra */
-    const { sand, coast } = await bedTexture(shoreS,onCoast,size);
+    const { sand, coast } = await bedTexture(shoreS,onCoast,size,north ? roughen(main) : null);
     const bedM = new T.Mesh(bed, new T.MeshStandardMaterial({ map: sand, roughness: 0.95 }));
     // Hundir la playa antes de zarpar. La misma máscara retira el oleaje
     // costero para que una cámara rasante tampoco delate la isla.
     const cover = bedM.userData.cover = new T.Vector2();
     if (G.crossings.length) bedM.material.onBeforeCompile = shader => {
       shader.uniforms.cover = {value:cover};
-      shader.vertexShader = 'uniform vec2 cover;\n'+shader.vertexShader.replace(
+      shader.vertexShader = shoreMaskGLSL+shader.vertexShader.replace(
         '#include <begin_vertex>', `#include <begin_vertex>
-        transformed.y -= .94*smoothstep(4.65,5.85,abs(position.z))*
-                         (position.z < 0. ? cover.x : cover.y);`);
+        transformed.y -= .94*smoothstep(4.65,5.8,abs(position.z))*shoreMask(position.xz);`);
     };
     bedM.receiveShadow = true;
     return {bedM, coast, size};
@@ -541,7 +561,8 @@
         uniform sampler2D waves, coast;
         uniform vec3 haze, lightDir;
         uniform float tide, beach;
-        uniform vec2 towerXZ, bedSize, cover;
+        uniform vec2 towerXZ, bedSize;
+        ${shoreMaskGLSL}
         uniform float detail;
         uniform vec4 flash[2];
         uniform vec3 tint;
@@ -562,9 +583,12 @@
         void main() {
           vec2 p = world.xz;
           vec3 view = normalize(cameraPosition - world);
-          float d = texture2D(coast, p / bedSize + .5).r * 4. - beach;
-          float conceal = p.y < 0. ? cover.x : cover.y;
-          d = mix(d, 3.79, conceal*smoothstep(4.65,6.65,abs(p.y)));
+          vec4 depths = texture2D(coast, p / bedSize + .5);
+          float d = depths.r * 4. - beach;
+          if (lindon>.5) {
+            float openDepth = depths.${renderer.capabilities.isWebGL2 ? 'g' : 'a'} * 4. - beach;
+            d = mix(d,openDepth,shoreMask(p));
+          }
           // Oleaje largo, con rizos transversales deformados por la corriente principal.
           vec2 a = texture2D(waves, mat2(.116,.052,-.057,.196)*p
                              + tide*vec2(.018,-.042)).rg-.5;
@@ -627,7 +651,7 @@
             vec2 wind=vec2(.005,-.0017)*veilTime;
             float wisp=texture2D(veilMap,p*vec2(.054,.096)+wind).r;
             float reach=radius+3.3*(wisp-.5);
-            float fringe=smoothstep(4.65,10.8,reach)*smoothstep(.15,1.9,d);
+            float fringe=smoothstep(4.35,9.65,reach)*smoothstep(.15,1.9,d);
             vec3 silver=vec3(.73,.84,.89)*(.79+.4*wisp);
             float density=fringe*(.095+.37*wisp*wisp)*(1.-.47*cinema);
             sea=mix(sea,silver,density);
@@ -729,7 +753,7 @@
     pieces.v = {}; pieces.e = {}; hexMeshes.length = 0; hexCaps.length = 0; hexGroups.length = 0; tokens.length = 0; pulses.length = 0; portGroups.length = 0; smokers.length = 0;
     clearDice();
     if (st.exploration) for (const id of [1,2]) {
-      mistBanks.push(root.LindonMist.bank(boardG,id,R.exploration(st,id)));
+      mistBanks.push(root.LindonMist.bank(boardG,R.exploration(st,id)));
     }
     st.hexes.forEach((h, i) => {
       const g = makeHex(h, i);
@@ -2557,7 +2581,7 @@
     else zoomDistance=0;
     if(!finale)towerStep(t, dt);
     for (let i=0;i<mistBanks.length;i++) {
-      const cover=mistBanks[i].update(dt,simTime,lowFx,reducedMotion.matches);
+      const cover=mistBanks[i].update(dt,reducedMotion.matches);
       ocean.bed.userData.cover.setComponent(i,cover);
     }
     { const cd = camera.position.distanceTo(controls.target); updateTerrain(cd); scene.fog.near = Math.max(25, cd + 8); scene.fog.far = Math.max(44, cd + 26); }
