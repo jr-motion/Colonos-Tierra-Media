@@ -805,19 +805,23 @@
       pieceG.add(corsair);
       pulses.push({boat,anchor:corsair});
     }
-    const x=zone<0?0:(zone%2?1:-1)*3.95,z=zone<0?-5.62:(zone<2?-1:1)*5.35;
+    // Fondeaderos alejados de todas las rutas y de los nueve puertos, incluso antes del primer bloqueo.
+    const x=zone<0?-4.15:(zone%2?1:-1)*4.15;
+    const z=zone<0?-7.15:(zone<2?-1:1)*5.75;
     corsair.userData.zone=zone;
     if(laneDots){
       const red=new T.Color('#ff4732'),gold=new T.Color('#fff3cb');
       laneDots.userData.zones.forEach((z,i)=>laneDots.setColorAt(i,z===zone?red:gold));
       laneDots.instanceColor.needsUpdate=true;
     }
-    corsair.rotation.y=x<0?.35:Math.PI-.35;
+    const turn=x<0?.35:Math.PI-.35;
+    const revision=corsair.userData.revision=(corsair.userData.revision||0)+1;
     // Un fundido evita que el barco atraviese tierra al cambiar de costa.
-    if(!animate||reducedMotion.matches){corsair.position.set(x,0,z);return;}
+    if(!animate||reducedMotion.matches){corsair.position.set(x,0,z);corsair.rotation.y=turn;corsair.scale.setScalar(1);return;}
     const hull=corsair;
     tween(.66,k=>{
-      if(k>=.5){hull.position.x=x;hull.position.z=z;}
+      if(hull.userData.revision!==revision)return;
+      if(k>=.5){hull.rotation.y=turn;hull.position.x=x;hull.position.z=z;}
       hull.scale.setScalar(Math.max(.001,easeInOut(Math.abs(2*k-1))));
     });
   }
@@ -2119,8 +2123,23 @@
     return batch;
   }
   let spotsSettled = false;
-  function showSpots(kind, ids) {
-    const sig = kind + ':' + (ids || []).join(',');
+  const rings=new Map();
+  function markSea(edge,style){
+    if(!rings.has(style)){
+      const radius=style==='selected'?.43:.37;
+      const geo=new T.RingGeometry(radius-.065,radius,40);
+      const mat=new T.MeshBasicMaterial({color:style==='origin'?0x43edff:style==='selected'?0x88ffb2:0xffce52,
+        transparent:true,opacity:.96,depthWrite:false,side:T.DoubleSide,toneMapped:false});
+      rings.set(style,new T.Mesh(geo,mat));
+    }
+    const ring=rings.get(style).clone();
+    ring.rotation.x=-Math.PI/2;
+    ring.position.set(edge.x,.094,edge.z);
+    ring.renderOrder=5;
+    spotG.add(ring);
+  }
+  function showSpots(kind, ids, opts={}) {
+    const sig = kind + ':' + (ids || []).join(',')+':'+[opts.source,opts.from,opts.selected].join('/');
     if (sig === spotSig) return;
     spotSig = sig;
     clear(spotG); spots = [];
@@ -2132,9 +2151,11 @@
     spotG.add(mesh);
     spotsSettled = false;
     const start = Math.max(simTime, introEnd + .9);
+    if(kind==='ship' && opts.from!=null)markSea(G.E[opts.from],'origin');
     for (const id of ids) {
       const p = (kind === 'e' || kind === 'ship' ? G.E : kind === 'h' ? G.H : G.V)[id];
-      if (kind === 'ship') {
+      if(kind==='ship')markSea(p,opts.source?'origin':opts.selected===id?'selected':'target');
+      if (kind === 'ship' && !opts.source) {
         const ghost = fleetShip(null,true);
         ghost.position.set(p.x,.06,p.z);
         ghost.rotation.y = Math.PI/2-p.ang;
@@ -2631,6 +2652,19 @@
       const r = el.getBoundingClientRect();
       v2.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(v2, camera);
+      // Usar el centro más cercano en pantalla cuando dos zonas táctiles se pisan.
+      if(spots[0]?.userData.kind==='ship'){
+        let pick=null, best=26;
+        for(const target of spots){
+          if(!target.userData.active)continue;
+          const {x,z}=target.position;
+          for(const y of [.09,.34]){
+            const pt=project(x,y,z),d=Math.hypot(pt.x-e.clientX,pt.y-e.clientY);
+            if(d<best){best=d;pick=target.userData.id;}
+          }
+        }
+        if(pick!=null){onPick?.('ship',pick);return;}
+      }
       const hit = ray.intersectObjects(spots.filter(hit => hit.userData.active), false)[0];
       if (hit && onPick) onPick(hit.object.userData.kind, hit.object.userData.id);
     });

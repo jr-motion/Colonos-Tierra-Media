@@ -2,6 +2,9 @@
 
 ## Ahora
 
+- [x] Separar el corsario de puertos y flotas y distinguir origen, destinos y confirmación de maniobras.
+- [ ] En iPhone e iPad, comprobar la lectura de los aros y de los rótulos al girar y acercar la cámara, especialmente en el puerto 3:1.
+
 - [x] Excluir el modelo de mithril de la precarga procedural y probar las nueve tareas.
 - [ ] Verificar en Safari de iPhone el acceso al menú y el inicio de Lindon tras cambiar la versión de app.js.
 

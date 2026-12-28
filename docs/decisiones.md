@@ -1,5 +1,9 @@
 # Decisiones
 
+## Maniobras de flota (28-12-2026)
+
+En Umbar, Barco abre Tu flota para explicar cuándo se puede construir y mover. El destino se puede cambiar antes de confirmar. Se mantienen los costes y las reglas de navegación. El ensayo ?umbar=1 incluye un barco de un turno anterior para practicar ambas maniobras.
+
 ## Arranque con mithril (28-12-2026)
 
 Mantener la mina en el catálogo de nombres para el Nazgûl. Excluirla de la generación de terrenos y de las ilustraciones personalizables porque utiliza un modelo independiente.

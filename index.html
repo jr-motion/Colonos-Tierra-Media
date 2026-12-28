@@ -47,6 +47,13 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
  flex-wrap:wrap;gap:6px;max-width:95vw
 }
 #hud #status :is([data-x=raid],[data-x=free],[data-x=launch]){min-height:40px;padding:6px 12px;color:#ffe1a1;background:#0b141fee;border:1px solid #d5ab62;border-radius:8px;font:600 16px var(--serif)}
+#hud #status:has(.fleetSteps){max-width:94vw;padding:10px 16px}
+.fleetSteps{display:grid;gap:4px;justify-items:center;line-height:1.12}
+.fleetSteps small{color:#fff2ce;font:500 15px var(--serif)}
+.fleetSteps>div{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
+#hud #status .fleetSteps button{padding:5px 8px;min-height:40px;font-size:15px}
+#hud #status .fleetSteps [data-x=launch]{background:#e8c67b;color:#211809;text-shadow:none}
+@media(max-height:500px){.fleetSteps small{display:none}.fleetSteps{display:flex;flex-wrap:wrap;justify-content:center}}
 </style><link rel="stylesheet" href="partida.css?v=velo20"></head>
 <body>
 
@@ -513,13 +520,13 @@ claude-share,claude-people{--claude-color:#1d1508;--claude-background:#d4a73a;--
 <script src="js/terrenos.js"></script>
 <script src="js/rebano.js?v=bruma4"></script>
 <script src="js/bruma.js?v=bruma4"></script>
-<script src="js/scene.js?v=umbar21"></script>
+<script src="js/scene.js?v=flota2"></script>
 <script src="js/cards.js"></script>
 <script src="js/voces.js?v=mithril1"></script>
 <script src="js/mirada.js"></script>
 <script src="js/despertar.js?v=umbar21"></script>
 <script src="js/victoria.js?v=maqueta1"></script>
 <script src="js/reinos.js"></script>
-<script src="js/app.js?v=umbar21b"></script>
+<script src="js/app.js?v=flota2"></script>
 </body>
 </html>

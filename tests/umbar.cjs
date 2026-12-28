@@ -85,7 +85,7 @@ async function demo(){
     $:()=>({remove(){}}),setTimeout:cb=>cb(),loadSettings(){},toast(msg){throw Error(msg)},
     S:{init(){},build(state){st=state},pause(){},sync(){},playEvents(){},showSpots(){}}};
   await new Function(...Object.keys(env),section+';return umbarDemo()')(...Object.values(env));
-  for(let i=0;i<4&&button.textContent!=='Repetir';i++)button.onclick();
+  for(let i=0;i<8&&button.textContent!=='Repetir';i++)button.onclick();
   assert.equal(st.pirate,1);assert.equal(st.phase,'main');
   assert.equal(st.charted.filter(Boolean).length,1);
   assert.equal(button.textContent,'Repetir');
@@ -108,5 +108,54 @@ new T.GLTFLoader().parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+by
   assert.equal(group.children[0].userData.zone,1);
   const size=new T.Box3().setFromObject(group).getSize(new T.Vector3());
   assert(size.x>1 && size.y>1 && size.y<1.3);
-  console.log('Casco 3D OK');
+  // Los cinco fondeaderos deben dejar libres incluso las posiciones de futuros barcos.
+  for(const channel of [21,24]){
+    const chart=R.graph({navigation:true,channel});
+    const obstacles=chart.E.filter(e=>e.sea).concat(chart.coast.flatMap(e=>[.75,1.05].map(d=>{
+      const scale=1+d/Math.hypot(e.x,e.z);
+      return {x:e.x*scale,z:e.z*scale};
+    })));
+    for(let zone=-1;zone<=3;zone++){
+      const anchor=new T.Group();
+      new Function('T','pieceG','defModels','zone',
+        'let corsair,laneDots; const pulses=[],reducedMotion={matches:true};'+section+
+        'positionCorsair(zone,false);')(T,anchor,{umbar:obj.scene},zone);
+      const {x,z}=anchor.children[0].position;
+      for(const o of obstacles)assert(Math.hypot(x-o.x,z-o.z)>1.65,'Solapamiento en '+zone);
+    }
+  }
+  console.log('Casco 3D y fondeaderos OK');
 },e=>{throw e});
+// Cada fase indica solo los tramos permitidos. El origen nunca lleva un segundo casco.
+{
+  const scene=fs.readFileSync(__dirname+'/../js/scene.js','utf8');
+  const code=scene.slice(scene.indexOf('  let spotSig'),scene.indexOf('  /* ---------- la mirada'));
+  const st=start(),G=R.graph(st),lane=G.crossings[0],from=lane.legs[0];
+  st.b[lane.a]={k:'s',p:0};st.r[from]=0;
+  st.b[G.crossings[4].a]={k:'s',p:0};
+  const spotG=new T.Group();
+  const ui=new Function('T','G','spotG',
+    'let simTime=1,spots=[];const reducedMotion={matches:false},clear=g=>g.clear(),fleetShip=()=>new T.Group();'+code+
+    ';return showSpots;')(T,G,spotG);
+  const src=fs.readFileSync(__dirname+'/../js/app.js','utf8');
+  const A={pickSource:true};
+  const fleet=new Function('R','A',src.slice(src.indexOf('  function fleetTargets'),src.indexOf('  function statusText'))+';return {fleetTargets,fleetPrompt};')(R,A);
+  assert.deepEqual(fleet.fleetTargets(st,0),[from]);
+  assert.match(fleet.fleetPrompt(st,0),/aro azul/);
+  ui('ship',[from],{source:true});
+  assert.equal(spotG.children.filter(c=>c.isGroup).length,0);
+  A.pickSource=false;A.moveFrom=from;
+  const destinations=fleet.fleetTargets(st,0);
+  assert.deepEqual(destinations,R.moves(st,0)[0].to);
+  assert(!fleet.fleetPrompt(st,0).includes('data-x="launch"'));
+  for(const id of destinations){
+    A.seaPick=id;
+    ui('ship',destinations,{from,selected:id});
+    assert.equal(spotG.children.filter(c=>c.isGroup).length,destinations.length);
+    assert.equal(spotG.children.filter(c=>c.geometry?.type==='RingGeometry').length,destinations.length+1);
+    assert.match(fleet.fleetPrompt(st,0),/Mover aquí/);
+  }
+  A.moveFrom=null;
+  A.seaPick=R.legalShips(st,0)[0];
+  assert.match(fleet.fleetPrompt(st,0),/Construir aquí/);
+}

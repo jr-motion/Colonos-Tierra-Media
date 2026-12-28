@@ -1,5 +1,9 @@
 # Técnico
 
+## Maniobras de flota (28-12-2026)
+
+fleetTargets obtiene los orígenes y destinos de Rules.moves y Rules.legalShips. El toque elige el marcador más cercano en pantalla dentro de 26 px. Los aros reutilizan geometrías y materiales. tests/umbar.cjs comprueba los cinco fondeaderos contra todas las ubicaciones de barcos comerciales, etiquetas y tramos marítimos de ambos mapas, así como las fases de selección y el ensayo.
+
 ## Arranque con mithril (28-12-2026)
 
 La precarga de boot excluye mithril, cuya geometría se carga con GLTFLoader al crear el tablero. El generador de terrenos solo tiene centros para las seis regiones base. Ejecutar node tests/precarga.cjs antes de publicar para preparar los nueve trabajos reales, incluidos los niveles de detalle.

@@ -334,7 +334,7 @@
       <p class="guideIntro">Las costas de Lindon · Partida local a 14 puntos</p>
       <div class="guidePowers">
         <p><b>1 · Elige un embarcadero</b>Empieza en la isla central. Busca los puntos dorados del mar y coloca un poblado donde empieza una línea.</p>
-        <p><b>2 · Traza tu ruta</b>Cada barco cuesta una madera y una lana. Toca Barco, elige una silueta dorada y confirma. Puedes construir ambos en el mismo turno.</p>
+        <p><b>2 · Traza tu ruta</b>Cada barco cuesta una madera y una lana. Toca Barco y elige una silueta dorada. El aro verde muestra el destino antes de confirmar. Puedes construir ambos en el mismo turno.</p>
         <p><b>3 · Despeja la niebla</b>En las costas de Lindon, el segundo barco revela las tres losetas. En el paso de Umbar, cada camino o barco descubre las losetas que toca. El Nazgûl solo puede ir a regiones visibles.</p>
         <p><b>4 · Funda un poblado</b>Al llegar, paga el coste habitual. El primer poblado que fundes en cada isla te da un punto extra.</p>
         <p><b>5 · Explota el mithril</b>Hay una mina azul en cada isla. Cuando salga su número, elige una materia del banco por poblado vecino o dos por ciudad.</p>
@@ -492,6 +492,26 @@
       if(a!=='back')dispatch({t:'pirate',zone:Number(a),from:b.dataset.player===''?null:Number(b.dataset.player)});
     });
   }
+  function fleetTargets(st,p){
+    if(A.pickSource)return R.moves(st,p).map(m=>m.id);
+    if(A.moveFrom!=null)return R.moves(st,p).find(m=>m.id===A.moveFrom)?.to||[];
+    return R.legalShips(st,p);
+  }
+  function fleetPrompt(st,p){
+    const moving=A.moveFrom!=null,chosen=A.seaPick!=null;
+    const ids=fleetTargets(st,p);
+    const heading=A.pickSource?'1 · Toca un barco con aro azul':
+      chosen?(moving?'3 · Mover gratis':'2 · Construir · 1 madera y 1 lana'):
+      (moving?'2 · Toca un destino dorado':'1 · Toca una silueta dorada');
+    const edge=chosen?R.graph(st).E[A.seaPick]:null;
+    const action=chosen?'<button data-x="launch">'+(moving?'Mover aquí':'Construir aquí')+'</button>':'';
+    const detail=edge?R.waters[edge.zone]+' · '+(ids.indexOf(edge.id)+1)+' de '+ids.length:
+      A.pickSource?'Solo se marcan tus barcos disponibles':moving?'El aro azul marca el origen':'Coste · 1 madera y 1 lana';
+    return `<div class="fleetSteps"><b>${heading}</b><small>${detail}</small>
+      <div>${moving||chosen?'<button data-x="seaBack">Atrás</button>':''}
+      ${!A.pickSource&&ids.length>1?'<button data-x="seaNext">'+(chosen?'Siguiente':'Ver opciones')+'</button>':''}
+      ${action}<button data-x="cancel" aria-label="Cancelar maniobra">✕</button></div></div>`;
+  }
   function statusText() {
     const st = A.st, me = mySeat(), cur = st.players[st.cur];
     if (st.phase === 'over') return st.winner === me ? '¡Gobiernas la Tierra Media!' : `${esc(st.players[st.winner].name)} gobierna la Tierra Media`;
@@ -523,13 +543,7 @@
         return `Coloca ${st.free} camino${st.free > 1 ? 's' : ''} gratis <button data-x="skip">Saltar</button>`;
       case 'main':
         if (A.build === 'ship') {
-          if(st.navigation){
-            const moving=A.moveFrom!=null;
-            const zone=A.seaPick==null?'':R.waters[R.graph(st).E[A.seaPick].zone];
-            const note=A.pickSource?'Elige el barco que moverás':moving?'Elige el destino':'1 madera + 1 lana';
-            const blocked=st.pirate<0?'':' · Bloqueo en '+R.waters[st.pirate];
-            return (zone?zone+' <button data-x="launch">'+(moving?'Mover':'Zarpar')+'</button>':note+blocked)+' <button data-x="cancel">Cancelar</button>';
-          }
+          if(st.navigation)return fleetPrompt(st,me);
           const dest = A.seaPick == null ? 0 : R.island(R.graph(st).E[A.seaPick].b);
           const action = !dest ? 'Zarpar' : R.exploration(st,dest)<2 ? 'Descubrir isla' : 'Desembarcar';
           const label = A.seaPick == null ? 'Toca un barco dorado' : `<button class="tirar" data-x="launch">${action}</button>`;
@@ -674,8 +688,8 @@
       ['trade', 'Comercio', my && !st.trade],
       ['end', 'Terminar el turno', my && !st.trade, my && !canDoAnything(st, me)]
     ];
-    if (st.lindon) acts.splice(2,0,['ship','Barco · 1 madera y 1 lana',
-      my && !st.trade && ((R.afford(pl,R.COST.ship) && R.legalShips(st,me).length>0)||R.moves(st,me).length>0)]);
+    if (st.lindon) acts.splice(2,0,['ship',st.navigation?'Tu flota · Construir o mover':'Barco · 1 madera y 1 lana',
+      my && !st.trade && (st.navigation || (R.afford(pl,R.COST.ship) && R.legalShips(st,me).length>0)||R.moves(st,me).length>0)]);
     $('#actions').classList.toggle('maritime',!!st.lindon);
     syncRows($('#actions'), acts.map(([key,label,enabled,hot])=>({key,label,enabled,hot})), row=>{
       const b = document.createElement('button');
@@ -833,9 +847,9 @@
     if(st.cur===me && st.phase==='roads' && st.navigation && A.freeShip)return S.showSpots('ship',R.legalShips(st,me));
     if (st.cur === me && st.phase === 'roads') return S.showSpots('e', R.legalRoads(st, me));
     if (st.cur === me && st.phase === 'main' && A.build) {
-      if(A.build==='ship'&&A.pickSource)return S.showSpots('ship',R.moves(st,me).map(m=>m.id));
-      if(A.build==='ship'&&A.moveFrom!=null)return S.showSpots('ship',A.seaPick==null?(R.moves(st,me).find(m=>m.id===A.moveFrom)?.to||[]):[A.seaPick]);
-      if (A.build === 'ship') return S.showSpots('ship', A.seaPick == null ? R.legalShips(st,me) : [A.seaPick]);
+      if(A.build==='ship')return S.showSpots('ship',fleetTargets(st,me),{
+        source:A.pickSource,from:A.moveFrom,selected:A.seaPick
+      });
       if (A.build === 'road') return S.showSpots('e', R.legalRoads(st, me));
       if (A.build === 'settlement') return S.showSpots('v', R.legalSettlements(st, me));
       if (A.build === 'city') return S.showSpots('c', R.legalCities(st, me));
@@ -1097,14 +1111,22 @@
   async function umbarDemo(){
     const seats=['elfos','rohan','gondor'].map(faction=>({faction,name:AI_NAMES[faction]}));
     const st=R.newGame(seats,{lindon:true,navigation:true});
-    const [west,,east,,,,south]=R.graph(st).crossings;
+    const [west,,east,,home,,south]=R.graph(st).crossings;
     st.cur=0;st.phase='robber';st.after='main';st.pirate=3;
     for(const [p,lane] of [[0,west],[1,east],[2,south]]){
       st.b[lane.a]={p,k:'s'};
       if(p)st.r[lane.legs[0]]=p;
       for(const r of R.RES){st.players[p].res[r]=3;st.bank[r]-=3;}
     }
-    await S.init($('#stage'),()=>{},k=>progress(10+55*k));
+    // Barco abierto que ya estaba en el tablero al comenzar el turno.
+    const from=home.legs[0];
+    st.b[home.a]={p:0,k:'s'};st.r[from]=0;
+    let i=0,selected=null;
+    await S.init($('#stage'),(kind,id)=>{
+      if(kind!=='ship'||button.disabled)return;
+      if(i===1&&id===from){i++;next();return;}
+      if((i===2||i===3)&&id===west.legs[i-2]){selected=id;next();}
+    },k=>progress(10+55*k));
     loadSettings();await S.build(st,{resume:true});S.pause(false);
     const panel=document.createElement('div');
     panel.id='seaDemo';
@@ -1113,21 +1135,31 @@
     const button=panel.querySelector('button'),note=panel.querySelector('span');
     const steps=[
       ['Enviar corsario','Bloquea el noreste y roba una carta',{t:'pirate',zone:1,from:1}],
-      ['Zarpar','El corsario bloquea el noreste. Sal por el oeste.',{t:'build',kind:'ship',id:west.legs[0]}],
-      ['Explorar','Llega a la playa para revelar una loseta',{t:'build',kind:'ship',id:west.legs[1]}],
+      ['Elegir barco','1 · Toca tu barco con aro azul al suroeste.',null],
+      ['Ver destino','2 · Toca la silueta dorada al noroeste.',{t:'moveShip',from,id:west.legs[0]}],
+      ['Ver destino','Construye el segundo tramo hacia la playa dorada.',{t:'build',kind:'ship',id:west.legs[1]}],
       ['Elegir mineral','El mithril permite elegir una materia',{t:'mithril',r:'ore'}],
-      ['Repetir','La costa vecina sigue bajo la bruma',null]
+      ['Repetir','El barco se ha movido y la nueva ruta ha descubierto la costa.',null]
     ];
-    let i=0;
     function next(){
-      if(i===3&&st.phase!=='mithril')i++;
+      if(i===4&&st.phase!=='mithril')i++;
       button.textContent=steps[i][0];note.textContent=steps[i][1];button.disabled=false;
-      S.showSpots(i===1||i===2?'ship':null,i===1||i===2?[west.legs[i-1]]:[]);
+      if(i===1)return S.showSpots('ship',[from],{source:true});
+      if(i===2||i===3){
+        if(selected!=null){
+          button.textContent=i===2?'Mover aquí':'Construir aquí';
+          note.textContent=i===2?'El aro verde marca el destino. Mover es gratis.':'Confirma por 1 madera y 1 lana.';
+        }
+        return S.showSpots('ship',[west.legs[i-2]],{from:i===2?from:null,selected});
+      }
+      S.showSpots(null,[]);
     }
     button.onclick=()=>{
+      if(i===1){i++;next();return;}
+      if((i===2||i===3)&&selected==null){selected=west.legs[i-2];next();return;}
       if(!steps[i][2])return location.reload();
       const err=R.apply(st,0,steps[i][2]);if(err)return toast(err);
-      button.disabled=true;S.showSpots(null,[]);S.sync(st,true);S.playEvents(st);i++;
+      selected=null;button.disabled=true;S.showSpots(null,[]);S.sync(st,true);S.playEvents(st);i++;
       setTimeout(next,1050);
     };
     $('#loading').remove();next();
@@ -1762,12 +1794,19 @@
       if (k === 'roll') dispatch({ t: 'roll' });
       else if (k === 'ship') {
         A.seaPick=null; A.moveFrom=null; A.pickSource=false;
-        if(A.build!=='ship'&&R.moves(A.st,mySeat()).length){
+        if(A.build!=='ship'&&A.st.navigation){
           const st=A.st,p=mySeat();
+          const ships=R.legalShips(st,p),moves=R.moves(st,p);
+          const hasShip=R.graph(st).E.some(e=>e.sea&&st.r[e.id]===p);
+          const buildHint=!ships.length?'Necesitas un poblado costero o una ruta con salida libre.':
+            !R.afford(st.players[p],R.COST.ship)?'Necesitas 1 madera y 1 lana.':'1 madera + 1 lana · Toca una silueta dorada';
+          const moveHint=moves.length?'Gratis · Elige un barco con aro azul y luego un destino dorado.':
+            !hasShip?'Primero construye un barco.':st.moved===st.turn?'Ya has movido un barco este turno.':
+            'Solo barcos de turnos anteriores con un extremo abierto y destino libre fuera del bloqueo.';
           A.modalKind='fleet';
-          return modal(`<h2>Flota</h2><p>Mueve gratis un barco de extremo abierto por turno. Debe ser de un turno anterior y estar fuera del bloqueo.</p>
-            <div class="allyList"><button data-a="new" ${R.afford(st.players[p],R.COST.ship)&&R.legalShips(st,p).length?'':'disabled'}><b>Construir</b><span>1 madera y 1 lana</span></button>
-            <button data-a="move"><b>Mover barco</b><span>Selecciona origen y destino en el mar</span></button></div>
+          return modal(`<h2>Tu flota</h2><p>${st.pirate>=0?'Corsario en el '+R.waters[st.pirate].toLowerCase()+'. Las rutas rojas están bloqueadas.':'Los barcos de los puertos comerciales no se pueden mover.'}</p>
+            <div class="allyList"><button data-a="new" ${R.afford(st.players[p],R.COST.ship)&&ships.length?'':'disabled'}><b>Construir barco</b><span>${buildHint}</span></button>
+            <button data-a="move" ${moves.length?'':'disabled'}><b>Mover barco</b><span>${moveHint}</span></button></div>
             <div class="row end"><button class="btn alt" data-a="back">Volver</button></div>`,a=>{
             closeModal();
             if(a==='back')return;
@@ -1794,13 +1833,23 @@
       if (b.dataset.x === 'roll') dispatch({ t: 'roll' });
       if(b.dataset.x==='raid')return raidPanel();
       if(b.dataset.x==='free'){A.freeShip=!A.freeShip;return render(false);}
+      if(b.dataset.x==='seaNext'){
+        const ids=fleetTargets(A.st,mySeat());
+        if(ids.length)A.seaPick=ids[(ids.indexOf(A.seaPick)+1)%ids.length];
+        renderStatusOnly();spots();return;
+      }
+      if(b.dataset.x==='seaBack'){
+        if(A.seaPick!=null)A.seaPick=null;
+        else {A.moveFrom=null;A.pickSource=true;}
+        renderStatusOnly();spots();return;
+      }
       if (b.dataset.x === 'launch' && !A.paused && A.build==='ship' && A.seaPick != null) {
         const id=A.seaPick;
         A.build=null; A.seaPick=null;
         if(A.moveFrom!=null){const from=A.moveFrom;A.moveFrom=null;return dispatch({t:'moveShip',from,id});}
         return dispatch({t:'build',kind:'ship',id});
       }
-      if (b.dataset.x === 'cancel') { A.build = null; render(false); }
+      if (b.dataset.x === 'cancel') { A.moveFrom=A.seaPick=null; A.pickSource=false; A.build = null; render(false); }
       if (b.dataset.x === 'skip') dispatch({ t: 'skip' });
       if (b.dataset.x === 'robber-ok' && A.aim >= 0) { const h = A.aim; A.aim = -1; dispatch({ t: 'robber', hex: h }); }
       if (b.dataset.x === 'canceltr') { A.myOffer = false; dispatch({ t: 'cancelTrade' }); }
