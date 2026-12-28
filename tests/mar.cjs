@@ -13,30 +13,66 @@ const document = { createElement:()=>({
   },{get:(obj,key)=>obj[key]??(()=>{})})
 }) };
 const generate = new Function('T','G','document',`
+  const ocean={lights:{veilTime:{value:0},veilMap:{value:null}}};
   const renderer={capabilities:{isWebGL2:true}}, nextFrame=async()=>{};
   ${read('const TILE_R =','function nightSky')}
-  ${read('async function makeBed','async function selectBoard')}
+  ${read('const shoreMaskGLSL =','async function selectBoard')}
   ${read('const seaWaves =','async function makeWater')}
-  return {makeBed,boatHeight,seaGeometry};
+  return {makeBed,boatHeight,seaGeometry,main:makeSdf(islandOutline(0,19)),wavy,sstep};
 `);
 (async()=>{
   for (const lindon of [false,true]) {
     const G=Rules.graph({lindon});
-    const {makeBed,boatHeight,seaGeometry}=generate(T,G,document);
+    const {makeBed,boatHeight,seaGeometry,main,wavy,sstep}=generate(T,G,document);
     const {coast,size,bedM}=await makeBed();
     const {width:w,height:h,data}=coast.image;
     assert.equal(size.x,bedM.geometry.parameters.width);
     assert.equal(size.y,bedM.geometry.parameters.height);
     assert(Math.max(...G.V.map(v=>Math.abs(v.z)))+4<size.y/2);
+    const channels=lindon?2:1;
+    assert.equal(coast.format,lindon ? T.RGFormat : T.RedFormat);
+    assert.equal(data.length,w*h*channels);
     let jump=0;
     for(let i=0;i<data.length;i++){
-      const x=i%w,y=Math.floor(i/w);
+      const pixel=Math.floor(i/channels),x=pixel%w,y=Math.floor(pixel/w);
       if(!x||!y||x===w-1||y===h-1)assert.equal(data[i],255,'El borde debe ser mar profundo');
-      if(x)jump=Math.max(jump,Math.abs(data[i]-data[i-1]));
-      if(y)jump=Math.max(jump,Math.abs(data[i]-data[i-w]));
+      if(x)jump=Math.max(jump,Math.abs(data[i]-data[i-channels]));
+      if(y)jump=Math.max(jump,Math.abs(data[i]-data[i-w*channels]));
     }
     assert(jump<=5,'Salto en profundidad entre texeles adyacentes: '+jump);
-    const depth=(x,z)=>data[Math.floor((z/size.y+.5)*h)*w+Math.floor((x/size.x+.5)*w)];
+    const depth=(x,z,k=0)=>data[(Math.floor((z/size.y+.5)*h)*w+Math.floor((x/size.x+.5)*w))*channels+k];
+    const ridge=bedM.geometry.attributes.ridge;
+    assert.equal(!!ridge,lindon);
+    if(lindon) {
+      // La tierra visible bajo la bruma es fija, con relieve neutro bajo las losetas.
+      const pos=bedM.geometry.attributes.position;
+      const seen=new Set();
+      for(let i=0;i<ridge.count;i++) {
+        const z=pos.getZ(i);
+        if(Math.abs(z)<5.45)assert.equal(ridge.getX(i),0);
+        if(ridge.getX(i)>.45){
+          assert(pos.getY(i)>.14 && pos.getY(i)<.25);
+          seen.add(Math.sign(z));
+        }
+      }
+      assert.equal(seen.size,2);
+      const shader={...T.ShaderLib.standard,uniforms:{}};
+      bedM.material.onBeforeCompile(shader);
+      assert.equal(shader.uniforms.cover.value,bedM.userData.cover);
+      assert(shader.fragmentShader.includes('shoreMask(vShore.xy,wisp)'));
+      assert(!shader.vertexShader.includes('shoreMask'));
+
+      // El segundo canal difumina la espuma y los bajos bajo la bruma.
+      for(let j=0;j<h;j+=5) for(let i=0;i<w;i+=5) {
+        const x=size.x*((i+.5)/w-.5), z=size.y*((j+.5)/h-.5);
+        const d=main(x,z), s=d+wavy(x,z)*sstep(.03,.12,d);
+        assert.equal(depth(x,z,1),Math.round(255*Math.max(0,Math.min(1,s/4))));
+      }
+      for(const island of G.H.slice(19)){
+        assert.equal(depth(island.x,island.z),0);
+        assert(depth(island.x,island.z,1)>128);
+      }
+    }
     for(const sign of [-1,1]){
       const near=depth(0,sign*9.46),far=depth(0,sign*9.54);
       assert(Math.abs(far-near)<12);

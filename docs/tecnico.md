@@ -1,5 +1,35 @@
 # Técnico
 
+## Mithril en Lindon (28-12-2026)
+
+Rules.target(st) diferencia los guardados antiguos de los nuevos mediante st.mithril. La fase mithril guarda en st.claims los asientos que deben elegir. Rules.waiting devuelve el primero, aunque no sea su turno. Se resuelve tras la producción normal y termina si se agota el banco. La escena carga assets/models/mithril.glb solo bajo demanda, comparte geometría y usa montañas con halo si falla la descarga.
+
+Ejecutar node tests/mithril.cjs y las demás pruebas .cjs. Con node tests/reinos.js 3 281226, VOCES=1 y las cuatro combinaciones de LINDON y ALIADOS se completaron 1.440 partidas. De 720 en Lindon, 157 ganadores acabaron sin colonia, 527 con una y 36 con dos. Esta distribución describe a la IA y no mide una ventaja causal.
+
+## Color y tormenta de Lindon (28-12-2026)
+
+El mar y el lecho usan la misma función de color `silverMist`. El lecho mezcla el velo tras el ajuste ACES y la niebla de escena, convertido al espacio de salida, para evitar el matiz verdoso. Se mantiene la máscara de descubrimiento.
+
+`stormStep` recibe el tiempo de simulación. La descarga reutiliza una textura de 192 × 192 detrás de la corona. Se inhibe durante la entrada, la victoria, el movimiento reducido y cuando la torre se oculta. El primer destello difuso llega a los 1,4 segundos y el primer rayo a los 5. Dos planos aditivos reutilizan una textura de 128 × 128 derivada de la bruma y se iluminan con 210 ms de desfase. El reloj reserva espacio para que cada pareja se apague antes de cambiar de posición. Las descargas alternan intensidad cada 6 a 10 segundos. En las fuertes, a los 720 ms se solicita `thunder` a los efectos Web Audio, con tres capas de ruido filtrado. `node tests/velo.cjs` prueba el retardo, la reutilización, el modo clásico y el movimiento reducido.
+
+## Bruma ambiental de Lindon (28-12-2026)
+
+En `js/scene.js`, `setSeaMist` sigue a la selección de tablero. El mar y el cielo comparten una textura periódica de 128 × 128 creada al entrar en Lindon. El agua interpola hacia el mismo cielo en coordenadas de pantalla antes de desvanecerse. La profundidad limita el velo cerca de las playas. El reloj se detiene en pausa y el movimiento reducido fija el viento. Se reutilizan los planos de humo de la torre. El descubrimiento de las islas sigue en `js/bruma.js`.
+
+`node tests/velo.cjs vendor/three.min.js` comprueba la reutilización de textura y planos, el contraluz, el movimiento reducido y el regreso al clásico. Pasaron las siete pruebas de escena y las 360 simulaciones con Lindon y Aliados. Se verificó la compilación y el enlace del cielo y del agua en Mesa GLES, incluida la introducción. Queda la revisión visual en Safari.
+
+## Exploración de Lindon (28-12-2026)
+
+Las partidas nuevas del escenario incluyen `st.exploration`. `Rules.exploration(st,id)` devuelve 0, 1 o 2 a partir de los tramos guardados en `st.r`. El estado 2 es también el valor para mapas antiguos. `Rules.hidden(st,hi)` protege la selección del Nazgûl, la evaluación de la IA y los efectos de producción. El evento `discover` solo se emite la primera vez por isla.
+
+El lecho de Lindon incluye un relieve neutro fijo bajo las tapas de las losetas, calculado a partir del contorno sin leer los recursos. Ambos lados de la costa comparten `shoreMask`, el viento y el reloj. El valor de `cover` por isla pasa de 1 (silueta) a 0,5 (orilla visible) y a 0 (terreno descubierto). La textura RG en WebGL 2 o luminancia y alfa en WebGL 1 aporta dos distancias para atenuar la espuma y los bajos. El clásico conserva su textura de un canal.
+
+`js/bruma.js` controla la apertura en 0,88 y 1,8 segundos. Los objetos con información de juego permanecen ocultos hasta la segunda etapa. En la llegada se funden por filas con copias temporales de sus materiales, sin desplazar el grupo. Al terminar o salir se restauran los originales y se liberan las copias. `js/rebano.js` acompasa el rebaño al fundido. La pausa detiene la transición y el movimiento reducido salta al estado final.
+
+`node tests/mar.cjs` comprueba ambas siluetas y la profundidad. Se revisó el render parcial de agua y relieve con Mesa GLES a 400 × 820. Queda la escena completa en Safari.
+
+`?lindon=1` permite completar dos travesías y fundar dos colonias con recursos de ensayo. No accede al guardado. `?lindon=jugar` abre la configuración local con el escenario seleccionado. `node tests/bruma.cjs` prueba ambas órdenes de llegada, las ocho rutas, la compatibilidad con partidas anteriores, la IA, el bloqueo y la apertura de la costa. Las pruebas de escena usan Three sin salida WebGL.
+
 ## Dados en pantalla (28-12-2026)
 
 `js/scene.js` prepara una cámara ortográfica y una capa transparente reutilizable. Se dibuja solo con dados visibles desde el bucle de la escena. El lienzo ignora los toques y respeta las áreas seguras. Se solicita suavizado nativo al crear el contexto. La escala máxima es 2× en calidad normal y 1× en reducida, con un presupuesto de 1,6 millones de píxeles. La malla compartida usa 20 segmentos por eje. Si falla el segundo contexto se usa el principal tras limpiar la profundidad, en ese caso el HUD queda por encima. La pausa local detiene el reloj compartido. Al salir se limpia la capa.
@@ -233,3 +263,7 @@ Para verificarlo, comprobar que abre en «Solo la cima», alternar las dos vista
 La opción local `allies` de `Rules.newGame` añade el estado `ally` a cada jugador. Si falta, se mantienen las reglas base y los guardados anteriores. Ejecutar `node tests/aliados.cjs` para comprobar los poderes y el catálogo. Las fuentes y Three r147 con sus controles y cargador, además de Cannon 0.6.2, se sirven localmente en la partida.
 
 Se reutilizan las texturas de las sumas y los objetos de efectos. Las sombras del tablero se actualizan con más frecuencia cuando se mueven piezas que las proyectan.
+
+## Comprobación de partidas de exploración (28-12-2026)
+
+Se ejecutó `VOCES=1 node tests/reinos.js 3 281226` con las cuatro combinaciones de `LINDON` y `ALIADOS` a 0 y 1. Fueron 360 partidas por combinación. De las 720 de Lindon, 52 acabaron sin descubrir islas, 326 con una y 342 con ambas. En 605 se fundó al menos una colonia. Para repetir el recuento al terminar cada partida, contar las islas 1 y 2 con `R.exploration(st,id)===2` y comprobar si algún asiento tiene `R.colonies(st,p).size>0`. Son partidas entre máquinas. Queda valorar la experiencia y el equilibrio con jugadores humanos.

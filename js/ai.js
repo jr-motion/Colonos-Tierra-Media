@@ -24,7 +24,11 @@
     let s = 0; const seen = new Set();
     R.graph(st).V[v].hexes.forEach(hi => {
       if (hi === st.robber) return;
-      const h = st.hexes[hi], r = R.TRES[h.t]; if (!r) return;
+      // Mismo valor esperado para todas las playas aún sin explorar.
+      if (R.hidden(st,hi)) { s+=6; return; }
+      const h = st.hexes[hi], r = R.TRES[h.t];
+      if (h.t === 'mithril') { s += R.PIPS(h.n)*1.6; return; }
+      if (!r) return;
       const pip = R.PIPS(h.n);
       let w = 1;
       if (early && (r === 'wood' || r === 'brick')) w = 1.15;
@@ -135,6 +139,12 @@
     const pl = st.players[p];
     if (st.phase === 'over') return null;
 
+    if (st.phase === 'mithril') {
+      if (R.waiting(st)[0] !== p) return null;
+      const need = needs(st,p,goal(st,p));
+      return { t:'mithril', r:best(RES.filter(r=>st.bank[r]>0),
+        r => 10*(need[r] || 0)-pl.res[r]) };
+    }
     if (st.phase === 'discard' && st.disc[p]) {
       const res = {}; let k = st.disc[p]; const left = Object.assign({}, pl.res);
       const keep = needs(st, p, goal(st, p));
@@ -202,9 +212,9 @@
       const landing = spots.find(v => R.island(v) && !R.colonies(st,p).has(R.island(v)));
       if (landing !== undefined) return {t:'build',kind:'settlement',id:landing};
     }
-    if (points >= 9 && (city || town))
+    if (points >= R.target(st)-1 && (city || town))
       return { t:'build', kind:city ? 'city' : 'settlement', id:city ? cities[0] : spots[0] };
-    if (points >= 8) {
+    if (points >= R.target(st)-2) {
       if (usable('knight') && st.la.p !== p && pl.knights >= Math.max(2,st.la.n))
         return { t:'playDev', card:'knight' };
       if (town) {
@@ -301,7 +311,7 @@
   function proposal(st,p,g) {
     const pl = st.players[p], style = profile(st,p), size = st.players.length;
     const past = st.offers?.[p] || {};
-    if (R.vp(st,p) >= 8 || st.turn - past.last < size * (style.pace || 2)) return null;
+    if (R.vp(st,p) >= R.target(st)-2 || st.turn - past.last < size * (style.pace || 2)) return null;
     const n = needs(st,p,g), cost = R.COST[g];
     const missing = RES.filter(r => n[r]);
     if (!missing.length || (!style.port && Object.values(n).reduce((a,b)=>a+b,0)>1)) return null;
@@ -310,7 +320,7 @@
     if (!spare.length) return null;
     // Solo producción y marcadores públicos. El motor filtra manos incompatibles.
     const partners = st.players.flatMap((other,q) => {
-      if (p === q || !R.cards(other) || R.vp(st,q) >= 8 ||
+      if (p === q || !R.cards(other) || R.vp(st,q) >= R.target(st)-2 ||
           (!other.ai && st.turn - st.invited?.[q]?.last < size * 2)) return [];
       const risk = style.leader ? .16 : .08;
       return [{q, types:produced(st,q), score:affinity(st,p,q) - risk * R.vp(st,q)}];
@@ -336,7 +346,7 @@
 
   function robberHex(st, p) {
     const leader = st.players.map((_, i) => i).filter(i => i !== p).sort((a, b) => R.vp(st, b) - R.vp(st, a))[0];
-    return best(st.hexes.map((_, i) => i).filter(i => i !== st.robber), hi => {
+    return best(st.hexes.map((_, i) => i).filter(i => i !== st.robber && !R.hidden(st,i)), hi => {
       let s = 0;
       R.graph(st).H[hi].v.forEach(v => {
         const b = st.b[v]; if (!b) return;
@@ -351,7 +361,7 @@
   function wantsTrade(st, p, tr) {
     const pl = st.players[p];
     if (!R.afford(pl, tr.get)) return false;
-    if (R.vp(st, tr.from) >= 8) return false;
+    if (R.vp(st, tr.from) >= R.target(st)-2) return false;
     const plan = goal(st,p);
     const n = needs(st, p, plan);
     // No cambiar una carta imprescindible por otra si el plan no avanza.
@@ -366,7 +376,7 @@
     if (style.city && tr.get.ore) loss += .8 * tr.get.ore;
     const margin = gain - loss * (style.price || 1);
     // Solo inclina decisiones ajustadas. No ceder una construcción ganadora.
-    if (R.vp(st,p,true) >= 8) {
+    if (R.vp(st,p,true) >= R.target(st)-2) {
       const after = {res:{}};
       for (const r of RES) after.res[r] = pl.res[r] + (tr.give[r] || 0) - (tr.get[r] || 0);
       for (const kind of ['city','settlement','road']) {

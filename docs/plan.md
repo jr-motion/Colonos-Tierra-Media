@@ -33,6 +33,13 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
+| 28-12-2026 | Codex | Lindon · Minas de mithril, halo azul y elección de materias. Victoria a 14 en partidas nuevas. |
+| 28-12-2026 | Codex | Lindon · Tormenta más continua, luz difusa entre las nubes y truenos reservados para las descargas fuertes. |
+| 28-12-2026 | Codex | Lindon · Bruma de igual tono sobre mar e islas, relámpagos entre las nubes de la torre y trueno lejano. |
+| 28-12-2026 | Codex | Lindon · Siluetas de las dos islas desde el inicio. La bruma retrocede suavemente al llegar sin levantar el terreno. |
+| 28-12-2026 | Codex | Lindon · Mar y bruma continuos en las dos islas ocultas. La costa se abre en dos etapas al navegar. |
+| 28-12-2026 | Codex | Lindon · Bruma blanca permanente sobre el mar y ante la torre, con el Ojo visible durante la exploración. |
+| 28-12-2026 | Codex | DLC III · Exploración de Lindon. El primer barco revela la costa y el segundo descubre la isla. Ensayo guiado y partidas locales con IA. |
 | 28-12-2026 | Codex | Suavizado de bordes y mayor detalle de los cantos de los dados en pantallas de alta densidad. |
 | 28-12-2026 | Codex | Dados sobre el cristal en todos los modos. Rebotes contra los bordes de la pantalla, giro durante la tirada y ensayo sin guardado. |
 | 27-12-2026 | Codex | Lindon · Corregido el corte circular junto a las islas. Oleaje cruzado, espuma y movimiento de los barcos en ambos tableros. |

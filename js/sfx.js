@@ -67,6 +67,11 @@
       noise('lowpass',570,.8,1.5,.4,0,94);
       noise('bandpass',1700,1.4,1.2,.23,.27,490);
     },
+    thunder() {
+      noise('lowpass',480,.72,.95,.20,0,118);
+      noise('bandpass',188,.8,2.1,.29,.09,74);
+      noise('lowpass',245,.74,2.4,.21,.38,68);
+    },
     rumble() { tone(46, 'sine', 2.2, 0.5, 0, 38); tone(69, 'sawtooth', 1.6, 0.06, 0.1, 50); noise('lowpass', 160, 0.7, 2.2, 0.45); },
     boom() { noise('lowpass', 1400, 0.7, 0.5, 0.4, 0, 120); for (let i = 0; i < 9; i++) noise('highpass', 4000, 1, 0.03, 0.12, 0.25 + Math.random() * 0.6); },
     launch() { noise('bandpass', 600, 2, 0.7, 0.12, 0, 3500); },

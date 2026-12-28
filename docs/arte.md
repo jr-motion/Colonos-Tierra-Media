@@ -1,5 +1,23 @@
 # Arte del juego
 
+## Mithril en Lindon (28-12-2026)
+
+Roca oscura y vetas de plata azulada. El mineral usa emisión 1,72 y un halo aditivo agrupado por loseta con hasta 48 puntos tomados de las vetas. El halo sigue el despeje de la bruma y queda fijo con movimiento reducido. La ficha numérica va delante, junto a la vagoneta. En el ensayo ?lindon=1 las minas están en las playas de llegada para facilitar la revisión.
+
+## Luz entre las nubes (28-12-2026)
+
+Una luz azulada se enciende dentro de la bruma y se extiende hacia una segunda zona ligeramente violácea. Ambas se apagan de manera gradual. El foco cambia de lado, altura y anchura entre descargas. Los rayos conservan su trazo y las nubes se iluminan al mismo tiempo alrededor de la ramificación.
+
+## Tormenta lejana en Lindon (28-12-2026)
+
+La niebla conserva el tono blanco azulado del mar sobre las islas. Las lomas se distinguen por una leve sombra. Los relámpagos fríos se filtran entre las nubes a un lado u otro de la corona. El resplandor naranja del Ojo permanece estable durante la descarga y el tablero mantiene su iluminación.
+
+## Las siluetas de Lindon (28-12-2026)
+
+La misma bruma blanca de sombra azul se extiende por todo el mar abierto. Las dos islas se distinguen desde la salida por sus contornos apagados y unas lomas suaves. El perfil se mantiene fijo. Se usa el mismo viento sobre la tierra y el agua para que no aparezcan dos nubes aisladas. La base de la torre se pierde entre las vetas y las agujas se recortan alrededor del Ojo naranja.
+
+Las líneas doradas guían la navegación. El primer barco aclara la playa más cercana. El segundo despeja la bruma desde esa orilla hacia el fondo en 1,8 segundos. Vuelven progresivamente el color, las tres losetas, las fichas y las ovejas. La bruma permanece en alta mar.
+
 ## Tirada sobre el cristal (28-12-2026)
 
 Se conservan las seis caras originales y los cantos redondeados. Las sombras se abren y pierden intensidad al elevarse los dados. La suma dorada busca espacio entre ellos o a un lado, con el siete en rojo. El tablero recupera el enfoque al aterrizar. Se omite el desenfoque en calidad reducida y con movimiento reducido.

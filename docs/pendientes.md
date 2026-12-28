@@ -2,6 +2,19 @@
 
 ## Ahora
 
+- [x] Integrar las dos minas de mithril con halo, elección de recursos, IA y objetivo de 14 puntos en Lindon.
+- [ ] Validar en Safari de iPhone y iPad el brillo al despejar la niebla, la lectura del número y la elección doble de una ciudad.
+
+- [x] Aumentar la frecuencia de rayos y añadir destellos encadenados entre las nubes. Comprobar intervalos y movimiento reducido.
+- [ ] Valorar en partida larga en iPhone la frecuencia de los destellos y la legibilidad del Ojo durante las descargas más fuertes.
+- [x] Igualar el tono de la bruma oceánica y costera. Introducir descargas localizadas y trueno diferido en Lindon.
+- [ ] En Safari de iPhone y iPad comprobar la unión de tonos en las dos costas, la intensidad del destello tras la torre y el volumen del trueno con sonido activo después de tocar la pantalla.
+- [x] Mantener a la vista las siluetas de ambas islas bajo la bruma continua. Al llegar, despejar primero la playa y después revelar el paisaje sin elevarlo.
+- [ ] En Safari de iPhone y iPad revisar a ras del agua que ambas siluetas se distingan sin revelar recursos, fichas ni ovejas. Comprobar que el fundido al llegar sea fluido en ambas calidades.
+- [x] Extender la bruma fina de Lindon por todo el horizonte y el pie de la torre. Mantener el Ojo visible y el ambiente original al cambiar al clásico.
+- [ ] Revisar en Safari de iPhone y iPad el contraste del Ojo y del texto al girar y acercar la cámara, la continuidad del horizonte tras explorar las dos islas y la fluidez en ambas calidades. El navegador de pruebas no pudo iniciar WebGL.
+- [x] Los Puertos Grises · Niebla blanca de exploración, dos etapas, reparto variable, descubrimiento común, IA y guía interactiva sin guardado.
+- [ ] En Safari de iPhone y iPad comprobar `?lindon=1` en ambas orientaciones y calidades. Revisar la silueta desde el mar, las rutas doradas y el fundido junto al segundo barco. En una partida nueva, guardar después del primero y continuar. Las partidas anteriores conservan las islas visibles.
 - [x] Activar el suavizado de contornos de la capa de dados y aumentar la resolución en móvil.
 - [ ] Revisar en Safari los cantos diagonales durante el giro y al detenerse. Comparar fluidez y nitidez en ambas calidades.
 - [x] Tirar los dados sobre la pantalla con cuatro bordes, sombras, sonidos y cámara independiente. Ensayo repetible con `?dados=1`.
