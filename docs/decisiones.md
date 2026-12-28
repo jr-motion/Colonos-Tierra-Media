@@ -1,5 +1,9 @@
 # Decisiones
 
+## Arranque con mithril (28-12-2026)
+
+Mantener la mina en el catálogo de nombres para el Nazgûl. Excluirla de la generación de terrenos y de las ilustraciones personalizables porque utiliza un modelo independiente.
+
 ## El paso de Umbar (28-12-2026)
 
 Se conserva Las costas de Lindon como primer escenario. El paso de Umbar es una variante local a 14 puntos con red de navegación por tramos conectados y hasta 15 barcos por reino. Una posición del fondo al norte o al sur es mar y hay una mina de mithril en cada costa. El primer jugador que alcanza una región por camino o barco descubre la loseta para todos y cobra una materia disponible del tipo correspondiente. El mar no da cartas. La exploración persiste al mover una nave.

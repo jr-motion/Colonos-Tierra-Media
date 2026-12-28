@@ -2,6 +2,9 @@
 
 ## Ahora
 
+- [x] Excluir el modelo de mithril de la precarga procedural y probar las nueve tareas.
+- [ ] Verificar en Safari de iPhone el acceso al menú y el inicio de Lindon tras cambiar la versión de app.js.
+
 - [x] Primera versión de El paso de Umbar con rutas enlazadas, bloqueo, robo, movimiento, barcos gratuitos, niebla por loseta y premio de exploración.
 - [ ] Validar ?umbar=1 y partidas completas en Safari de iPhone y iPad. Comprobar escala del casco, visibilidad del bloqueo, selección de barcos en extremos, cámara y bruma sobre el canal. La prueba automática no incluye la composición final de WebGL.
 - [ ] Medir el uso de los desvíos y el equilibrio de los cuatro sectores en partidas humanas antes de ampliar el archipiélago.

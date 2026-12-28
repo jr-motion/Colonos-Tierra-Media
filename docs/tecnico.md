@@ -1,5 +1,9 @@
 # Técnico
 
+## Arranque con mithril (28-12-2026)
+
+La precarga de boot excluye mithril, cuya geometría se carga con GLTFLoader al crear el tablero. El generador de terrenos solo tiene centros para las seis regiones base. Ejecutar node tests/precarga.cjs antes de publicar para preparar los nueve trabajos reales, incluidos los niveles de detalle.
+
 ## El paso de Umbar (28-12-2026)
 
 Rules.graph selecciona la geometría según navigation y channel. Las partidas anteriores conservan sus identificadores. En Umbar se guardan la carta de exploración (charted), el bloqueo (pirate), los barcos nuevos y el turno del último traslado. La niebla usa seis grupos y dos vectores de tres valores compartidos por agua y fondo. Se prueba el escenario con UMBAR=1 LINDON=1 VOCES=1 node tests/reinos.js 3 281226. Repetir con ALIADOS=1. En conjunto, 720 partidas terminadas. node tests/umbar.cjs evalúa maniobras, descubrimiento, robo, carga del GLB y ensayo sin guardado.

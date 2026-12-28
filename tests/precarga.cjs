@@ -1,0 +1,13 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict');
+global.window=global;
+global.THREE=require('../vendor/three.min.js');
+require('../js/terrenos.js');
+const src=f=>fs.readFileSync(__dirname+'/../js/'+f+'.js','utf8');
+const terrain=src('scene').match(/const TERRAIN = (\{[\s\S]*?\n  \});/)[1];
+const jobs=src('app').match(/const terrainJobs = ([\s\S]*?);/)[1];
+const list=new Function('S','Terrenos','return '+jobs)({TERRAIN:new Function('return '+terrain)()},Terrenos);
+for(const [type,level] of list)assert(Terrenos.prepare(type,level).length);
+assert.equal(new Set(list.map(j=>j[0])).size,6);
+assert(!list.some(([type])=>type==='mithril'));
+console.log('Precarga OK',list.length);
