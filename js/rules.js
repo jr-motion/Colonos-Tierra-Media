@@ -22,7 +22,7 @@
   }
 
   /* ---------- geometría del tablero ---------- */
-  function geometry(lindon = false) {
+  function geometry(lindon = false, channel = 0) {
     const H = [];
     for (let r = -2; r <= 2; r++) for (let q = -2; q <= 2; q++) {
       if (Math.abs(q + r) > 2) continue;
@@ -76,18 +76,49 @@
         crossings.push(lane);
       }
     }
+    if(channel){
+      // Conservar identificadores de los poblados y añadir conexiones entre bahías.
+      function link(a,b){
+        const id=E.length;
+        E.push({id,a,b,sea:true,hexes:[]});
+        V[a].edges.push(id);V[b].edges.push(id);
+      }
+      const mid=c=>E[c.legs[0]].b;
+      for(const row of [crossings.slice(0,4),crossings.slice(4)]){
+        const ports=row.map(mid).sort((a,b)=>V[a].x-V[b].x);
+        for(let i=1;i<4;i++)link(ports[i-1],ports[i]);
+      }
+      for(const side of [-1,1]){
+        const outer=crossings.map(mid).filter(v=>V[v].x*side>2);
+        let last=outer[0];
+        for(const z of [-3,-1.5,0,1.5,3]){
+          const id=V.length;
+          V.push({id,sea:true,x:side*(z===0?5.55:5.1),z,edges:[],adj:[],hexes:[]});
+          link(last,id);
+          if(Math.abs(z)===1.5)link(V.find(v=>Math.abs(v.x-side*4)<.01 && Math.abs(v.z-Math.sign(z)*S3)<.01).id,id);
+          last=id;
+        }
+        link(last,outer[1]);
+      }
+      // El canal de fondo sustituye una región y admite navegación en sus bordes exteriores.
+      for(const e of E)if(e.hexes.length===1 && e.hexes[0]===channel)e.sea=true;
+      for(const v of V)if(v.hexes.length===1 && v.hexes[0]===channel)v.sea=true;
+    }
     E.forEach(e => {
       e.x = (V[e.a].x + V[e.b].x) / 2; e.z = (V[e.a].z + V[e.b].z) / 2;
+      if(e.sea)e.zone=(e.z<0?0:2)+(e.x<0?0:1);
       e.ang = Math.atan2(V[e.b].z - V[e.a].z, V[e.b].x - V[e.a].x);
     });
     const hadj = H.map(() => new Set());
     E.forEach(e => { if (e.hexes.length === 2) { hadj[e.hexes[0]].add(e.hexes[1]); hadj[e.hexes[1]].add(e.hexes[0]); } });
     const coast = E.filter(e => e.hexes.length === 1 && e.hexes[0] < 19).sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
-    return { H, V, E, hadj, coast, crossings };
+    return { H, V, E, hadj, coast, crossings, channel };
   }
   const G = geometry();
   const islands = geometry(true);
-  const graph = st => st.lindon ? islands : G;
+  const charts={};
+  const graph = st => st.navigation ? (charts[st.channel] ||= geometry(true,st.channel)) : st.lindon ? islands : G;
+  const waters=['Noroeste','Noreste','Suroeste','Sureste'];
   function island(v) {
     const h = islands.V[v]?.hexes[0];
     return h >= 22 ? 2 : h >= 19 ? 1 : 0;
@@ -96,6 +127,11 @@
   // Los guardados anteriores a la niebla conservan las dos islas visibles.
   function exploration(st,id) {
     if (!st.exploration || !id) return 2;
+    if(st.navigation){
+      const first=id===1?19:22;
+      if(st.charted.slice(first,first+3).some(Boolean))return 2;
+      return graph(st).crossings.some(c=>island(c.b)===id&&st.r[c.legs[0]]!=null)?1:0;
+    }
     let stage = 0;
     for (const {b,legs:[first,last]} of islands.crossings) {
       if (island(b)!==id) continue;
@@ -105,7 +141,7 @@
     return stage;
   }
   function hidden(st,hi) {
-    return hi>=19 && exploration(st,hi<22 ? 1 : 2)<2;
+    return hi>=19 && (st.navigation ? !st.charted[hi] : exploration(st,hi<22 ? 1 : 2)<2);
   }
   function colonies(st,p) {
     const reached = new Set();
@@ -164,6 +200,13 @@
       st.lindon = true;
       st.mithril = true;
       st.exploration = true;
+      if(opts.navigation){
+        st.navigation=true;
+        st.channel=Math.random()<.5?21:24;
+        st.charted=Array(25).fill(false);
+        st.pirate=-1;
+        st.newShips=[];
+      }
       // Una mina por isla y dos recursos distintos sin un reparto fijo norte/sur.
       const lands = shuffle(['forest','mountains','fields','hills']);
       for (let i=0;i<2;i++) {
@@ -171,6 +214,14 @@
         const values = shuffle([5,9,10]);
         shuffle(types).forEach((t,i) => st.hexes.push({t,n:values[i]}));
       }
+    }
+    if(st.navigation){
+      const water=st.channel;
+      if(st.hexes[water].t==='mithril'){
+        const shore=water-1-Math.floor(Math.random()*2);
+        [st.hexes[water],st.hexes[shore]]=[st.hexes[shore],st.hexes[water]];
+      }
+      st.hexes[water]={t:'sea',n:0};
     }
     if(opts?.allies) players.forEach(pl=>{pl.ally={last:-1,turn:-1,shield:false,road:false}});
     log(st, 'Comienza la partida. Cada jugador coloca un poblado y un camino.');
@@ -236,8 +287,53 @@
     if (roadsOf(st, p) >= LIMIT.road) return [];
     return graph(st).E.filter(e => roadOk(st, p, e.id)).map(e => e.id);
   }
+  function seaEdges(st,p,ignore=-1){
+    const g=graph(st);
+    if(ignore<0 && Object.keys(st.r).filter(id=>st.r[id]===p&&g.E[id].sea).length>=15)return [];
+    return g.E.filter(e=>e.sea && e.zone!==st.pirate && st.r[e.id]==null &&
+      [e.a,e.b].some(v=>st.b[v]?st.b[v].p===p:
+        g.V[v].edges.some(id=>id!==ignore&&g.E[id].sea&&st.r[id]===p))).map(e=>e.id);
+  }
+  function moves(st,p){
+    if(!st.navigation || st.phase!=='main' || st.moved===st.turn || st.trade)return [];
+    const g=graph(st),options=[];
+    for(const id of Object.keys(st.r).map(Number)){
+      const e=g.E[id];
+      if(st.r[id]!==p||!e.sea||e.zone===st.pirate||st.newShips.includes(id))continue;
+      if(![e.a,e.b].some(v=>!st.b[v]&&!g.V[v].edges.some(i=>i!==id&&g.E[i].sea&&st.r[i]===p)))continue;
+      const to=seaEdges(st,p,id);
+      if(to.length)options.push({id,to});
+    }
+    return options;
+  }
+  function victims(st,p,zone){
+    return [...new Set(graph(st).E.filter(e=>e.sea&&e.zone===zone).map(e=>st.r[e.id])
+      .filter(q=>q!=null&&q!==p&&cards(st.players[q])>0))];
+  }
+  function explore(st,p,id){
+    const g=graph(st),edge=g.E[id];
+    for(const v of [edge.a,edge.b])for(const hi of g.V[v].hexes){
+      if(!hidden(st,hi))continue;
+      st.charted[hi]=true;
+      const h=st.hexes[hi],r=TRES[h.t];
+      let prize='Mar abierto';
+      if(r){
+        prize=RES_NAME[r];
+        if(st.bank[r]>0){st.bank[r]--;st.players[p].res[r]++;prize+=' +1';}
+      } else if(h.t==='mithril'){
+        prize='Mithril';
+        if(RES.some(k=>st.bank[k]>0)){
+          if(st.phase!=='mithril'){st.returnPhase=st.phase;st.phase='mithril';st.claims=[];}
+          st.claims.push(p);
+        }
+      }
+      ev(st,{k:'discover',island:hi<22?1:2,hi,prize,p});
+      log(st,pname(st,p)+' descubre '+prize+'.');
+    }
+  }
   // La travesía parte de un poblado o ciudad propios y no admite atajos.
   function legalShips(st, p) {
+    if(st.navigation)return ['main','roads'].includes(st.phase)?seaEdges(st,p):[];
     if (!st.lindon || st.phase !== 'main') return [];
     const result = [];
     for (const {a,b,legs:[first,last]} of islands.crossings) {
@@ -415,7 +511,8 @@
       st.claims.shift();
       if (!st.claims.length || !RES.some(r => st.bank[r] > 0)) {
         delete st.claims;
-        st.phase = 'main';
+        st.phase=st.returnPhase||'main';
+        delete st.returnPhase;
       }
       return null;
     }
@@ -506,9 +603,19 @@
       }
       case 'discard': return 'Esperando descartes.';
       case 'robber': {
+        if(st.navigation && a.t==='pirate'){
+          if(!Number.isInteger(a.zone)||!waters[a.zone]||a.zone===st.pirate)return 'Elige otro sector.';
+          const targets=victims(st,p,a.zone);
+          if(targets.length && !targets.includes(a.from))return 'Elige un barco rival.';
+          st.pirate=a.zone;
+          log(st,pname(st,p)+' bloquea el sector '+waters[a.zone]+' con el corsario.');
+          if(targets.length)stealFrom(st,p,a.from);
+          st.phase=st.after;
+          return null;
+        }
         if (a.t !== 'robber') return 'Mueve al Nazgûl.';
         if (a.hex === st.robber || !st.hexes[a.hex]) return 'Elige otra región.';
-        if (hidden(st,a.hex)) return 'La niebla oculta esa región.';
+        if (st.hexes[a.hex].t==='sea'||hidden(st,a.hex)) return 'La niebla oculta esa región.';
         st.robber = a.hex;
         if (TRES[st.hexes[a.hex].t] || st.hexes[a.hex].t === 'mithril') {
           const blocked = new Set(graph(st).H[a.hex].v.map(v => st.b[v]?.p));
@@ -525,12 +632,20 @@
       }
       case 'roads': {
         if (a.t === 'skip') { st.free = 0; st.phase = st.after; return null; }
+        if(st.navigation && a.t==='build' && a.kind==='ship'){
+          if(!legalShips(st,p).includes(a.id))return 'Ruta bloqueada.';
+          st.r[a.id]=p; st.newShips.push(a.id);st.free--;
+          ev(st,{k:'build',kind:'ship',id:a.id,p});
+          if(!st.free||(!legalRoads(st,p).length&&!legalShips(st,p).length))st.phase=st.after;
+          explore(st,p,a.id);updateLongest(st);return null;
+        }
         if (a.t !== 'build' || a.kind !== 'road') return 'Construye tus caminos gratis.';
         if (!legalRoads(st, p).includes(a.id)) return 'Camino no válido.';
         st.r[a.id] = p; st.free--;
         ev(st, { k: 'build', kind: 'r', id: a.id, p });
         updateLongest(st);
-        if (st.free <= 0 || !legalRoads(st, p).length) { st.free = 0; st.phase = st.after; }
+        if (st.free <= 0 || (!legalRoads(st,p).length&&!legalShips(st,p).length)) { st.free = 0; st.phase = st.after; }
+        if(st.navigation)explore(st,p,a.id);
         return null;
       }
       case 'main': return mainAction(st, p, a);
@@ -563,6 +678,13 @@
   function mainAction(st, p, a) {
     const pl = st.players[p];
     switch (a.t) {
+      case 'moveShip': {
+        if(!moves(st,p).some(m=>m.id===a.from&&m.to.includes(a.id)))return 'Movimiento no permitido.';
+        delete st.r[a.from];st.r[a.id]=p;st.moved=st.turn;
+        ev(st,{k:'build',kind:'ship',id:a.id,p});
+        log(st,pl.name+' desplaza un barco.');
+        explore(st,p,a.id);updateLongest(st);return null;
+      }
       case 'ally': {
         const {k,give,get}=a;
         if(!canAlly(st,p,k))return 'Ese aliado no está disponible.';
@@ -582,12 +704,15 @@
         if (kind === 'ship') {
           if (!legalShips(st,p).includes(a.id)) return 'Travesía no disponible.';
           if (!afford(pl,COST.ship)) return 'Necesitas una madera y una lana.';
-          const dest = island(islands.E[a.id].b);
+          const dest = island(graph(st).E[a.id].b);
           const discovery = dest && exploration(st,dest)<2;
           pay(st,p,COST.ship);
           st.r[a.id] = p;
           ev(st,{k:'build',kind:'ship',id:a.id,p});
-          if (discovery) {
+          if(st.navigation){
+            st.newShips.push(a.id);
+            explore(st,p,a.id);
+          }else if (discovery) {
             ev(st,{k:'discover',island:dest,p});
             log(st, pl.name+' descubre la isla '+(dest===1?'del norte':'del sur')+'. Todos los reinos pueden verla.');
           } else log(st, pl.name + (dest ? ' llega a la isla. Ya puede fundar un poblado.' : ' abre una ruta marítima.'));
@@ -597,6 +722,7 @@
           if (!legalRoads(st, p).includes(a.id)) return 'Camino no válido.';
           pay(st, p, roadCost(pl)); if(pl.ally)pl.ally.road=false; st.r[a.id] = p;
           ev(st, { k: 'build', kind: 'r', id: a.id, p });
+          if(st.navigation)explore(st,p,a.id);
           log(st, `${pl.name} construye un camino.`);
           updateLongest(st);
         } else if (kind === 'settlement') {
@@ -660,7 +786,7 @@
       case 'cancelTrade': st.trade = null; return null;
       case 'end': {
         st.trade = null; st.devPlayed = false;
-        st.cur = (st.cur + 1) % st.players.length; st.turn++;
+        st.cur = (st.cur + 1) % st.players.length; st.turn++; if(st.navigation)st.newShips=[];
         st.phase = 'roll'; st.dice = null;
         log(st, `Turno de ${pname(st, st.cur)}.`);
         ev(st, { k: 'turn', p: st.cur });
@@ -688,7 +814,7 @@
       const need = {}; a.res.forEach(r => (need[r] = (need[r] || 0) + 1));
       if (!Object.keys(need).every(r => st.bank[r] >= need[r])) return 'El banco no tiene esas cartas.';
     }
-    if (a.card === 'road' && (!legalRoads(st, p).length || roadsOf(st, p) >= LIMIT.road)) return 'No tienes dónde construir caminos.';
+    if (a.card === 'road' && !legalRoads(st,p).length && !(st.navigation&&seaEdges(st,p).length)) return 'No tienes dónde construir caminos.';
     pl.dev.splice(i, 1); st.devPlayed = true;
     ev(st, { k: 'play', card: a.card, p });
     if (a.card === 'knight') {
@@ -725,7 +851,7 @@
   }
 
   root.Rules = {
-    target, graph, island, exploration, hidden, colonies, legalShips, canAlly, roadCost, RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
+    moves, victims, waters, target, graph, island, exploration, hidden, colonies, legalShips, canAlly, roadCost, RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
     relation, legalSettlements, legalRoads, legalCities, stealTargets, longest, waiting, count, roadsOf, freeVertex
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -102,6 +102,19 @@
     if (!st.lindon) return null;
     const legal = R.legalShips(st,p);
     const reached = R.colonies(st,p);
+    if(st.navigation){
+      const g=R.graph(st);
+      const landings=legal.filter(id=>[g.E[id].a,g.E[id].b].some(v=>R.island(v)&&R.freeVertex(st,v)));
+      if(landings.length)return best(landings,id=>Math.max(...[g.E[id].a,g.E[id].b].map(v=>R.island(v)?vertexScore(st,p,v,false):0)));
+      const candidates=g.crossings.filter(c=>legal.includes(c.legs[0])&&R.freeVertex(st,c.b)&&
+        st.r[c.legs[1]]==null&&g.E[c.legs[1]].zone!==st.pirate&&!reached.has(R.island(c.b)));
+      if(candidates.length)return best(candidates,c=>vertexScore(st,p,c.b,false)).legs[0];
+      const next=legal.filter(id=>[g.E[id].a,g.E[id].b].some(v=>g.V[v].sea&&g.V[v].edges.some(i=>{
+        const e=g.E[i];
+        return i!==id&&e.sea&&e.zone!==st.pirate&&st.r[i]==null&&R.island(e.b)&&R.freeVertex(st,e.b);
+      })));
+      return next[0]??null;
+    }
     const open = R.graph(st).crossings.filter(c => !reached.has(R.island(c.b)) &&
       c.legs.some(id => legal.includes(id)));
     const route = best(open, c => (st.r[c.legs[0]] === p ? 20 : 0) + vertexScore(st,p,c.b,false));
@@ -184,9 +197,19 @@
         }
         return { t: 'roll' };
       }
-      case 'robber': return { t: 'robber', hex: robberHex(st, p) };
+      case 'robber':
+        if(st.navigation){
+          const targets=R.waters.flatMap((_,zone)=>zone===st.pirate?[]:R.victims(st,p,zone).map(from=>({zone,from})));
+          if(targets.length && Math.random()<.48){
+            const move=best(targets,a=>R.vp(st,a.from)*2-R.graph(st).E.filter(e=>e.zone===a.zone&&st.r[e.id]===p).length*3);
+            return {t:'pirate',...move};
+          }
+        }
+        return { t: 'robber', hex: robberHex(st, p) };
       case 'steal': return { t: 'steal', from: best(R.stealTargets(st, p), q => R.vp(st, q) * 2 + R.cards(st.players[q]) - affinity(st,p,q)) };
       case 'roads': {
+        const ship=st.navigation?shipTarget(st,p):null;
+        if(ship!=null)return {t:'build',kind:'ship',id:ship};
         const e = badgeRoad(st,p) ?? roadTarget(st, p);
         const rs = R.legalRoads(st, p);
         if (!rs.length) return { t: 'skip' };
@@ -260,6 +283,15 @@
     if (usable('road') && roadTarget(st, p) !== null && R.roadsOf(st, p) < 14) return { t: 'playDev', card: 'road' };
     if (usable('knight') && R.graph(st).H[st.robber].v.some(v => st.b[v] && st.b[v].p === p)) return { t: 'playDev', card: 'knight' };
 
+    if(st.navigation&&!town&&!spots.length){
+      const graph=R.graph(st);
+      for(const m of R.moves(st,p)){
+        const old=graph.E[m.id];
+        if([old.a,old.b].some(v=>R.island(v)&&R.freeVertex(st,v)))continue;
+        const id=m.to.find(i=>[graph.E[i].a,graph.E[i].b].some(v=>R.island(v)&&R.freeVertex(st,v)));
+        if(id!=null)return {t:'moveShip',from:m.id,id};
+      }
+    }
     // construir
     if (city)
       return { t: 'build', kind: 'city', id: best(cities, v => vertexScore(st, p, v, false)) };
@@ -346,7 +378,7 @@
 
   function robberHex(st, p) {
     const leader = st.players.map((_, i) => i).filter(i => i !== p).sort((a, b) => R.vp(st, b) - R.vp(st, a))[0];
-    return best(st.hexes.map((_, i) => i).filter(i => i !== st.robber && !R.hidden(st,i)), hi => {
+    return best(st.hexes.map((_, i) => i).filter(i => i !== st.robber && !R.hidden(st,i) && st.hexes[i].t!=='sea'), hi => {
       let s = 0;
       R.graph(st).H[hi].v.forEach(v => {
         const b = st.b[v]; if (!b) return;

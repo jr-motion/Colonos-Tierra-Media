@@ -298,7 +298,8 @@
     g.putImageData(img, 0, 0);
     /* huecos grabados de las regiones: se ven durante la entrada, luego las losetas los tapan (la raya oscura queda en las juntas) */
     const P = (x, z) => [(x/size.x+.5)*N, (z/size.y+.5)*rows], sc = N/size.x;
-    G.H.forEach(H => {
+    G.H.forEach((H,i) => {
+      if(G.channel && i===G.channel)return;
       const path = rr => { g.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, [px, py] = P(H.x + Math.cos(a) * rr, H.z + Math.sin(a) * rr); k ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); };
       path(TILE_R - 0.07); g.fillStyle = 'rgba(0,0,0,.18)'; g.fill();
       g.lineWidth = 0.035 * sc; g.strokeStyle = 'rgba(255,214,140,.22)'; g.stroke();
@@ -429,13 +430,22 @@
 
   // El mismo viento mueve la bruma sobre el agua y sobre la tierra.
   // El frente de claridad avanza desde el muelle y se deshace por los lados.
+  const tileFog={value:[new T.Vector3(),new T.Vector3()]};
   const shoreMaskGLSL = `
+    uniform vec3 tileFog[2];
     uniform vec2 cover;
     float seaWisp(vec2 p) {
       return texture2D(veilMap,p*vec2(.054,.096)+vec2(.005,-.0017)*veilTime).r;
     }
     float shoreMask(vec2 p, float wisp) {
       float c = p.y < 0. ? cover.x : cover.y;
+      if(c<0.){
+        vec3 localFog=p.y<0.?tileFog[0]:tileFog[1];
+        float x=p.x+(wisp-.5)*.45;
+        float side=mix(localFog.x,localFog.y,smoothstep(-.52,.52,x));
+        float ridge=abs(p.y)-1.732*abs(x);
+        c=mix(side,localFog.z,smoothstep(5.4,6.8,ridge));
+      }
       float z=abs(p.y)+.82*(wisp-.5)+.12*sin(2.7*p.x);
       float nearShore=1.-smoothstep(5.92,7.65,z);
       float first=1.-.60*nearShore*(1.-smoothstep(.5,1.,c));
@@ -452,8 +462,13 @@
 
   async function makeBed(onCoast) {
     const main = makeSdf(islandOutline(0,19));
-    const north = G.crossings.length && makeSdf(islandOutline(19,22));
-    const south = G.crossings.length && makeSdf(islandOutline(22,25));
+    const coastOf=first=>{
+      if(G.channel!==first+2)return makeSdf(islandOutline(first,first+3));
+      const parts=G.H.slice(first,first+2).map(h=>makeSdf(h.v.map(v=>[G.V[v].x,G.V[v].z])));
+      return (x,z)=>Math.min(parts[0](x,z),parts[1](x,z));
+    };
+    const north = G.crossings.length && coastOf(19);
+    const south = G.crossings.length && coastOf(22);
     const sdf = !north ? main : (x,z) => {
       if (Math.abs(z) < 3) return main(x,z);
       const satellite = (z < 0 ? north : south)(x,z);
@@ -498,6 +513,7 @@
     if (north) {
       bed.setAttribute('ridge',new T.BufferAttribute(silhouette,1));
       bedM.material.onBeforeCompile = shader => {
+        shader.uniforms.tileFog=tileFog;
         shader.uniforms.cover = {value:cover};
         shader.uniforms.veilTime = ocean.lights.veilTime;
         shader.uniforms.veilMap = ocean.lights.veilMap;
@@ -573,7 +589,7 @@
     const material = new T.ShaderMaterial({
       transparent: true, depthWrite: false, toneMapped: false,
       uniforms: {
-        ...lights, uGaze:gaze, bedSize:{value:size}, cover:{value:bedM.userData.cover}, detail:{value:lowFx ? 0 : 1},
+        ...lights, tileFog, uGaze:gaze, bedSize:{value:size}, cover:{value:bedM.userData.cover}, detail:{value:lowFx ? 0 : 1},
         swellA:{value:seaWaves[0]}, swellB:{value:seaWaves[1]},
         tide: seaTime, waves: { value: await waterNormalMap() }, coast: { value: coast },
         haze: { value: scene.fog.color }, lightDir: { value: sunL.position.clone().normalize() },
@@ -761,7 +777,7 @@
       // En horizontal se mira a lo largo de la costa para aprovechar el ancho.
       const f = Math.tan(camera.fov*Math.PI/360);
       if (a >= 1.24) return new T.Vector3(.49,.872,0).multiplyScalar(Math.max(7.7,10/a)/f + 1);
-      return new T.Vector3(0,.866,.5).multiplyScalar(Math.max(13.9,5.25/a)/f + 2.4);
+      return new T.Vector3(0,.866,.5).multiplyScalar(Math.max(13.9,(G.channel?5.85:5.25)/a)/f + 2.4);
     }
     if (a < 1) {
       const hf = Math.atan(Math.tan(camera.fov * Math.PI / 360) * a), d = Math.min(30, 4.75 / Math.tan(hf));
@@ -771,8 +787,45 @@
   }
 
   /* ---------- tablero ---------- */
-  let mineReady;
+  let corsairReady, corsair, mineReady, laneDots;
+  function fogStage(st,i){
+    if(!st.navigation)return R.exploration(st,i+1);
+    if(!R.hidden(st,19+i))return 2;
+    return R.exploration(st,i<3?1:2)>0?1:0;
+  }
+  function positionCorsair(zone,animate){
+    if(corsair && corsair.userData.zone===zone)return;
+    if(!corsair){
+      corsair=new T.Group();
+      const boat=defModels.umbar?.clone() || fleetShip('mordor',true);
+      boat.scale.setScalar(1.48);
+      boat.position.y=-.065;
+      boat.userData.bob=2;
+      corsair.add(boat);
+      pieceG.add(corsair);
+      pulses.push({boat,anchor:corsair});
+    }
+    const x=zone<0?0:(zone%2?1:-1)*3.95,z=zone<0?-5.62:(zone<2?-1:1)*5.35;
+    corsair.userData.zone=zone;
+    if(laneDots){
+      const red=new T.Color('#ff4732'),gold=new T.Color('#fff3cb');
+      laneDots.userData.zones.forEach((z,i)=>laneDots.setColorAt(i,z===zone?red:gold));
+      laneDots.instanceColor.needsUpdate=true;
+    }
+    corsair.rotation.y=x<0?.35:Math.PI-.35;
+    // Un fundido evita que el barco atraviese tierra al cambiar de costa.
+    if(!animate||reducedMotion.matches){corsair.position.set(x,0,z);return;}
+    const hull=corsair;
+    tween(.66,k=>{
+      if(k>=.5){hull.position.x=x;hull.position.z=z;}
+      hull.scale.setScalar(Math.max(.001,easeInOut(Math.abs(2*k-1))));
+    });
+  }
   async function build(st, opts) {
+    if(st.navigation && T.GLTFLoader && !corsairReady){
+      loadGlb(new T.GLTFLoader(),'umbar',g=>{defModels.umbar=g.scene},()=>{corsairReady=null});
+      corsairReady=models[models.length-1];
+    }
     if (st.mithril && T.GLTFLoader) {
       if (!mineReady) {
         loadGlb(new T.GLTFLoader(), 'mithril', g => { defModels.mithril=g.scene; },
@@ -781,6 +834,7 @@
       }
       await mineReady;
     }
+    if(st.navigation)await corsairReady;
     if (opts === false) opts = { fly: false };
     opts = opts || {};
     if (opts.intro || opts.resume || opts.study || opts.sequence) {
@@ -805,18 +859,22 @@
     for (const bank of mistBanks) bank.dispose();
     ocean.bed.userData.cover.set(0,0);
     mistBanks.length=0;
+    corsair=null;laneDots=null;
+    if(st.navigation)ocean.bed.userData.cover.set(-1,-1);
     clear(boardG); clear(pieceG); clear(spotG); clear(fxG);
     spots = []; spotSig = ''; introEnd = -9;
     morgul = null;
     pieces.v = {}; pieces.e = {}; hexMeshes.length = 0; hexCaps.length = 0; hexGroups.length = 0; tokens.length = 0; pulses.length = 0; portGroups.length = 0; smokers.length = 0;
     clearDice();
-    if (st.exploration) for (const id of [1,2]) {
-      mistBanks.push(root.LindonMist.bank(boardG,R.exploration(st,id)));
+    if (st.exploration) for (let i=0;i<(st.navigation?6:2);i++) {
+      const stage=fogStage(st,i);
+      if(st.navigation)tileFog.value[i<3?0:1].setComponent(i%3,1-stage*.5);
+      mistBanks.push(root.LindonMist.bank(boardG,stage));
     }
     st.hexes.forEach((h, i) => {
       const g = makeHex(h, i);
       hexGroups[i] = g;
-      const bank = i>=19 && mistBanks[i<22 ? 0 : 1];
+      const bank = i>=19 && mistBanks[st.navigation ? i-19 : i<22 ? 0 : 1];
       (bank ? bank.land : boardG).add(g);
       if (h.t === 'desert') {
         smokers.push({ i, next: 0 });
@@ -1004,6 +1062,7 @@
 
   function makeHex(h, i) {
     const gh = new T.Group(), H = G.H[i], tdef = TERRAIN[h.t];
+    if(h.t==='sea'){gh.position.set(H.x,0,H.z);return gh;}
     gh.position.set(H.x, 0, H.z);
     const art = h.t==="mithril" ? null : custom.tiles[h.t];
     if (h.t==='mithril' && defModels.mithril) {
@@ -1128,12 +1187,15 @@
   // Una malla para las ocho rutas. El extremo junto a la costa indica
   // desde qué vértice se puede zarpar durante la colocación inicial.
   function shippingLanes() {
+    const primary=new Set(G.crossings.flatMap(c=>c.legs));
+    const branches=G.channel?G.E.filter(e=>e.sea&&!primary.has(e.id)&&!e.hexes.includes(G.channel)):[];
     const dots = new T.InstancedMesh(new T.CircleGeometry(.039,8),
       new T.MeshBasicMaterial({color:0xffe6a8,transparent:true,opacity:.8,depthWrite:false}),
-      G.crossings.length*12);
+      G.crossings.length*12+branches.length*6);
     const pose = new T.Object3D();
     pose.rotation.x = -Math.PI/2;
     let n=0;
+    dots.userData.zones=[];laneDots=dots;
     for (const lane of G.crossings) {
       for (let j=0;j<12;j++) {
         const edge=G.E[lane.legs[j<6 ? 0 : 1]];
@@ -1142,7 +1204,15 @@
         pose.position.set(a.x+(b.x-a.x)*t, j===0 ? .29 : .075, a.z+(b.z-a.z)*t);
         pose.scale.setScalar(j===0 ? 2.3 : 1);
         pose.updateMatrix();
-        dots.setMatrixAt(n++,pose.matrix);
+        dots.userData.zones.push(edge.zone);dots.setMatrixAt(n++,pose.matrix);
+      }
+    }
+    for(const e of branches){
+      const a=G.V[e.a],b=G.V[e.b];
+      for(let j=0;j<6;j++){
+        const t=(j+.5)/6;
+        pose.position.set(a.x+(b.x-a.x)*t,.075,a.z+(b.z-a.z)*t);
+        pose.scale.setScalar(.78);pose.updateMatrix();dots.userData.zones.push(e.zone);dots.setMatrixAt(n++,pose.matrix);
       }
     }
     dots.name='Travesías';
@@ -1446,7 +1516,8 @@
   /* ---------- sincronización con el estado ---------- */
   function sync(st, animate) {
     st0 = st;
-    mistBanks.forEach((bank,i)=>bank.sync(R.exploration(st,i+1),animate));
+    mistBanks.forEach((bank,i)=>bank.sync(fogStage(st,i),animate));
+    if(st.navigation)positionCorsair(st.pirate,animate);
     const fac = p => st.players[p].faction;
     for (const v in st.b) {
       const b = st.b[v], cur = pieces.v[v];
@@ -1468,7 +1539,10 @@
       if (animate && !E.sea) drop(o, 0.25, 'r');
       if (animate && E.sea && !reducedMotion.matches) tween(.36,k=>o.scale.setScalar(.3+.7*easeInOut(k)));
     }
-    for (const e in pieces.e) if (st.r[e] === undefined) { pieceG.remove(pieces.e[e].o); delete pieces.e[e]; }
+    for (const e in pieces.e) if (st.r[e] === undefined) { const hull=pieces.e[e].o;
+      const j=pulses.findIndex(p=>p.anchor===hull);
+      if(j>=0)pulses.splice(j,1);
+      pieceG.remove(hull); delete pieces.e[e]; }
     // El Nazgûl solo se mueve si cambia de región (antes comparaba la posición, y el balanceo en reposo la hacía distinta en cada sync)
     const tgt = landing(st.robber);
     if (!robber.visible || robberHex < 0) { if (!intro) robber.visible = true; robberAnim++; robberFly = false; robber.position.copy(tgt); robber.rotation.y = 0; placeShadow(st.robber, !intro); if (!aim) eyeToHex(st.robber, 0); }
@@ -2800,7 +2874,8 @@
     if(!finale)towerStep(t, dt);
     for (let i=0;i<mistBanks.length;i++) {
       const cover=mistBanks[i].update(dt,reducedMotion.matches);
-      ocean.bed.userData.cover.setComponent(i,cover);
+      if(mistBanks.length===6)tileFog.value[i<3?0:1].setComponent(i%3,cover);
+      else ocean.bed.userData.cover.setComponent(i,cover);
     }
     { const cd = camera.position.distanceTo(controls.target); updateTerrain(cd); scene.fog.near = Math.max(25, cd + 8); scene.fog.far = Math.max(44, cd + 26); }
     if (sequence) sequence(dt,fine,t);

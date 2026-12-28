@@ -16,13 +16,14 @@ const generate = new Function('T','G','document',`
   const ocean={lights:{veilTime:{value:0},veilMap:{value:null}}};
   const renderer={capabilities:{isWebGL2:true}}, nextFrame=async()=>{};
   ${read('const TILE_R =','function nightSky')}
-  ${read('const shoreMaskGLSL =','async function selectBoard')}
+  ${read('const tileFog=','async function selectBoard')}
   ${read('const seaWaves =','async function makeWater')}
   return {makeBed,boatHeight,seaGeometry,main:makeSdf(islandOutline(0,19)),wavy,sstep};
 `);
 (async()=>{
-  for (const lindon of [false,true]) {
-    const G=Rules.graph({lindon});
+  for (const mode of [0,1,21,24]) {
+    const lindon=!!mode;
+    const G=Rules.graph({lindon,navigation:mode>1,channel:mode});
     const {makeBed,boatHeight,seaGeometry,main,wavy,sstep}=generate(T,G,document);
     const {coast,size,bedM}=await makeBed();
     const {width:w,height:h,data}=coast.image;
@@ -69,14 +70,15 @@ const generate = new Function('T','G','document',`
         assert.equal(depth(x,z,1),Math.round(255*Math.max(0,Math.min(1,s/4))));
       }
       for(const island of G.H.slice(19)){
-        assert.equal(depth(island.x,island.z),0);
+        if(G.H[G.channel]===island)assert(depth(island.x,island.z)>0);
+        else assert.equal(depth(island.x,island.z),0);
         assert(depth(island.x,island.z,1)>128);
       }
     }
     for(const sign of [-1,1]){
       const near=depth(0,sign*9.46),far=depth(0,sign*9.54);
       assert(Math.abs(far-near)<12);
-      if(lindon) assert(far<100 && near>0);
+      if(lindon) assert((G.channel===(sign<0?21:24)?far>100:far<100) && near>0);
       else assert.equal(near,255);
     }
     for (const e of G.E.filter(e=>e.sea)) {
