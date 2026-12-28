@@ -1,5 +1,13 @@
 # Técnico
 
+## Dados en pantalla (28-12-2026)
+
+`js/scene.js` prepara una cámara ortográfica y una capa transparente reutilizable. Se dibuja solo con dados visibles desde el bucle de la escena. El lienzo ignora los toques y respeta las áreas seguras. Se solicita suavizado nativo al crear el contexto. La escala máxima es 2× en calidad normal y 1× en reducida, con un presupuesto de 1,6 millones de píxeles. La malla compartida usa 20 segmentos por eje. Si falla el segundo contexto se usa el principal tras limpiar la profundidad, en ese caso el HUD queda por encima. La pausa local detiene el reloj compartido. Al salir se limpia la capa.
+
+`physicsWorld` mantiene la gravedad −30, 14 iteraciones y el paso de 1/120 s. El suelo conserva fricción 0,32 y restitución 0,34. Los contactos entre dados y con las paredes usan 0,15 y 0,5. `containDie` limita la proyección según la rotación y el radio de las esquinas para compensar penetraciones de un paso sin alterar el cálculo físico.
+
+`node tests/dados.cjs` usa las copias del juego de Three y Cannon con salida gráfica simulada. Comprueba los 36 pares en seis tamaños, los vértices proyectados, los cambios de orientación y la entrega única del resultado. Para repetir tiradas sin guardar, abrir `?dados=1` y pulsar «Tirar dados». Validar también en Safari con una partida real.
+
 ## Lindon (27-12-2026)
 
 `Rules.graph(st)` selecciona la geometría por estado. Sin `st.lindon` se usa el tablero anterior. Los índices 0–18 son comunes, 19–21 y 22–24 forman las dos islas. Cada travesía aporta un vértice marítimo y dos aristas consecutivas. Las aristas de mar usan `st.r` y la marca `sea` distingue tipos. La bonificación se deriva de las construcciones al cargar. La IA elige cruces abiertos hacia islas nuevas, da prioridad a completar los empezados y separa el cálculo de caminos de tierra.
@@ -163,7 +171,7 @@ Hasta el 18-12-2026 el original estaba en un artifact de claude.ai; las mencione
 - `pause(true)` en el menú: no dibuja nada. `build(st, { intro, onDone })`: con `intro` las losetas entran animadas; `onDone` muestra el HUD y arranca la IA. `finishIntro` la salta (un toque en el lienzo).
 - Temporizadores de la escena (`after`) y animaciones (`tween`) van en **tiempo de escena** (dt limitado a 0,05 s por fotograma): en un móvil lento duran más que el reloj real. Por eso la interfaz espera con `S.onLand(fn)` a que los dados paren de verdad (`A.holding` en app.js) en vez de usar `setTimeout`.
 - `playEvents(st)` devuelve `[{ e, delay, land }]` para que app.js anime la interfaz.
-- Dados: `simulateThrow` monta un mundo cannon (suelo a y=0,25, valla de 18 cajas a radio 3,75, cuerpos estáticos para poblados, ciudades, caminos, fichas y Nazgûl), simula a 120 Hz hasta 5 s guardando un fotograma de cada 2, comprueba que ambos dados quedan planos y en el suelo (o sobre una ficha) y reintenta hasta 10 veces. El dado visual es hijo del cuerpo y se gira con `setFromUnitVectors(cara del resultado, eje que quedó arriba)`. Los choques (`collide`) suenan y hacen tambalear la figura golpeada. Coste: ~16 ms por tirada.
+- `simulateThrow` registra 60 fotogramas por segundo y reintenta tiradas inestables. El dado visual se orienta dentro del cuerpo para mostrar la cara que determinó el motor.
 - Tinte por reino: `tinted(material, reino, k)` con `onBeforeCompile` tras `map_fragment`; caché por material y reino; `customProgramCacheKey` fijo. Estandartes: `PlaneGeometry` con ondas en el sombreador de vértices (`flagTime`), textura de lienzo con color + emblema; en el bucle se orientan hacia la cámara.
 
 ## Mirada del Ojo (v10, scene.js)
@@ -201,7 +209,7 @@ Las imágenes de `assets/tiles/` están normalizadas: se detectan las 6 aristas 
 - Se servía el juego en un origen falso con `page.route` y jsdelivr redirigido a copias locales (`npm pack three@0.147.0 cannon@0.6.2`); con `vendor/` ya no hará falta redirigir.
 - Jugar la preparación desde la prueba: `AI.act(__tm.A.st, yo, {})` + `__tm.dispatch(a)`. Efectos: meter eventos en `st.ev` (con `n: ++st.evn`) y llamar a `__tm.render(true)`.
 - Dados: inyectar `{k:'roll', d:[a,b]}` en `Scene3D.playEvents`, esperar a `!Scene3D.rolling()` y comparar `Scene3D.diceTop()` con `d`.
-- `makePiece` guarda `userData.hit = { r, h }` y `physicsWorld` usa un `C.Cylinder(r*0.8, r, h, 12)` girado −90° en X (en cannon 0.6 el eje del cilindro es Z). El Nazgûl usa una caja medida con `Box3`. Ganchos: `Scene3D.diceAt()` y `Scene3D.hitOf(v)`. Prueba de v13.3: 0 de 24 dados dentro de una figura, resultado siempre correcto.
+- `Scene3D.diceAt()` devuelve las posiciones locales en la superficie de tirada. Las figuras quedan fuera del mundo físico de los dados.
 - Pantalla de carga: bloquear `js/app.js` en la prueba para fotografiarla.
 
 ## Validación del atlas (20-12-2026)
@@ -224,4 +232,4 @@ Para verificarlo, comprobar que abre en «Solo la cima», alternar las dos vista
 
 La opción local `allies` de `Rules.newGame` añade el estado `ally` a cada jugador. Si falta, se mantienen las reglas base y los guardados anteriores. Ejecutar `node tests/aliados.cjs` para comprobar los poderes y el catálogo. Las fuentes y Three r147 con sus controles y cargador, además de Cannon 0.6.2, se sirven localmente en la partida.
 
-En la simulación de dados se insertan primero todos los obstáculos fijos y después los dos dados. Mantener ese orden para excluir solo parejas de cuerpos fijos. Se reutilizan las texturas de las sumas y los objetos de efectos. Las sombras se actualizan con más frecuencia cuando se mueven piezas que las proyectan.
+Se reutilizan las texturas de las sumas y los objetos de efectos. Las sombras del tablero se actualizan con más frecuencia cuando se mueven piezas que las proyectan.
