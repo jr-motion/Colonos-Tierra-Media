@@ -1,5 +1,9 @@
 # Arte del juego
 
+## Tirada sobre el cristal (28-12-2026)
+
+Se conservan las seis caras originales y los cantos redondeados. Las sombras se abren y pierden intensidad al elevarse los dados. La suma dorada busca espacio entre ellos o a un lado, con el siete en rojo. El tablero recupera el enfoque al aterrizar. Se omite el desenfoque en calidad reducida y con movimiento reducido.
+
 ## Los Puertos Grises (27-12-2026)
 
 Se conservan los GLB originales y los terrenos del tablero. Los barcos de travesía usan `assets/models/barco.glb` con tinte y estandarte del reino. El modelo de puerto mantiene su rótulo de intercambio. Una silueta dorada indica la colocación previa. El botón Barco usa un SVG integrado sobre el fondo del dock. Validar color, tamaño y contraste en móvil.

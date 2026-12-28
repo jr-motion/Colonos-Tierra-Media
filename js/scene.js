@@ -26,7 +26,7 @@
   let robberHex = -1, robberAnim = 0, robberFly = false, boardG, pieceG, spotG, fxG, robber, seaTime = { value: 0 }, sunL, shadowHex;
   const pieces = { v: {}, e: {} };
   const hexMeshes = [], hexCaps = [], hexGroups = [], tokens = [], portGroups = [];
-  const anims = [], timers = [], wobbles = [], smokers = [];
+  const anims = [], timers = [], smokers = [];
   const pulses = [];
   const levelTiles = [];
   let ocean, sequence = null;
@@ -179,6 +179,7 @@
     if (on) frozen = false;
     if (!renderer) return;
     container.classList.toggle('off', !!on);
+    if (on) clearDice();
     if (on && running) { renderer.setAnimationLoop(null); running = false; }
     if (!on && !running) { clock.getDelta(); renderer.setAnimationLoop(loop); running = true; }
   }
@@ -584,6 +585,7 @@
     const w = container.clientWidth || window.innerWidth, h = container.clientHeight || window.innerHeight;
     viewportHeight = h; shortSide = Math.min(w,h);
     renderer.setSize(w, h); camera.aspect = w / h;
+    if (dice.length) fitGlass();
     /* en vertical (móvil) un ángulo algo más abierto: el tablero cabe a lo ancho sin alejar tanto la cámara */
     camera.fov = camera.aspect < 0.8 ? 52 : 42; camera.updateProjectionMatrix();
     controls.maxDistance = Math.max(22, homeCam().length() * 1.2);
@@ -635,8 +637,8 @@
     clear(boardG); clear(pieceG); clear(spotG); clear(fxG);
     spots = []; spotSig = ''; introEnd = -9;
     morgul = null;
-    pieces.v = {}; pieces.e = {}; hexMeshes.length = 0; hexCaps.length = 0; hexGroups.length = 0; tokens.length = 0; pulses.length = 0; portGroups.length = 0; smokers.length = 0; wobbles.length = 0;
-    dice.forEach(o => fxG.remove(o)); dice = []; diceAnim = null;
+    pieces.v = {}; pieces.e = {}; hexMeshes.length = 0; hexCaps.length = 0; hexGroups.length = 0; tokens.length = 0; pulses.length = 0; portGroups.length = 0; smokers.length = 0;
+    clearDice();
     st.hexes.forEach((h, i) => {
       const g = makeHex(h, i); hexGroups[i] = g; boardG.add(g);
       if (h.t === 'desert') {
@@ -776,6 +778,7 @@
       try {
         renderer.setViewport(0, 0, 1, 1); renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true);
         renderer.render(scene, camera);
+        prepareGlass();
       } finally {
         renderer.setViewport(vp); renderer.setScissor(sc); renderer.setScissorTest(test);
       }
@@ -1188,12 +1191,7 @@
       if (!classic) for (const child of g.children) child.position.y += .06;
     }
     if (!classic) support(g,fid,kind === 'r',r);
-    if (kind === 'r') {
-      // Medir el puente y su franja antes de girar el conjunto sobre la arista.
-      g.userData.bridgeSize = new T.Box3().setFromObject(g).getSize(new T.Vector3());
-    } else {
-      /* tamaño real para los choques de los dados (antes eran cajas fijas más pequeñas que el modelo y los dados se metían dentro) */
-      { const sz = new T.Vector3(); new T.Box3().setFromObject(g).getSize(sz); g.userData.hit = { r: classic ? r : r+.043, h: Math.max(0.2, sz.y) }; }
+    if (kind !== 'r') {
       if (classic) {
         /* aro brillante del color del reino: se ve desde lejos aunque la figura quede de espaldas */
         const rc = fid === 'isengard' && !custom.colors[fid] ? '#9aa3b0' : col;
@@ -1286,7 +1284,7 @@
   }
   const dustGeo = new T.SphereGeometry(0.03, 5, 4);
   // Se conservan geometrías y programas ya preparados entre efectos.
-  const dustPool = [], smokePool = [], labelPool = [];
+  const dustPool = [], smokePool = [];
   function recycleFx(obj, pool, limit) {
     fxG.remove(obj);
     if (pool.length < limit) pool.push(obj);
@@ -1411,12 +1409,12 @@
   }
 
   /* ---------- dados con física (cannon.js) ----------
-     La tirada la decide el motor de reglas. Se simula una tirada física de verdad (choques con figuras, fichas, el Nazgûl y entre dados);
+     La tirada la decide el motor de reglas. Cannon resuelve los choques entre los dados, el cristal y sus cuatro bordes.
      al terminar se mira qué cara del cuerpo quedó arriba y se gira el dado visual dentro del cuerpo para que esa cara sea la del resultado.
      Como el giro es una simetría del cubo, la forma que choca es idéntica: la animación es física real y el número, el correcto. */
-  const DIE = 0.44, GROUND = 0.25;
+  const DIE = 0.44, ROUND = .06, GROUND = 0.25;
   let dice = [], diceAnim = null, faceMats = null;
-  const landCbs = [];
+  let glass = null, resultTime = 0;
   /* la interfaz espera a que paren los dados (en tiempo de escena: en un móvil lento la animación dura más que el reloj) */
   function onLand(fn) { if (diceAnim) diceAnim.cbs.push(fn); else setTimeout(fn, 0); }
   function rolling() { return !!diceAnim; }
@@ -1450,7 +1448,106 @@
     return g;
   }
   let dieGeo = null;
-  function physicsWorld() {
+  // Capa reutilizable entre el HUD y los modales. Y es la altura sobre el cristal.
+  function prepareGlass() {
+    if (glass) return;
+    const layer = new T.Scene(), lens = new T.OrthographicCamera(-1,1,1,-1,.1,20);
+    lens.position.y = 8;
+    lens.rotation.x = -Math.PI/2;
+    const sun = new T.DirectionalLight(0xffeed3,1.08);
+    sun.position.set(-4,8,-5);
+    layer.add(sun,new T.HemisphereLight(0xfff8ea,0x9397ac,.92));
+    let out;
+    try {
+      out = new T.WebGLRenderer({alpha:true,antialias:false});
+      out.outputEncoding = T.sRGBEncoding;
+      const el = out.domElement;
+      el.id = 'diceGlass';
+      el.setAttribute('aria-hidden','true');
+      el.hidden = true;
+      document.body.appendChild(el);
+    } catch (e) {
+      // Si Safari limita los contextos, dibujar sobre el lienzo principal.
+      out = renderer;
+    }
+    const ink = softTex(64,[[0,'#000'],[.46,'#000b'],[1,'#0000']]);
+    const shadows = [0,1].map(() => new T.Sprite(new T.SpriteMaterial({
+      map:ink, transparent:true, depthWrite:false
+    })));
+    const label = new T.Sprite(new T.SpriteMaterial({transparent:true,depthTest:false,depthWrite:false}));
+    label.renderOrder = 2;
+    label.visible = false;
+    layer.add(label,...shadows);
+    glass = {layer,lens,out,shadows,label};
+    dieGeo = roundedBox(DIE,ROUND,8);
+    const sample = new T.Mesh(dieGeo,getFaceMats());
+    layer.add(sample);
+    out.compile(layer,lens);
+    layer.remove(sample);
+  }
+
+  function fitGlass(start=false) {
+    const {out,lens} = glass, el = out.domElement;
+    if (out !== renderer) el.hidden = false;
+    const w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight;
+    if (out !== renderer) {
+      const ratio = Math.min(devicePixelRatio || 1,lowFx ? 1 : 1.5, Math.sqrt(1600000/(w*h)));
+      const rw = Math.round(w*ratio), rh = Math.round(h*ratio);
+      if (el.width !== rw || el.height !== rh) out.setSize(rw,rh,false);
+    }
+    if (start) {
+      const unit = Math.min(Math.min(w,h)/2.95,220);
+      glass.tray = {width:w/unit,depth:h/unit};
+    }
+    const {width,depth} = glass.tray;
+    // Si gira a mitad de tirada, girar la cámara sin reiniciar la física ni estirar los dados.
+    const turn = (w>h) !== (width>depth);
+    const scale = Math.min(w/(turn ? depth : width),h/(turn ? width : depth));
+    lens.rotation.set(-Math.PI/2,0,0);
+    if (turn) lens.rotateZ(Math.PI/2);
+    lens.right = w/(2*scale); lens.left = -lens.right;
+    lens.top = h/(2*scale); lens.bottom = -lens.top;
+    lens.updateProjectionMatrix();
+  }
+  function clearDice() {
+    if (glass) {
+      dice.forEach(o=>glass.layer.remove(o));
+      glass.label.visible = false;
+      if (glass.out !== renderer) glass.out.domElement.hidden = true;
+      container.classList.remove('throwing');
+    }
+    dice = [];
+    diceAnim = null;
+    resultTime = 0;
+  }
+  // Cannon admite una pequeña penetración entre pasos. Limitar solo el dibujo
+  // a partir de la extensión del cubo redondeado según su orientación actual.
+  const dieRotation = new T.Matrix4();
+  function containDie(o) {
+    const m = dieRotation.makeRotationFromQuaternion(o.quaternion).elements;
+    const extent = i => ROUND+(DIE/2-ROUND)*(Math.abs(m[i])+Math.abs(m[i+4])+Math.abs(m[i+8]));
+    const x = glass.tray.width/2-extent(0), z = glass.tray.depth/2-extent(2);
+    o.position.x = clamp(o.position.x,-x,x);
+    o.position.z = clamp(o.position.z,-z,z);
+  }
+  function drawGlass() {
+    const {layer,lens,out,shadows} = glass;
+    dice.forEach((o,i)=>{
+      containDie(o);
+      const lift = Math.max(0,o.position.y-GROUND-DIE/2);
+      const shadow = shadows[i];
+      shadow.position.set(o.position.x+.025+lift*.07,GROUND,o.position.z+.035+lift*.1);
+      shadow.scale.setScalar((.89+lift*.45)*o.scale.x);
+      shadow.material.opacity = .68/(1+lift*1.65);
+    });
+    if (out !== renderer) return out.render(layer,lens);
+    const auto = out.autoClear;
+    out.autoClear = false;
+    try { out.clearDepth(); out.render(layer,lens); }
+    finally { out.autoClear = auto; }
+  }
+
+  function physicsWorld({width,depth}) {
     const C = root.CANNON, w = new C.World();
     w.gravity.set(0, -30, 0); w.broadphase = new C.NaiveBroadphase(); w.solver.iterations = 14;
     const mG = new C.Material('g'), mD = new C.Material('d'), mP = new C.Material('p');
@@ -1459,80 +1556,41 @@
     w.addContactMaterial(new C.ContactMaterial(mD, mD, { friction: 0.15, restitution: 0.5 }));
     const ground = new C.Body({ mass: 0, material: mG }); ground.addShape(new C.Plane());
     ground.quaternion.setFromAxisAngle(new C.Vec3(1, 0, 0), -Math.PI / 2); ground.position.set(0, GROUND, 0); ground.userData = { k: 'g' }; w.addBody(ground);
-    /* valla invisible alrededor de la isla: los dados no caen al mar */
-    const NW = 18, RW = 3.75;
-    for (let i = 0; i < NW; i++) {
-      const a = i / NW * Math.PI * 2, wb = new C.Body({ mass: 0, material: mP });
-      wb.addShape(new C.Box(new C.Vec3(0.25, 2, RW * Math.tan(Math.PI / NW) + 0.1)));
-      wb.position.set(Math.cos(a) * (RW + 0.25), GROUND + 1.5, Math.sin(a) * (RW + 0.25)); wb.quaternion.setFromAxisAngle(new C.Vec3(0, 1, 0), -a);
-      wb.userData = { k: 'w' }; w.addBody(wb);
+    // Planos infinitos orientados hacia dentro, también durante el vuelo.
+    for (const [x,z,angle] of [[-width/2,0,Math.PI/2],[width/2,0,-Math.PI/2],
+                               [0,-depth/2,0],[0,depth/2,Math.PI]]) {
+      const wall = new C.Body({mass:0,material:mP});
+      wall.addShape(new C.Plane());
+      wall.position.set(x,0,z);
+      wall.quaternion.setFromAxisAngle(new C.Vec3(0,1,0),angle);
+      wall.userData = {k:'w'};
+      w.addBody(wall);
     }
-    const box = (hx, hy, hz, x, y, z, ry, ud) => { const b = new C.Body({ mass: 0, material: mP }); b.addShape(new C.Box(new C.Vec3(hx, hy, hz))); b.position.set(x, y, z); if (ry) b.quaternion.setFromAxisAngle(new C.Vec3(0, 1, 0), ry); b.userData = ud; w.addBody(b); };
-    if (st0) {
-      /* poblados y ciudades: cilindro con el radio de la peana y la altura del modelo (eje Y; en cannon 0.6 el cilindro va en Z) */
-      for (const v in st0.b) {
-        const V = G.V[v], c = st0.b[v].k === 'c', pc = pieces.v[v], hit = pc && pc.o.userData.hit;
-        const r = hit ? hit.r : (c ? 0.24 : 0.19), h = hit ? hit.h : (c ? 0.8 : 0.44);
-        const b = new C.Body({ mass: 0, material: mP }), q = new C.Quaternion();
-        q.setFromAxisAngle(new C.Vec3(1, 0, 0), -Math.PI / 2);
-        b.addShape(new C.Cylinder(r * 0.8, r, h, 12), new C.Vec3(0, 0, 0), q);
-        b.position.set(V.x, GROUND + h / 2, V.z); b.userData = { k: 'v', id: v }; w.addBody(b);
-      }
-      for (const e in st0.r) {
-        if (G.E[e].sea) continue;
-        const E = G.E[e], size = pieces.e[e] && pieces.e[e].o.userData.bridgeSize;
-        const h = size ? size.y / 2 : 0.05;
-        box(size ? size.x / 2 : 0.3, h, size ? size.z / 2 : 0.1, E.x, GROUND + h, E.z, -E.ang, { k: 'e', id: e });
-      }
-      st0.hexes.forEach((h, i) => {
-        const H = G.H[i], tk = tokens[i];
-        if (tk) box(.25, .024, .25, H.x + tk.position.x, tk.userData.rest, H.z + tk.position.z, 0, { k: 't', id: i });
-        if (!hexGroups[i].userData.relief) return;
-        // Volúmenes simplificados para que los dados no atraviesen los hitos altos.
-        if (h.t === 'desert') box(.165,.43,.165,H.x,.68,H.z-.1,0,{ k:'g' });
-        if (h.t === 'pasture') box(.48,.16,.18,H.x-.15,.41,H.z-.09,Math.PI/6,{ k:'g' });
-        if (h.t === 'forest') box(.15,.23,.15,H.x-.40,.48,H.z-.19,0,{ k:'g' });
-        if (h.t === 'mountains') box(.42,.21,.15,H.x-.26,.46,H.z-.32,Math.PI/6,{ k:'g' });
-      });
-      { const sz = new T.Vector3(); new T.Box3().setFromObject(robber).getSize(sz); const hw = Math.min(0.3, Math.max(0.16, Math.max(sz.x, sz.z) * 0.4)), hh = Math.max(0.32, sz.y / 2);
-        box(hw, hh, hw, robber.position.x, GROUND + hh, robber.position.z, 0, { k: 'n' }); }
-    }
-    // En este mundo todos los cuerpos anteriores a los dos dados son fijos.
-    // Mantener el orden de Cannon y sus filtros para los pares que sí pueden chocar.
-    const fixed = w.bodies.length;
-    w.broadphase.collisionPairs = function(world, left, right) {
-      const bodies = world.bodies;
-      for (let i=fixed; i<bodies.length; i++) {
-        const die = bodies[i];
-        for (let j=0; j<i; j++) {
-          const other = bodies[j];
-          if (this.needBroadphaseCollision(die,other)) this.intersectionTest(die,other,left,right);
-        }
-      }
-    };
     return { w, mD };
   }
-  function simulateThrow(seed) {
-    const C = root.CANNON, { w, mD } = physicsWorld(), rnd = Math.random;
-    const camDir = new T.Vector3().subVectors(camera.position, controls.target).setY(0).normalize();
-    const side = new T.Vector3(-camDir.z, 0, camDir.x);
-    const aim = controls.target.clone().setY(0); if (aim.length() > 2) aim.setLength(2);
-    aim.addScaledVector(side, (rnd() - 0.5) * 1.2).addScaledVector(camDir, (rnd() - 0.5) * 0.8);
+  function simulateThrow(tray) {
+    const C = root.CANNON, {w,mD} = physicsWorld(tray), rnd = Math.random;
+    const {width,depth} = tray;
+    const offset = (rnd()-.5)*width*.28;
+    const drift = (rnd()-.5)*1.8;
+    const cross = rnd()<.24;
     const bodies = [], events = [];
     for (let i = 0; i < 2; i++) {
       const b = new C.Body({ mass: 1, material: mD, linearDamping: 0.08, angularDamping: 0.12 });
       b.addShape(new C.Box(new C.Vec3(DIE / 2, DIE / 2, DIE / 2)));
-      const start = aim.clone().addScaledVector(camDir, 2.6 + rnd() * 0.5).addScaledVector(side, (i ? 0.32 : -0.32) + (rnd() - 0.5) * 0.2);
-      b.position.set(start.x, GROUND + 1.3 + rnd() * 0.5, start.z);
+      const sign = i ? 1 : -1;
+      b.position.set(offset+sign*(.42+.12*rnd()), GROUND+1.3+rnd()*.5, depth/2-.45-rnd()*.16);
       const q = new T.Quaternion().setFromEuler(new T.Euler(rnd() * 6.28, rnd() * 6.28, rnd() * 6.28)); b.quaternion.set(q.x, q.y, q.z, q.w);
-      const v = new T.Vector3().subVectors(aim, start).setY(0).normalize().multiplyScalar(4.6 + rnd() * 1.8).addScaledVector(side, (rnd() - 0.5) * 1.2);
-      b.velocity.set(v.x, 1.2 + rnd() * 1.5, v.z);
+      // Variar el ángulo y compensar el recorrido en pantallas alargadas.
+      const vx = drift+(cross ? -sign : sign)*(.44+rnd()*.75)*Math.min(width,5);
+      const speed = 4.6+rnd()*1.8 + Math.max(0,depth-4)*.68;
+      b.velocity.set(vx,1.2+rnd()*1.5,-speed);
       b.angularVelocity.set((rnd() - 0.5) * 34, (rnd() - 0.5) * 20, (rnd() - 0.5) * 34);
       b.userData = { k: 'd', i };
       const idx = i;
       b.addEventListener('collide', ev => {
         let iv = 1; try { iv = Math.abs(ev.contact.getImpactVelocityAlongNormal()); } catch (e) { }
-        events.push({ t: step / 120, die: idx, o: ev.body.userData || {}, v: iv, x: b.position.x, z: b.position.z });
+        events.push({ t: step / 120, die: idx, o: ev.body.userData, v: iv });
       });
       w.addBody(b); bodies.push(b);
     }
@@ -1546,44 +1604,44 @@
       if (still > 24 && step > 60) break;
     }
     frames.push(bodies.map(b => [b.position.x, b.position.y, b.position.z, b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w]));
-    /* ¿quedaron planos, en el suelo o encima de una ficha, y dentro de la isla? */
+    // Reintentar si han quedado apilados o en equilibrio sobre una arista.
     const ups = bodies.map(b => {
       const q = new T.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
       let best = -1, ax = 0; AX.forEach((a, k) => { const d = a.clone().applyQuaternion(q).y; if (d > best) { best = d; ax = k; } });
-      return { ax, flat: best, y: b.position.y, r: Math.hypot(b.position.x, b.position.z) };
+      return { ax, flat: best, y: b.position.y };
     });
-    const ok = ups.every(u => u.flat > 0.985 && u.y < GROUND + DIE / 2 + 0.08 && u.r < 3.7) && still > 24;
+    const ok = ups.every(u => u.flat > 0.985 && u.y < GROUND + DIE / 2 + 0.08) && still > 24;
     return { frames, events, ups, ok };
   }
   function rollDice(d) {
     const mats = getFaceMats();
-    if (!dieGeo) dieGeo = roundedBox(DIE, 0.06, 8);
-    dice.forEach(o => fxG.remove(o)); dice = []; diceAnim = null;
-    if (!root.CANNON) return legacyRoll(d, mats);
-    /* hasta 10 intentos; si ninguno sale perfecto, el que deja más dados en el suelo */
+    prepareGlass();
+    clearDice();
+    fitGlass(true);
+    container.classList.toggle('throwing',glass.out !== renderer && !lowFx && !reducedMotion.matches);
     let sim = null, bestBad = 9;
     const lowY = GROUND + DIE / 2 + 0.08;
-    for (let k = 0; k < 10; k++) {
-      const s = simulateThrow(k); if (s.ok) { sim = s; break; }
+    if (!root.CANNON) sim = legacyRoll(glass.tray);
+    for (let k = 0; root.CANNON && k < 10; k++) {
+      const s = simulateThrow(glass.tray); if (s.ok) { sim = s; break; }
       const bad = s.ups.filter(u => u.y >= lowY).length; if (bad < bestBad) { bestBad = bad; sim = s; }
     }
     sim.ups.forEach((u, i) => {
-      const holder = new T.Group(), m = new T.Mesh(dieGeo, mats); m.castShadow = true; m.receiveShadow = true;
+      const holder = new T.Group(), m = new T.Mesh(dieGeo, mats);
       /* gira el dado visual para que la cara con el resultado sea la que acabó arriba */
       const want = ORDER.indexOf(d[i]);
       m.quaternion.setFromUnitVectors(AX[want], AX[u.ax]);
-      holder.add(m); fxG.add(holder); dice.push(holder);
+      holder.add(m); glass.layer.add(holder); dice.push(holder);
     });
     /* si alguno no quedó plano (caso raro), se asienta suavemente al final */
     const fin = sim.frames[sim.frames.length - 1].map((f, i) => {
       const q = new T.Quaternion(f[3], f[4], f[5], f[6]), u = sim.ups[i];
       const up = AX[u.ax].clone().applyQuaternion(q), fix = new T.Quaternion().setFromUnitVectors(up, new T.Vector3(0, 1, 0));
-      /* en el suelo se asienta a ras; si quedó encima de una figura se queda a su altura (antes se bajaba a la fuerza y se metía dentro) */
-      const y = u.y < lowY ? Math.max(GROUND + DIE / 2, Math.min(f[1], GROUND + DIE / 2 + 0.06)) : f[1];
+      const y = GROUND + DIE / 2;
       return { p: new T.Vector3(f[0], y, f[2]), q: fix.multiply(q) };
     });
     const dur = sim.frames.length / 60;
-    diceAnim = { sim, t: 0, dur, fin, ev: 0, settle: sim.ok ? 0 : 0.3, labelled: false, sum: d[0] + d[1], cbs: landCbs.splice(0) };
+    diceAnim = { sim, t: 0, dur, fin, ev: 0, settle: sim.ok ? 0 : 0.3, sum: d[0] + d[1], cbs: [] };
     applyDiceFrame(0);
     const total = dur + diceAnim.settle;
     busyT = Math.max(busyT, performance.now() + total * 1000 + 300);
@@ -1600,7 +1658,17 @@
     });
   }
   function diceStep(dt) {
-    const a = diceAnim; if (!a) return;
+    const a = diceAnim;
+    if (!a) {
+      if (!dice.length) return;
+      resultTime += dt;
+      const k = clamp((resultTime-1.1)/.32,0,1);
+      if (k >= 1) return clearDice();
+      glass.label.scale.setScalar(.58*easeOutBack(Math.min(1,resultTime/.24)));
+      glass.label.material.opacity = 1-k;
+      dice.forEach(o=>o.scale.setScalar(1-k*k));
+      return;
+    }
     a.t += dt;
     if (a.t <= a.dur) applyDiceFrame(a.t);
     else if (a.t <= a.dur + a.settle) { const k = (a.t - a.dur) / a.settle; dice.forEach((o, i) => { o.position.lerp(a.fin[i].p, k); o.quaternion.slerp(a.fin[i].q, k); }); }
@@ -1609,23 +1677,18 @@
       const e = evs[a.ev++];
       if (e.v < 0.25) continue;
       const vol = Math.min(1, e.v / 6);
-      if (e.o.k === 'g' || e.o.k === 't' || e.o.k === 'w') SFX('clack', vol);
-      else if (e.o.k === 'd') { if (e.die === 0) SFX('clack', vol * 1.2); }
-      else { SFX('thud', vol); SFX('clack', vol * 0.7); }
-      /* las figuras golpeadas se tambalean */
-      if (e.o.k === 'v' && pieces.v[e.o.id]) wobble(pieces.v[e.o.id].o, Math.min(0.35, e.v * 0.06));
-      if (e.o.k === 'e' && pieces.e[e.o.id]) wobble(pieces.e[e.o.id].o, Math.min(0.3, e.v * 0.05));
-      if (e.o.k === 't' && tokens[e.o.id]) hopToken(e.o.id, Math.min(0.12, e.v * 0.02));
-      if (e.o.k === 'n') wobble(robber, Math.min(0.35, e.v * 0.06));
-      if (e.v > 2.5 && e.o.k !== 'd') dust(e.x, e.z, 0, 5, '#e8dcc0', GROUND + 0.03);
+      if (e.o.k !== 'd' || e.die === 0) SFX('clack',vol*(e.o.k==='d' ? 1.2 : 1));
     }
-    if (!a.labelled && a.t > a.dur + a.settle) {
-      a.labelled = true;
-      const c = new T.Vector3(); dice.forEach(o => c.add(o.position)); c.multiplyScalar(0.5);
-      sumLabel(a.sum, c);
-      dice.forEach(o => sparkle(o.position.x, o.position.z, a.sum === 7 ? '#ff5a1a' : '#ffd36a', 14, o.position.y + 0.15, 0.45));
-      after(1.9, () => { const ds = dice.slice(); tween(0.4, k => ds.forEach(o => o.scale.setScalar(Math.max(0.001, 1 - k))), () => ds.forEach(o => fxG.remove(o)), true); });
-      const cbs = a.cbs; diceAnim = null; cbs.forEach(f => { try { f(); } catch (er) { console.error(er); } });
+    if (a.t > a.dur + a.settle) {
+      applyDiceFrame(a.dur);
+      if (a.settle) dice.forEach((o,i)=>{
+        o.position.copy(a.fin[i].p);
+        o.quaternion.copy(a.fin[i].q);
+      });
+      container.classList.remove('throwing');
+      sumLabel(a.sum);
+      diceAnim = null;
+      a.cbs.forEach(f => { try { f(); } catch (er) { console.error(er); } });
     }
   }
   // Un único lienzo por suma, incluso en partidas largas.
@@ -1640,28 +1703,34 @@
     rollLabels.set(n,t);
     return t;
   }
-  function sumLabel(n, p) {
-    const t = labelMap(n);
-    const s = labelPool.pop() || new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthTest:false,fog:false}));
-    s.material.map=t; s.material.opacity=1; s.renderOrder=30;
-    s.position.set(p.x, p.y + 0.4, p.z); s.scale.setScalar(0.01); fxG.add(s);
-    tween(1.9, k => { s.scale.setScalar(0.75 * easeOutBack(Math.min(1, k * 3))); s.position.y = p.y + 0.4 + k * 0.35; s.material.opacity = k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25; }, () => recycleFx(s,labelPool,2));
+  function sumLabel(n) {
+    const {label,tray} = glass;
+    const a = dice[0].position, b = dice[1].position;
+    const x = clamp((a.x+b.x)/2,-tray.width/2+.38,tray.width/2-.38);
+    const mid = (a.z+b.z)/2;
+    const options = [mid,mid-.68,mid+.68,mid-1.3,mid+1.3];
+    const clear = (x,z)=>[a,b].every(p=>Math.hypot(x-p.x,z-p.z)>.65);
+    const z = options.find(v=>Math.abs(v)<tray.depth/2-.38 && clear(x,v));
+    if (z !== undefined) label.position.set(x,1,z);
+    else {
+      const side = tray.width/2-.42, end = tray.depth/2-.42;
+      const [u,v] = [[side,end],[-side,end],[side,-end],[-side,-end]].find(([u,v])=>clear(u,v));
+      label.position.set(u,1,v);
+    }
+    label.material.map = labelMap(n);
+    label.material.opacity = 1;
+    label.scale.setScalar(.01);
+    label.visible = true;
   }
-  function wobble(o, amp) {
-    if (!o || amp < 0.02) return;
-    const ex = wobbles.find(w => w.o === o); if (ex) { ex.t = 0; ex.amp = Math.max(ex.amp * 0.5, amp); return; }
-    const a = Math.random() * Math.PI * 2; wobbles.push({ o, t: 0, amp, ax: Math.cos(a), az: Math.sin(a) });
-  }
-  function hopToken(i, h) { const tk = tokens[i]; if (!tk) return; tween(0.3, k => { tk.position.y = tk.userData.rest + Math.sin(k * Math.PI) * h; }, null, true); }
-  function legacyRoll(d, mats) { // sin cannon.js: tirada animada sin física
-    const camDir = new T.Vector3().subVectors(camera.position, controls.target).setY(0).normalize(), side = new T.Vector3(-camDir.z, 0, camDir.x), base = controls.target.clone().addScaledVector(camDir, 1.4);
-    d.forEach((v, i) => {
-      const holder = new T.Group(), m = new T.Mesh(dieGeo, mats); holder.add(m); m.quaternion.setFromUnitVectors(AX[ORDER.indexOf(v)], AX[2]);
-      const end = base.clone().addScaledVector(side, i ? 0.38 : -0.38); end.y = GROUND + DIE / 2; const start = end.clone().addScaledVector(camDir, 3).add(new T.Vector3(0, 3, 0));
-      fxG.add(holder); dice.push(holder);
-      tween(1.1, k => { holder.position.lerpVectors(start, end, k); holder.position.y = end.y + (start.y - end.y) * (1 - k) * (1 - k); holder.rotation.set((1 - k) * 12, (1 - k) * 5, (1 - k) * 9); }, () => after(1.5, () => fxG.remove(holder)));
-    });
-    return 1.1;
+  // Sin Cannon se mantiene la misma capa, el resultado y la espera hasta el aterrizaje.
+  function legacyRoll(tray) {
+    const frames = [];
+    for (let i=0;i<=66;i++) {
+      const t=1-i/66;
+      const q = new T.Quaternion().setFromEuler(new T.Euler(12*t,5*t,9*t));
+      frames.push([-.42,.42].map(x=>[x,GROUND+DIE/2+2*t*t,(tray.depth/2-.45)*t,q.x,q.y,q.z,q.w]));
+    }
+    return {frames,events:[],ups:[{ax:2},{ax:2}],ok:true};
   }
 
   function floatIcon(x, z, r, q, delay) {
@@ -2331,11 +2400,6 @@
       a.fn(k); if (k >= 1) { const ix = anims.indexOf(a); if (ix >= 0) anims.splice(ix, 1); if (a.done) a.done(); }
     }
     diceStep(dt);
-    for (let i = wobbles.length - 1; i >= 0; i--) {
-      const w = wobbles[i]; w.t += dt; const f = w.amp * Math.sin(w.t * 26) * Math.exp(-w.t * 5);
-      w.o.rotation.x = w.ax * f; w.o.rotation.z = w.az * f;
-      if (w.t > 1.2) { w.o.rotation.x = 0; w.o.rotation.z = 0; wobbles.splice(i, 1); }
-    }
     flagTime.value = t;
     /* los estandartes se orientan hacia la cámara para que siempre se vean de frente */
     const yaw = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
@@ -2391,11 +2455,12 @@
     if (!renderer.shadowMap.autoUpdate && !lowFx && simTime >= nextShadow) {
       renderer.shadowMap.needsUpdate = true;
       // El humo y las partículas no proyectan sombra. Solo acelerar para piezas en movimiento.
-      const moving = intro || sequence || robberFly || diceAnim || wobbles.length || anims.some(movesCaster);
+      const moving = intro || sequence || robberFly || anims.some(movesCaster);
       nextShadow = simTime + (moving ? 1 / 30 : 1 / 15);
     }
     if (shakeAmp > 0.001) { camOff.set((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5)).multiplyScalar(shakeAmp); camera.position.add(camOff); renderer.render(scene, camera); camera.position.sub(camOff); shakeAmp *= 0.86; }
     else renderer.render(scene, camera);
+    if (dice.length) drawGlass();
   }
 
   /* ---------- utilidades para la interfaz ---------- */
@@ -2427,5 +2492,5 @@
   function introOn() { return !!intro; }
   function skipIntro() { if (intro) finishIntro(false); }
 
-  root.Scene3D = { warmMs: () => warm.ms, progs: () => renderer.info.programs.length, progList: () => renderer.info.programs.map(p => p.name + ' | ' + p.cacheKey), init, build, sync, startFinale, endFinale, playEvents, showSpots, aimEye, eyeHex: () => (aim ? aim.hex : -2), eyePos: () => eye && eye.pos.clone(), setCustom, recenter, resize, idle, pause, freeze, setQuality, busyUntil, introOn, skipIntro, hexScreen, project, onLand, rolling, diceTop, hitOf: v => pieces.v[v] && pieces.v[v].o.userData.hit, diceAt: () => dice.map(o => [o.position.x, o.position.y, o.position.z]), cam: () => [camera, controls], FACTIONS, TERRAIN, RES_COLOR, previewPiece, colorOf };
+  root.Scene3D = { warmMs: () => warm.ms, progs: () => renderer.info.programs.length, progList: () => renderer.info.programs.map(p => p.name + ' | ' + p.cacheKey), init, build, sync, startFinale, endFinale, playEvents, showSpots, aimEye, eyeHex: () => (aim ? aim.hex : -2), eyePos: () => eye && eye.pos.clone(), setCustom, recenter, resize, idle, pause, freeze, setQuality, busyUntil, introOn, skipIntro, hexScreen, project, onLand, rolling, diceTop, diceAt: () => dice.map(o => [o.position.x, o.position.y, o.position.z]), cam: () => [camera, controls], FACTIONS, TERRAIN, RES_COLOR, previewPiece, colorOf };
 })(window);

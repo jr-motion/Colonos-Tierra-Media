@@ -1,5 +1,11 @@
 # Decisiones
 
+## Dados sobre la pantalla (28-12-2026)
+
+La tirada pertenece a la pantalla para que los dados sigan siendo legibles con cualquier zoom. Se sustituyen la valla circular y los obstáculos de la isla por el suelo y cuatro paredes invisibles. Se conserva Cannon.js con la misma gravedad, masa, rozamiento, restitución y amortiguación. El impulso inicial se adapta al recorrido disponible. El motor de reglas sigue fijando los valores antes de simular los choques. La interfaz espera a que se detengan ambos dados.
+
+Al girar durante el vuelo se reencuadra la misma trayectoria. La tirada siguiente toma las nuevas medidas. El ensayo aislado usa eventos de prueba y deja intactos los guardados.
+
 ## Los Puertos Grises · Las costas de Lindon (27-12-2026)
 
 Escenario opcional contra la máquina. Se puede combinar con Aliados. Conserva los 10 puntos de victoria, el banco de 19 por tipo, las 19 losetas centrales y los nueve puertos. Los puertos se separan de los canales de navegación. La colocación inicial se limita a la isla central para que haya que navegar.

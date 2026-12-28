@@ -960,6 +960,30 @@
   }
 
   // Ensayo del plano final. Simulación aislada sin pasar por begin, Save ni la red de salas.
+  // Ensayo aislado. Reproduce el evento normal de tirada sin iniciar turnos ni abrir el guardado.
+  async function diceDemo() {
+    const seats = ['gondor','rohan','enanos'].map(faction=>({faction,name:AI_NAMES[faction],ai:true}));
+    const st = R.newGame(seats,{lindon:true});
+    await S.init($('#stage'),()=>{},k=>progress(10+55*k));
+    loadSettings();
+    progress(75);
+    await S.build(st,{resume:true});
+    S.pause(false);
+    const panel = document.createElement('div');
+    panel.id = 'diceDemo';
+    panel.innerHTML = '<a href="./">Menú</a><button type="button">Tirar dados</button>';
+    const button = panel.querySelector('button');
+    button.onclick = ()=>{
+      if (S.rolling()) return;
+      button.disabled = true;
+      const die = ()=>1+Math.floor(Math.random()*6);
+      S.playEvents({evn:++st.evn, ev:[{n:st.evn,k:'roll',d:[die(),die()]}]});
+      S.onLand(()=>{button.disabled=false;});
+    };
+    document.body.appendChild(panel);
+    $('#loading').remove();
+  }
+
   async function finalDemo(id) {
     const winner=fac(id).id;
     const seats=[winner,...['enanos','rohan','gondor'].filter(k=>k!==winner).slice(0,2)];
@@ -1589,7 +1613,9 @@
   prepareKingdoms();
   const lerr = m => { const p = $('#lmsg'); p.textContent = m; p.hidden = false; };
   const query = new URLSearchParams(location.search);
-  if (query.has('final') && S) {
+  if (query.get('dados')==='1' && S) {
+    diceDemo().catch(err=>{console.error(err);lerr('No se pudo iniciar el ensayo de dados.');});
+  } else if (query.has('final') && S) {
     finalDemo(query.get('final')).catch(err=>{
       console.warn('Ensayo 3D no disponible',err);
       S.pause(true);

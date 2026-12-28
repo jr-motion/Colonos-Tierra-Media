@@ -2,6 +2,8 @@
 
 ## Ahora
 
+- [x] Tirar los dados sobre la pantalla con cuatro bordes, sombras, sonidos y cámara independiente. Ensayo repetible con `?dados=1`.
+- [ ] En Safari de iPhone y iPad comprobar la nitidez, los bordes junto a la isla dinámica y el indicador de inicio, el giro durante el vuelo, la pausa y el rendimiento en ambas calidades. Revisar una tirada de 7 en partida y la secuencia de reparto. El navegador de pruebas no pudo iniciar WebGL.
 - [x] Quitar el círculo de profundidad en Lindon, cruzar dos oleajes y sincronizar los barcos con la superficie.
 - [ ] En Safari de iPhone, acercar la cámara a las dos islas exteriores, girar hacia el horizonte y comparar ambas calidades. Comprobar la continuidad del color, los reflejos en movimiento y que se leen los puntos de navegación. Repetir al volver al clásico.
 - [x] DLC III, Las costas de Lindon. Activación local independiente, dos islas, barcos, colonias, Gran Ruta, guardado, guía e IA.
