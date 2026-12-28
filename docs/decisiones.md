@@ -1,5 +1,9 @@
 # Decisiones
 
+## Tormenta en la lejanía (28-12-2026)
+
+El color de la bruma es común al agua y a la costa para que las islas se distingan por su relieve. Las descargas de Lindon son ambientales, sin efectos de juego. Se espacian entre 16 y 32 segundos y quedan detrás de la torre para conservar la lectura de las fichas. Reducir movimiento desactiva la tormenta. Silenciar los efectos conserva la luz.
+
 ## Tierra a la vista en Lindon (28-12-2026)
 
 Queremos ver que hay tierra al otro lado de la travesía desde el primer turno. Las dos costas muestran su silueta real con un relieve previo independiente del reparto para mantener en secreto los recursos y los números. Solo cambia la visibilidad al llegar. Ambas islas permanecen a la misma altura durante toda la exploración. Se mantienen las dos etapas, las reglas y los guardados.

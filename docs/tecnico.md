@@ -1,5 +1,11 @@
 # Técnico
 
+## Color y tormenta de Lindon (28-12-2026)
+
+El mar y el lecho usan la misma función de color `silverMist`. El lecho mezcla el velo tras el ajuste ACES y la niebla de escena, convertido al espacio de salida, para evitar el matiz verdoso. Se mantiene la máscara de descubrimiento.
+
+`stormStep` recibe el tiempo de simulación. La descarga reutiliza una textura de 192 × 192 detrás de la corona. Se inhibe durante la entrada, la victoria, el movimiento reducido y cuando la torre se oculta. La primera descarga llega tras cinco segundos de visibilidad. A los 720 ms se solicita `thunder` a los efectos Web Audio, con tres capas de ruido filtrado. `node tests/velo.cjs` prueba el retardo, la reutilización, el modo clásico y el movimiento reducido.
+
 ## Bruma ambiental de Lindon (28-12-2026)
 
 En `js/scene.js`, `setSeaMist` sigue a la selección de tablero. El mar y el cielo comparten una textura periódica de 128 × 128 creada al entrar en Lindon. El agua interpola hacia el mismo cielo en coordenadas de pantalla antes de desvanecerse. La profundidad limita el velo cerca de las playas. El reloj se detiene en pausa y el movimiento reducido fija el viento. Se reutilizan los planos de humo de la torre. El descubrimiento de las islas sigue en `js/bruma.js`.

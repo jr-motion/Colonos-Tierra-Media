@@ -379,6 +379,10 @@
     const light=ocean.lights;
     if (on && !light.veilMap.value) light.veilMap.value=seaMistTexture();
     light.lindon.value=on ? 1 : 0;
+    if(on && !tower.lightning)tower.lightning=stormLight();
+    if(tower.lightning)tower.lightning.visible=false;
+    tower.stormTime=-5;
+    tower.strike=0;
     tower.model.material.uniforms.mist.value.set(on ? '#aec3ce' : HORIZON);
     tower.clouds.forEach((sp,i)=>{
       if (!sp.userData.back) sp.material.color.set(on ? '#e2eff2' : i%3 ? HORIZON : '#1c202c');
@@ -434,8 +438,11 @@
       float swept=smoothstep(lag,lag+.64,1.-min(1.,2.*c));
       return first*(1.-swept);
     }
+    vec3 silverMist(float wisp) {
+      return vec3(.73,.84,.89)*(.79+.4*wisp);
+    }
     vec3 pearlMist(float wisp) {
-      return vec3(.226,.301,.342)*(.60+.80*wisp);
+      return silverMist(wisp)*(.12+.26*wisp*wisp);
     }`;
 
   async function makeBed(onCoast) {
@@ -492,17 +499,19 @@
         shader.vertexShader = 'attribute float ridge; varying vec4 vShore;\n'+shader.vertexShader.replace(
           '#include <begin_vertex>', '#include <begin_vertex>\n vShore=vec4(position.xz,ridge,dot(normal.xz,vec2(-.83,.54)));');
         shader.fragmentShader = 'varying vec4 vShore; uniform sampler2D veilMap; uniform float veilTime;\n'+
-          shoreMaskGLSL+shader.fragmentShader.replace('#include <output_fragment>', `
+          shoreMaskGLSL+shader.fragmentShader.replace('#include <fog_fragment>', `
+          #include <fog_fragment>
           if(abs(vShore.y)>5.4) {
             float wisp=seaWisp(vShore.xy);
             float fogAmount=shoreMask(vShore.xy,wisp);
             float hills=smoothstep(.02,.85,vShore.z);
-            vec3 coastTone=mix(vec3(.063,.141,.129),vec3(.012,.049,.048),hills);
-            coastTone+=vec3(.07,.08,.063)*vShore.w;
-            vec3 distant=mix(coastTone,pearlMist(wisp),.43+.28*wisp-.28*hills);
-            outgoingLight=mix(outgoingLight,distant,fogAmount);
+            // El mar ya está en color de pantalla. Evitar que ACES y la
+            // niebla de escena vuelvan a teñir únicamente el velo de tierra.
+            float relief=.81-.38*hills+.14*vShore.w;
+            vec3 distant=linearToOutputTexel(vec4(pearlMist(wisp)*relief,1.)).rgb;
+            gl_FragColor.rgb=mix(gl_FragColor.rgb,distant,fogAmount);
           }
-          #include <output_fragment>`);
+          `);
       };
     }
     bedM.receiveShadow = true;
@@ -686,7 +695,7 @@
             // la poca profundidad protege las playas, los barcos y sus puntos.
             float reach=radius+3.3*(wisp-.5);
             float fringe=smoothstep(4.35,9.65,reach)*smoothstep(.15,1.9,d);
-            vec3 silver=vec3(.73,.84,.89)*(.79+.4*wisp);
+            vec3 silver=silverMist(wisp);
             float density=fringe*(.095+.37*wisp*wisp)*(1.-.47*cinema);
             sea=mix(sea,silver,density);
             sea=mix(sea,pearlMist(wisp),coastVeil*.82);
@@ -2240,6 +2249,62 @@
     scene.add(g);
     tower={g,clouds,model,fade:1};
   }
+  // Una descarga lejana vista a través de la niebla. Se genera una sola vez
+  // y se proyecta detrás de la corona, sin iluminar la interfaz ni las fichas.
+  function stormLight() {
+    const n=192, data=new Uint8Array(n*n*4);
+    let seed=381;
+    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    const line=new Float32Array(n);
+    let x=93;
+    for(let j=0;j<n;j++){
+      x+=3*(random()-.5);
+      line[j]=x+6*Math.sin(j*.13)+3*Math.sin(j*.32);
+    }
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+      const dx=i-line[j], dy=j-93;
+      const cloud=Math.exp(-((i-96)**2+1.6*dy*dy)/2360);
+      const bolt=Math.exp(-Math.abs(dx)*.73)+.35*Math.exp(-Math.abs(dx)*.14);
+      const fork=Math.exp(-Math.abs(dx-.79*(j-85)-2*Math.sin(j*.43))*.7)*sstep(85,92,j);
+      const k=(i+j*n)*4;
+      data[k]=data[k+1]=data[k+2]=255;
+      data[k+3]=255*Math.min(1,cloud*(.38+.065*Math.sin(i*.11+j*.08)+bolt+.52*fork)*
+        sstep(0,22,Math.min(i,j,n-1-i,n-1-j)));
+    }
+    const map=new T.DataTexture(data,n,n);
+    map.magFilter=map.minFilter=T.LinearFilter;
+    map.needsUpdate=true;
+    const sprite=new T.Sprite(new T.SpriteMaterial({map,color:'#afceff',transparent:true,
+      opacity:0,depthWrite:false,blending:T.AdditiveBlending,fog:false,toneMapped:false}));
+    sprite.renderOrder=2;
+    sprite.visible=false;
+    tower.g.add(sprite);
+    return sprite;
+  }
+  function stormStep(dt,enabled) {
+    const sp=tower.lightning;
+    if(!sp)return;
+    sp.visible=false;
+    if(!enabled){
+      tower.stormTime=Math.min(-4,tower.stormTime);
+      return;
+    }
+    const prev=tower.stormTime, t=tower.stormTime+=dt;
+    if(t<0)return;
+    if(prev<0){
+      const k=++tower.strike;
+      sp.position.set((k%2?1:-1)*(2.9+.7*Math.sin(k*3.7)),.48*Math.sin(k*1.9),-1.6);
+      sp.scale.set(6.7,4.2+.65*Math.cos(k),1);
+      sp.material.rotation=.45*Math.sin(k*2.7);
+    }
+    if(t<.86){
+      sp.visible=true;
+      sp.material.opacity=.59*sstep(0,.085,t)*Math.exp(-3.85*Math.max(0,t-.085))*
+        (1-sstep(.53,.86,t))*tower.fade;
+    }
+    if(prev<.72 && t>=.72)SFX('thunder');
+    if(t>=1) tower.stormTime=-15-8*(1+Math.sin(2.4*tower.strike));
+  }
   function towerStep(t,dt){
     if(!tower)return;
     const dx=camera.position.x-controls.target.x, dz=camera.position.z-controls.target.z;
@@ -2249,6 +2314,7 @@
     const progress=finale?.progress || 0;
     // Cambiar de encuadre en el punto negro del fundido, sin cruzar el tablero.
     const f=progress>.5 ? sstep(.5,.96,progress) : tower.fade*(1-sstep(0,.5,progress));
+    stormStep(dt,ocean.lights.lindon.value>.5 && f>.85 && !sequence && !finale && !reducedMotion.matches);
     tower.g.visible=f>.01;
     if(!tower.g.visible)return;
     const clock=reducedMotion.matches?0:t;

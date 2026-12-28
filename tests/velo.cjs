@@ -11,7 +11,8 @@ const read = (a,b) => source.slice(source.indexOf(a),source.indexOf(b,source.ind
 const lights = {lindon:{value:0},veilMap:{value:null},veilTime:{value:0}};
 const scene = new T.Scene();
 const reducedMotion = {matches:false};
-const env = {T,scene,reducedMotion,root:{},sequence:null,finale:null,
+const sounds=[];
+const env = {SFX:name=>sounds.push(name),T,scene,reducedMotion,root:{},sequence:null,finale:null,
   HORIZON:'#060910',smokeTex:new T.Texture(),clamp:T.MathUtils.clamp,
   camera:{position:new T.Vector3(0,6,9)},controls:{target:new T.Vector3()},
   EYE_O:new T.Vector3(0,6.4,-10.2),eye:{halo:new T.Sprite(),eyeS:new T.Sprite()},
@@ -62,5 +63,22 @@ assert.deepEqual(tower.clouds.map(capture),original);
 assert.equal(stone.getHex(),dark);
 setSeaMist(true);
 assert.equal(lights.veilMap.value,tex);
-assert.equal(tower.g.children.length,count);
+assert.equal(tower.g.children.length,count+1);
+const flash=tower.lightning;
+for(let i=0;i<51;i++)towerStep(i*.1,.1);
+assert(flash.visible && flash.material.opacity>0 && flash.position.z<0);
+assert.deepEqual(sounds,[]);
+for(let i=0;i<12;i++)towerStep(i*.1,.1);
+assert(!flash.visible);
+assert.deepEqual(sounds,['thunder']);
+reducedMotion.matches=true;
+for(let i=0;i<400;i++)towerStep(i*.1,.1);
+assert(!flash.visible);
+reducedMotion.matches=false;
+setSeaMist(false);
+for(let i=0;i<400;i++)towerStep(i*.1,.1);
+assert.deepEqual(sounds,['thunder']);
+assert(!flash.visible);
+setSeaMist(true);
+assert.equal(tower.lightning,flash);
 console.log('Velo de Lindon, movimiento reducido y retorno al clásico correctos.');

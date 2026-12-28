@@ -2,6 +2,8 @@
 
 ## Ahora
 
+- [x] Igualar el tono de la bruma oceánica y costera. Introducir descargas localizadas y trueno diferido en Lindon.
+- [ ] En Safari de iPhone y iPad comprobar la unión de tonos en las dos costas, la intensidad del destello tras la torre y el volumen del trueno con sonido activo después de tocar la pantalla.
 - [x] Mantener a la vista las siluetas de ambas islas bajo la bruma continua. Al llegar, despejar primero la playa y después revelar el paisaje sin elevarlo.
 - [ ] En Safari de iPhone y iPad revisar a ras del agua que ambas siluetas se distingan sin revelar recursos, fichas ni ovejas. Comprobar que el fundido al llegar sea fluido en ambas calidades.
 - [x] Extender la bruma fina de Lindon por todo el horizonte y el pie de la torre. Mantener el Ojo visible y el ambiente original al cambiar al clásico.

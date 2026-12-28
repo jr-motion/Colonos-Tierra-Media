@@ -1,5 +1,9 @@
 # Arte del juego
 
+## Tormenta lejana en Lindon (28-12-2026)
+
+La niebla conserva el tono blanco azulado del mar sobre las islas. Las lomas se distinguen por una leve sombra. Los relámpagos fríos se filtran entre las nubes a un lado u otro de la corona. El resplandor naranja del Ojo permanece estable durante la descarga y el tablero mantiene su iluminación.
+
 ## Las siluetas de Lindon (28-12-2026)
 
 La misma bruma blanca de sombra azul se extiende por todo el mar abierto. Las dos islas se distinguen desde la salida por sus contornos apagados y unas lomas suaves. El perfil se mantiene fijo. Se usa el mismo viento sobre la tierra y el agua para que no aparezcan dos nubes aisladas. La base de la torre se pierde entre las vetas y las agujas se recortan alrededor del Ojo naranja.

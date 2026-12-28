@@ -33,6 +33,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
+| 28-12-2026 | Codex | Lindon · Bruma de igual tono sobre mar e islas, relámpagos entre las nubes de la torre y trueno lejano. |
 | 28-12-2026 | Codex | Lindon · Siluetas de las dos islas desde el inicio. La bruma retrocede suavemente al llegar sin levantar el terreno. |
 | 28-12-2026 | Codex | Lindon · Mar y bruma continuos en las dos islas ocultas. La costa se abre en dos etapas al navegar. |
 | 28-12-2026 | Codex | Lindon · Bruma blanca permanente sobre el mar y ante la torre, con el Ojo visible durante la exploración. |
