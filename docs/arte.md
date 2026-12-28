@@ -1,10 +1,10 @@
 # Arte del juego
 
-## Una sola bruma en Lindon (28-12-2026)
+## Las siluetas de Lindon (28-12-2026)
 
-La misma bruma blanca de sombra azul se extiende por todo el mar abierto, incluidas las dos islas ocultas. La base de la torre se pierde entre las vetas y las agujas se recortan alrededor del Ojo naranja. Se conserva el contraste de la costa turquesa, los puertos y las losetas.
+La misma bruma blanca de sombra azul se extiende por todo el mar abierto. Las dos islas se distinguen desde la salida por sus contornos apagados y unas lomas suaves. El perfil se mantiene fijo. Se usa el mismo viento sobre la tierra y el agua para que no aparezcan dos nubes aisladas. La base de la torre se pierde entre las vetas y las agujas se recortan alrededor del Ojo naranja.
 
-Las líneas doradas guían la navegación. Hasta zarpar, el mar sigue continuo incluso al mirar a ras del agua. El primer barco descubre la orilla más cercana. El segundo deja ver la costa completa, las tres losetas y sus fichas. La bruma permanece en alta mar.
+Las líneas doradas guían la navegación. El primer barco aclara la playa más cercana. El segundo despeja la bruma desde esa orilla hacia el fondo en 1,8 segundos. Vuelven progresivamente el color, las tres losetas, las fichas y las ovejas. La bruma permanece en alta mar.
 
 ## Tirada sobre el cristal (28-12-2026)
 

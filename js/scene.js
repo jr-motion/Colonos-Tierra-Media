@@ -418,14 +418,24 @@
     scene.add(sky);
   }
 
-  // El agua y la arena retroceden juntas. La primera etapa abre únicamente
-  // el frente de playa más cercano a Lindon, sin exponer los huecos de losetas.
+  // El mismo viento mueve la bruma sobre el agua y sobre la tierra.
+  // El frente de claridad avanza desde el muelle y se deshace por los lados.
   const shoreMaskGLSL = `
     uniform vec2 cover;
-    float shoreMask(vec2 p) {
+    float seaWisp(vec2 p) {
+      return texture2D(veilMap,p*vec2(.054,.096)+vec2(.005,-.0017)*veilTime).r;
+    }
+    float shoreMask(vec2 p, float wisp) {
       float c = p.y < 0. ? cover.x : cover.y;
-      float front = smoothstep(5.95,6.82,abs(p.y)+.055*sin(4.3*p.x));
-      return mix(front*smoothstep(0.,.5,c),1.,smoothstep(.5,1.,c));
+      float z=abs(p.y)+.82*(wisp-.5)+.12*sin(2.7*p.x);
+      float nearShore=1.-smoothstep(5.92,7.65,z);
+      float first=1.-.60*nearShore*(1.-smoothstep(.5,1.,c));
+      float lag=.36*smoothstep(5.5,9.3,z);
+      float swept=smoothstep(lag,lag+.64,1.-min(1.,2.*c));
+      return first*(1.-swept);
+    }
+    vec3 pearlMist(float wisp) {
+      return vec3(.226,.301,.342)*(.60+.80*wisp);
     }`;
 
   async function makeBed(onCoast) {
@@ -447,6 +457,7 @@
       return s0 + wavy(x,z) * sstep(.03,.12,s0);
     };
     const shoreS = roughen(sdf);
+    const silhouette = north ? new Float32Array(bp.count) : null;
     let slice = performance.now();
     for (let i = 0; i < bp.count; i++) {
       if (!(i % 1024) && performance.now() - slice > 7) { await nextFrame(); slice = performance.now(); }
@@ -457,21 +468,43 @@
       if (s < 0.11) y = 0.08;
       else if (s < 0.6) y = 0.08 - (s - 0.11) * 0.8;
       else y = Math.max(-0.75, -0.312 - (s - 0.6) * 0.25);
+      if (north && Math.abs(bp.getZ(i))>5.45 && s<0) {
+        // Lomas fijas bajo las tapas de las losetas (y < 0,25). No se
+        // consulta el tipo de terreno y la sombra no anticipa su producción.
+        const x=bp.getX(i), z=bp.getZ(i);
+        const ridge=.59+.22*Math.sin(3.43*x+1.5*z)+.15*Math.sin(5.7*z-2.6*x);
+        silhouette[i]=ridge*sstep(.01,.54,-s);
+        y+=.16*silhouette[i];
+      }
       bp.setY(i, y);
     }
     bed.computeVertexNormals();
     /* el color va en una textura (un píxel = 2,6 cm de tablero): con colores por vértice la orilla salía en dientes de sierra */
     const { sand, coast } = await bedTexture(shoreS,onCoast,size,north ? roughen(main) : null);
     const bedM = new T.Mesh(bed, new T.MeshStandardMaterial({ map: sand, roughness: 0.95 }));
-    // Hundir la playa antes de zarpar. La misma máscara retira el oleaje
-    // costero para que una cámara rasante tampoco delate la isla.
     const cover = bedM.userData.cover = new T.Vector2();
-    if (G.crossings.length) bedM.material.onBeforeCompile = shader => {
-      shader.uniforms.cover = {value:cover};
-      shader.vertexShader = shoreMaskGLSL+shader.vertexShader.replace(
-        '#include <begin_vertex>', `#include <begin_vertex>
-        transformed.y -= .94*smoothstep(4.65,5.8,abs(position.z))*shoreMask(position.xz);`);
-    };
+    if (north) {
+      bed.setAttribute('ridge',new T.BufferAttribute(silhouette,1));
+      bedM.material.onBeforeCompile = shader => {
+        shader.uniforms.cover = {value:cover};
+        shader.uniforms.veilTime = ocean.lights.veilTime;
+        shader.uniforms.veilMap = ocean.lights.veilMap;
+        shader.vertexShader = 'attribute float ridge; varying vec4 vShore;\n'+shader.vertexShader.replace(
+          '#include <begin_vertex>', '#include <begin_vertex>\n vShore=vec4(position.xz,ridge,dot(normal.xz,vec2(-.83,.54)));');
+        shader.fragmentShader = 'varying vec4 vShore; uniform sampler2D veilMap; uniform float veilTime;\n'+
+          shoreMaskGLSL+shader.fragmentShader.replace('#include <output_fragment>', `
+          if(abs(vShore.y)>5.4) {
+            float wisp=seaWisp(vShore.xy);
+            float fogAmount=shoreMask(vShore.xy,wisp);
+            float hills=smoothstep(.02,.85,vShore.z);
+            vec3 coastTone=mix(vec3(.063,.141,.129),vec3(.012,.049,.048),hills);
+            coastTone+=vec3(.07,.08,.063)*vShore.w;
+            vec3 distant=mix(coastTone,pearlMist(wisp),.43+.28*wisp-.28*hills);
+            outgoingLight=mix(outgoingLight,distant,fogAmount);
+          }
+          #include <output_fragment>`);
+      };
+    }
     bedM.receiveShadow = true;
     return {bedM, coast, size};
   }
@@ -585,9 +618,12 @@
           vec3 view = normalize(cameraPosition - world);
           vec4 depths = texture2D(coast, p / bedSize + .5);
           float d = depths.r * 4. - beach;
+          float wisp=0., coastVeil=0.;
           if (lindon>.5) {
+            wisp=seaWisp(p);
+            coastVeil=shoreMask(p,wisp)*smoothstep(4.45,5.8,abs(p.y))*(1.-smoothstep(.05,2.85,d));
             float openDepth = depths.${renderer.capabilities.isWebGL2 ? 'g' : 'a'} * 4. - beach;
-            d = mix(d,openDepth,shoreMask(p));
+            d = mix(d,openDepth,coastVeil*coastVeil*.84);
           }
           // Oleaje largo, con rizos transversales deformados por la corriente principal.
           vec2 a = texture2D(waves, mat2(.116,.052,-.057,.196)*p
@@ -648,13 +684,12 @@
           if (lindon>.5) {
             // Evitar un anillo de radio fijo. El viento deshace el borde y
             // la poca profundidad protege las playas, los barcos y sus puntos.
-            vec2 wind=vec2(.005,-.0017)*veilTime;
-            float wisp=texture2D(veilMap,p*vec2(.054,.096)+wind).r;
             float reach=radius+3.3*(wisp-.5);
             float fringe=smoothstep(4.35,9.65,reach)*smoothstep(.15,1.9,d);
             vec3 silver=vec3(.73,.84,.89)*(.79+.4*wisp);
             float density=fringe*(.095+.37*wisp*wisp)*(1.-.47*cinema);
             sea=mix(sea,silver,density);
+            sea=mix(sea,pearlMist(wisp),coastVeil*.82);
             vec2 screenUV=projected.xy/projected.w*.5+.5;
             sea=mix(sea,pearlSky(screenUV,aspect,cinema),smoothstep(8.7,21.,reach));
           }
@@ -1911,7 +1946,7 @@
         out.push({ e, delay: delay + 350 });
       } else if (e.k === 'discover') {
         SFX('coin',.7);
-        if (!reducedMotion.matches) busyT=Math.max(busyT,performance.now()+900);
+        if (!reducedMotion.matches) busyT=Math.max(busyT,performance.now()+1800);
       } else if (e.k === 'robber') {
         after(0.9, () => glowHex(e.hex, '#ff2200')); out.push({ e, delay });
       } else out.push({ e, delay });

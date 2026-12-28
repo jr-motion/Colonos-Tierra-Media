@@ -13,6 +13,7 @@ const document = { createElement:()=>({
   },{get:(obj,key)=>obj[key]??(()=>{})})
 }) };
 const generate = new Function('T','G','document',`
+  const ocean={lights:{veilTime:{value:0},veilMap:{value:null}}};
   const renderer={capabilities:{isWebGL2:true}}, nextFrame=async()=>{};
   ${read('const TILE_R =','function nightSky')}
   ${read('const shoreMaskGLSL =','async function selectBoard')}
@@ -40,8 +41,28 @@ const generate = new Function('T','G','document',`
     }
     assert(jump<=5,'Salto en profundidad entre texeles adyacentes: '+jump);
     const depth=(x,z,k=0)=>data[(Math.floor((z/size.y+.5)*h)*w+Math.floor((x/size.x+.5)*w))*channels+k];
+    const ridge=bedM.geometry.attributes.ridge;
+    assert.equal(!!ridge,lindon);
     if(lindon) {
-      // Antes de zarpar, incluso la espuma y los reflejos usan el mapa sin islas.
+      // La tierra visible bajo la bruma es fija, con relieve neutro bajo las losetas.
+      const pos=bedM.geometry.attributes.position;
+      const seen=new Set();
+      for(let i=0;i<ridge.count;i++) {
+        const z=pos.getZ(i);
+        if(Math.abs(z)<5.45)assert.equal(ridge.getX(i),0);
+        if(ridge.getX(i)>.45){
+          assert(pos.getY(i)>.14 && pos.getY(i)<.25);
+          seen.add(Math.sign(z));
+        }
+      }
+      assert.equal(seen.size,2);
+      const shader={...T.ShaderLib.standard,uniforms:{}};
+      bedM.material.onBeforeCompile(shader);
+      assert.equal(shader.uniforms.cover.value,bedM.userData.cover);
+      assert(shader.fragmentShader.includes('shoreMask(vShore.xy,wisp)'));
+      assert(!shader.vertexShader.includes('shoreMask'));
+
+      // El segundo canal difumina la espuma y los bajos bajo la bruma.
       for(let j=0;j<h;j+=5) for(let i=0;i<w;i+=5) {
         const x=size.x*((i+.5)/w-.5), z=size.y*((j+.5)/h-.5);
         const d=main(x,z), s=d+wavy(x,z)*sstep(.03,.12,d);

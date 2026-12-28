@@ -1,8 +1,8 @@
 # Decisiones
 
-## Bruma continua en Lindon (28-12-2026)
+## Tierra a la vista en Lindon (28-12-2026)
 
-Retiramos las nubes blancas independientes porque sus bordes delataban la ubicación y el tamaño de las islas. El mar usa el mismo color, textura y viento sobre toda la zona oculta. La línea de navegación guía al jugador y el avance se reconoce por la aparición de la costa. Se mantienen las dos etapas, las reglas y los guardados.
+Queremos ver que hay tierra al otro lado de la travesía desde el primer turno. Las dos costas muestran su silueta real con un relieve previo independiente del reparto para mantener en secreto los recursos y los números. Solo cambia la visibilidad al llegar. Ambas islas permanecen a la misma altura durante toda la exploración. Se mantienen las dos etapas, las reglas y los guardados.
 
 ## Lindon y la niebla blanca (28-12-2026)
 

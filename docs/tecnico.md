@@ -10,9 +10,11 @@ En `js/scene.js`, `setSeaMist` sigue a la selección de tablero. El mar y el cie
 
 Las partidas nuevas del escenario incluyen `st.exploration`. `Rules.exploration(st,id)` devuelve 0, 1 o 2 a partir de los tramos guardados en `st.r`. El estado 2 es también el valor para mapas antiguos. `Rules.hidden(st,hi)` protege la selección del Nazgûl, la evaluación de la IA y los efectos de producción. El evento `discover` solo se emite la primera vez por isla.
 
-`js/bruma.js` controla la altura y visibilidad del grupo de cada isla sin crear planos de niebla. El agua y el lecho comparten `shoreMask` y un valor de `cover` por isla. Con 1 solo se ve mar, con 0,5 asoma el frente de playa y con 0 se ve la isla completa. La pausa detiene la transición y el movimiento reducido salta al estado final.
+El lecho de Lindon incluye un relieve neutro fijo bajo las tapas de las losetas, calculado a partir del contorno sin leer los recursos. Ambos lados de la costa comparten `shoreMask`, el viento y el reloj. El valor de `cover` por isla pasa de 1 (silueta) a 0,5 (orilla visible) y a 0 (terreno descubierto). La textura RG en WebGL 2 o luminancia y alfa en WebGL 1 aporta dos distancias para atenuar la espuma y los bajos. El clásico conserva su textura de un canal.
 
-En Lindon la textura de profundidad lleva dos canales, RG en WebGL 2 y luminancia y alfa en WebGL 1. Uno representa todas las costas y el otro solo la isla central. La mezcla de distancias precede al cálculo de espuma, reflejos y bruma. El clásico conserva su textura de un canal. `node tests/mar.cjs` coteja el segundo canal con el contorno central. Se comprobaron los tres estados del agua a 400 × 820 en Mesa GLES, sin componer la escena completa.
+`js/bruma.js` controla la apertura en 0,88 y 1,8 segundos. Los objetos con información de juego permanecen ocultos hasta la segunda etapa. En la llegada se funden por filas con copias temporales de sus materiales, sin desplazar el grupo. Al terminar o salir se restauran los originales y se liberan las copias. `js/rebano.js` acompasa el rebaño al fundido. La pausa detiene la transición y el movimiento reducido salta al estado final.
+
+`node tests/mar.cjs` comprueba ambas siluetas y la profundidad. Se revisó el render parcial de agua y relieve con Mesa GLES a 400 × 820. Queda la escena completa en Safari.
 
 `?lindon=1` permite completar dos travesías y fundar dos colonias con recursos de ensayo. No accede al guardado. `?lindon=jugar` abre la configuración local con el escenario seleccionado. `node tests/bruma.cjs` prueba ambas órdenes de llegada, las ocho rutas, la compatibilidad con partidas anteriores, la IA, el bloqueo y la apertura de la costa. Las pruebas de escena usan Three sin salida WebGL.
 

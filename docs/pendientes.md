@@ -2,8 +2,8 @@
 
 ## Ahora
 
-- [x] Fundir las islas ocultas con la bruma del mar y retirar las nubes superpuestas. Comprobar la continuidad de la espuma y los bajos antes de zarpar.
-- [ ] En Safari de iPhone y iPad comprobar la escena completa a ras del agua, en particular que la primera orilla se lea bien sin revelar las losetas hasta el segundo barco.
+- [x] Mantener a la vista las siluetas de ambas islas bajo la bruma continua. Al llegar, despejar primero la playa y después revelar el paisaje sin elevarlo.
+- [ ] En Safari de iPhone y iPad revisar a ras del agua que ambas siluetas se distingan sin revelar recursos, fichas ni ovejas. Comprobar que el fundido al llegar sea fluido en ambas calidades.
 - [x] Extender la bruma fina de Lindon por todo el horizonte y el pie de la torre. Mantener el Ojo visible y el ambiente original al cambiar al clásico.
 - [ ] Revisar en Safari de iPhone y iPad el contraste del Ojo y del texto al girar y acercar la cámara, la continuidad del horizonte tras explorar las dos islas y la fluidez en ambas calidades. El navegador de pruebas no pudo iniciar WebGL.
 - [x] Los Puertos Grises · Niebla blanca de exploración, dos etapas, reparto variable, descubrimiento común, IA y guía interactiva sin guardado.

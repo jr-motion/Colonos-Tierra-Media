@@ -27,6 +27,7 @@
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
+    const size = new T.Vector3();
     const body = new T.Matrix4(), neck = new T.Matrix4(), part = new T.Object3D();
     let index = 0, colored = 0, last = -Infinity, previousDetail, wasMoving = false;
 
@@ -41,7 +42,7 @@
       index++;
     }
 
-    function pose({tile,side,offset,speed},t,fine) {
+    function pose({tile,side,offset,speed},t,fine,clarity) {
       // Cada trayecto acaba en una pausa para pacer y un giro hacia fuera.
       const clock = (t*speed+offset)%12;
       const back = clock >= 6, phase = clock%6;
@@ -56,6 +57,7 @@
       const floor = .008+.047*ease((.76-edge)/.19);
       body.makeRotationY(yaw);
       body.setPosition(x,floor+.116+.007*gait*gait,z);
+      if(clarity<1)body.scale(size.setScalar(clarity));
       body.premultiply(tile);
       bead(body,wool,0,0,0,.109,.087,.078);
       neck.makeRotationZ(-.93*graze+.06*sin(clock*PI));
@@ -92,7 +94,8 @@
       }
       wasMoving = moving;
       for (const animal of animals) {
-        if (animal.g.visible && animal.g.parent?.visible !== false && !(animal.g.parent?.position.y < -.01)) pose(animal,t,fine);
+        const parent=animal.g.parent, clarity=parent?.userData.clarity ?? 1;
+        if (animal.g.visible && parent?.visible !== false && clarity>0) pose(animal,t,fine,clarity);
       }
       mesh.count = index;
       mesh.instanceMatrix.needsUpdate = true;

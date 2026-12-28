@@ -64,6 +64,10 @@ for(const id of [1,2]){
   const bank=LindonMist.bank(parent,0);
   const meadow=new T.Group();
   meadow.userData.relief=new T.Group();
+  const shared=new T.MeshStandardMaterial();
+  const rock=new T.Mesh(new T.BoxGeometry(),[shared,shared]);
+  rock.castShadow=true;
+  meadow.add(rock);
   bank.land.add(meadow);
   const flock=createFlock([meadow]);
   assert.equal(bank.update(.05,false),1);
@@ -78,8 +82,26 @@ for(const id of [1,2]){
   assert.equal(parent.children[0],bank.land,'Solo el mar dibuja la bruma');
   bank.sync(2,true);
   const cover=bank.update(.2,false);
-  assert(cover>0 && cover<.5 && bank.land.visible && bank.land.position.y<0);
-  assert.equal(bank.update(1,false),0);
+  assert(cover>0 && cover<.5 && bank.land.visible && bank.land.position.y===0);
+  flock.update(2,false,true,true);
+  assert.equal(flock.mesh.count,0);
+  const first=rock.material[0];
+  assert.notEqual(first,shared);
+  assert.equal(rock.material[1],first);
+  assert(first.opacity>0 && first.opacity<.1 && first.transparent && !rock.castShadow);
+  assert.equal(shared.opacity,1);
+  bank.sync(2,false);
+  assert.equal(bank.update(0,false),cover);
+  let prev=first.opacity;
+  for(let i=0;i<15;i++){
+    bank.update(.1,false);
+    assert.equal(bank.land.position.y,0);
+    assert(first.opacity>=prev && first.opacity-prev<.12);
+    prev=first.opacity;
+  }
+  assert.equal(bank.update(.12,false),0);
+  assert.equal(rock.material[0],shared);
+  assert(rock.castShadow);
   assert(bank.land.visible && bank.land.position.y===0);
   flock.update(3,false,true,true);
   assert(flock.mesh.count>0);
