@@ -200,7 +200,7 @@ body:has(.modal.on .pelicula) :is(#hud,#logp,#fx,#eye,#banner,#toast){visibility
 .allyTrade{display:flex;gap:10px;margin-bottom:16px}
 .allyTrade label{flex:1}
 .allyTrade select{display:block;width:100%;margin-top:5px;background:#172027;color:#f5deb8;border:1px solid #aa9564;font:17px Crimson;padding:9px}
-.allyCinema,.allyCinema iframe{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:500;background:#090e13}
+.allyCinema,.allyCinema iframe{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:500;background:transparent}
 .allyCinema iframe{pointer-events:none}
 .allyCinema button{
  position:absolute;inset:0;z-index:501;width:100%;height:100%;touch-action:manipulation;
@@ -212,8 +212,22 @@ body:has(.modal.on .pelicula) :is(#hud,#logp,#fx,#eye,#banner,#toast){visibility
 .allyCinema button.down{transform:none}
 .allyCinema button:focus-visible{outline-offset:-4px}
 @media(max-aspect-ratio:6/5){.local:has(.dlcControls) .options{gap:4cqw}.local:has(.dlcControls) .torre{margin-bottom:3cqw;width:12%}}
-.allyCinema{background:#03060ac7;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.allyCinema iframe{color-scheme:dark;background:transparent}
+/* El desenfoque se aplica detrás de la pieza. No modificar el canvas del tablero. */
+.allyCinema{overflow:hidden}
+.allyCinema:before{content:'';position:absolute;inset:0;background:#05111e52;
+ -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:allyFocus .25s ease-out both}
+.allyCinema iframe{color-scheme:normal;background:transparent;opacity:0}
+.allyCinema.ready iframe{opacity:1;transition:opacity .28s ease-out}
+.allyCinema button{animation:allyFocus .25s ease-out both}
+.allyCinema.leaving iframe{opacity:0;transition:opacity .26s ease-in-out}
+.allyCinema.leaving:before,.allyCinema.leaving button{animation:allyExit .26s ease-in-out both}
+@keyframes allyExit{to{opacity:0}}
+@keyframes allyFocus{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+ .allyCinema:before,.allyCinema button{animation:none}
+ .allyCinema.ready iframe,.allyCinema.leaving iframe{transition-duration:.08s}
+ .allyCinema.leaving:before,.allyCinema.leaving button{animation-duration:.08s}
+}
 
 .local .dlcControls{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 12px}
 .local .dlcControls .dlcSwitch{min-width:85%}

@@ -139,6 +139,32 @@ function finish(){
  model.rotation.y=-.16;manual=false;lastWidth=0;resize();idle();
  use.focus({preventScroll:true});
 }
+function playOverlay(){
+ // Dibujar el primer fotograma antes del fundido. La descarga no consume tiempo de animación.
+ const still=reduced.matches;
+ rim.color.set(groups[Math.floor(index/3)][1]);
+ rim.intensity*=1.45;
+ const rest=model.position.y;
+ let origin;
+ function pose(x){
+   const rise=1-Math.pow(1-Math.min(1,x/.39),3);
+   model.position.y=rest-.24*(1-rise);
+   model.rotation.y=-.83+.73*rise+.34*x;
+   cam.position.set(0,.27,dist*(1.17-.16*rise-.035*x));
+   cam.lookAt(0,0,0);
+   draw();
+ }
+ if(still)home();else pose(0);
+ parent.postMessage('ally-ready',location.origin);
+ if(still){staticTimer=setTimeout(finish,1720);return}
+ function tick(now){
+   origin??=now;
+   const x=Math.min(1,(now-origin)/1720);
+   pose(x);
+   if(x===1)finish();else raf=requestAnimationFrame(tick);
+ }
+ raf=requestAnimationFrame(tick);
+}
 function play(){
  if(playing)return finish();
  cancelAnimationFrame(idleRAF);playing=true;ctrl.enabled=false;document.documentElement.classList.add('play');resize();
@@ -146,7 +172,8 @@ function play(){
   if(parent!==window)parent.postMessage('ally-preview-start',location.origin);
   $('#skipScreen').focus({preventScroll:true});
  }
- if(!reduced.matches)for(let n=0;n<40;n++){let p=document.createElement('i');p.style.left=Math.random()*96+'%';p.style.animationDelay=-Math.random()*2.4+'s';stage.append(p)}
+ if(!reduced.matches)for(let n=0;n<(embedded?12:40);n++){let p=document.createElement('i');p.style.left=Math.random()*96+'%';p.style.animationDelay=-Math.random()*2.4+'s';stage.append(p)}
+ if(embedded)return playOverlay();
  if(reduced.matches){home();staticTimer=setTimeout(finish,3000);return}
  start=performance.now();
  function frame(t){let x=Math.min(1,(t-start)/3000),ease=1-(1-x)**3;

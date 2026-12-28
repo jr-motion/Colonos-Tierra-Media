@@ -1,5 +1,9 @@
 # Técnico
 
+## Aliados sobre el tablero (28-12-2026)
+
+La confirmación anticipa la descarga del modelo. presentAlly deja activo el bucle del tablero y captura el toque en una capa transparente. El visor avisa tras el primer dibujo. Solo se aceptan mensajes de su ventana y origen. El cierre es único incluso con error o salto. Ensayo con ?aliados=1 sin guardado, con fondo alternativo cuando falta WebGL. Ejecutar node tests/aliados.cjs.
+
 ## Mithril en Lindon (28-12-2026)
 
 Rules.target(st) diferencia los guardados antiguos de los nuevos mediante st.mithril. La fase mithril guarda en st.claims los asientos que deben elegir. Rules.waiting devuelve el primero, aunque no sea su turno. Se resuelve tras la producción normal y termina si se agota el banco. La escena carga assets/models/mithril.glb solo bajo demanda, comparte geometría y usa montañas con halo si falla la descarga.

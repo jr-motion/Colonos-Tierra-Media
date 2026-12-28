@@ -1,5 +1,9 @@
 # Arte del juego
 
+## Aliados sobre el tablero (28-12-2026)
+
+La pieza entra desde abajo con giro corto, luz de contorno de facción y doce motas. El tablero conserva el movimiento tras un desenfoque de 6 px. Nombre y poder acompañan a la figura. Tras 1,72 s se recupera el foco en 0,26 s. Con movimiento reducido se muestra una pose fija.
+
 ## Mithril en Lindon (28-12-2026)
 
 Roca oscura y vetas de plata azulada. El mineral usa emisión 1,72 y un halo aditivo agrupado por loseta con hasta 48 puntos tomados de las vetas. El halo sigue el despeje de la bruma y queda fijo con movimiento reducido. La ficha numérica va delante, junto a la vagoneta. En el ensayo ?lindon=1 las minas están en las playas de llegada para facilitar la revisión.

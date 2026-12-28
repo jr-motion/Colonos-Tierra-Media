@@ -2,6 +2,9 @@
 
 ## Ahora
 
+- [x] Mostrar la figura del aliado sobre el tablero activo con giro y fundido.
+- [ ] Revisar ?aliados=1 y una activación real en Safari de iPhone y iPad. Comprobar primera carga, fluidez, desenfoque, salto y retorno al turno. El navegador de pruebas pidió autenticación y no se validó visualmente.
+
 - [x] Integrar las dos minas de mithril con halo, elección de recursos, IA y objetivo de 14 puntos en Lindon.
 - [ ] Validar en Safari de iPhone y iPad el brillo al despejar la niebla, la lectura del número y la elección doble de una ciudad.
 

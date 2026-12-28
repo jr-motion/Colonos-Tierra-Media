@@ -1,5 +1,9 @@
 # Decisiones
 
+## Aliados sobre el tablero (28-12-2026)
+
+Para mantener la continuidad, el poder humano se presenta sobre el tablero y se puede saltar con un toque. No se pausa la escena ni el audio. El efecto se aplica una sola vez antes de la animación. La IA sigue sin presentación. La galería independiente conserva su duración.
+
 ## Mithril en Lindon (28-12-2026)
 
 Las partidas nuevas de Lindon se ganan con 14 puntos. Se conserva el premio de un punto adicional por la primera colonia de cada reino en cada isla. Una mina por isla sustituye a la pradera fija. Con su número y sin bloqueo, cada poblado contiguo elige una materia disponible y cada ciudad dos, incluso distintas. Se elige en orden de turno empezando por quien tiró, después del reparto ordinario. La partida clásica y los guardados previos mantienen 10 puntos y su mapa original.
