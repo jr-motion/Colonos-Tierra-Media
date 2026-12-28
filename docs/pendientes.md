@@ -2,6 +2,9 @@
 
 ## Ahora
 
+- [x] Integrar las dos minas de mithril con halo, elección de recursos, IA y objetivo de 14 puntos en Lindon.
+- [ ] Validar en Safari de iPhone y iPad el brillo al despejar la niebla, la lectura del número y la elección doble de una ciudad.
+
 - [x] Aumentar la frecuencia de rayos y añadir destellos encadenados entre las nubes. Comprobar intervalos y movimiento reducido.
 - [ ] Valorar en partida larga en iPhone la frecuencia de los destellos y la legibilidad del Ojo durante las descargas más fuertes.
 - [x] Igualar el tono de la bruma oceánica y costera. Introducir descargas localizadas y trueno diferido en Lindon.

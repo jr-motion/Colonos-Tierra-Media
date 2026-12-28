@@ -1,5 +1,9 @@
 # Decisiones
 
+## Mithril en Lindon (28-12-2026)
+
+Las partidas nuevas de Lindon se ganan con 14 puntos. Se conserva el premio de un punto adicional por la primera colonia de cada reino en cada isla. Una mina por isla sustituye a la pradera fija. Con su número y sin bloqueo, cada poblado contiguo elige una materia disponible y cada ciudad dos, incluso distintas. Se elige en orden de turno empezando por quien tiró, después del reparto ordinario. La partida clásica y los guardados previos mantienen 10 puntos y su mapa original.
+
 ## Tormenta en la lejanía (28-12-2026)
 
 El color de la bruma es común al agua y a la costa para que las islas se distingan por su relieve. Las descargas de Lindon son ambientales, sin efectos de juego. Los rayos se espacian entre 6 y 10 segundos. Solo las descargas fuertes llevan trueno. Entre ellas hay destellos difusos que quedan detrás de la torre para conservar la lectura de las fichas. Reducir movimiento desactiva la tormenta. Silenciar los efectos conserva la luz.
@@ -12,7 +16,7 @@ Queremos ver que hay tierra al otro lado de la travesía desde el primer turno. 
 
 En las partidas nuevas de Lindon la exploración es común. La primera salida hacia una isla deja entrever su playa. La primera travesía completa revela las tres regiones a todos, independientemente del reino que llegue. Se evita que una colonia rival produzca recursos desde un lugar invisible. El punto adicional sigue vinculado al primer poblado de cada reino en cada isla. Al llegar en barco aún hay que pagar el poblado.
 
-Cada isla mantiene una pradera y los números 5, 9 y 10 en orden aleatorio. Los otros cuatro terrenos se reparten al azar entre ambas para que el norte no tenga siempre el mismo lote. No se vuelve a sortear al cargar. La IA estima el valor de una playa oculta sin leer su producción. El Nazgûl solo puede bloquear losetas descubiertas.
+Cada isla mantiene una mina de mithril y los números 5, 9 y 10 en orden aleatorio. Los otros cuatro terrenos se reparten al azar entre ambas para que el norte no tenga siempre el mismo lote. No se vuelve a sortear al cargar. La IA estima el valor de una playa oculta sin leer su producción. El Nazgûl solo puede bloquear losetas descubiertas.
 
 Los guardados anteriores mantienen sus regiones visibles y su reparto. La niebla forma parte del escenario opcional local. Otros mapas, rutas libres, oro y desplazamiento de barcos quedan como posibles ampliaciones.
 
@@ -28,7 +32,7 @@ Al girar durante el vuelo se reencuadra la misma trayectoria. La tirada siguient
 
 ## Los Puertos Grises · Las costas de Lindon (27-12-2026)
 
-Escenario opcional contra la máquina. Se puede combinar con Aliados. Conserva los 10 puntos de victoria, el banco de 19 por tipo, las 19 losetas centrales y los nueve puertos. Los puertos se separan de los canales de navegación. La colocación inicial se limita a la isla central para que haya que navegar.
+Escenario opcional contra la máquina. Se puede combinar con Aliados. La meta es de 14 puntos desde la incorporación del mithril. Conserva el banco de 19 por tipo, las 19 losetas centrales y los nueve puertos. Los puertos se separan de los canales de navegación. La colocación inicial se limita a la isla central para que haya que navegar.
 
 Hay dos islas productivas de tres regiones y cuatro travesías fijas a cada una. Se empieza en un poblado o ciudad propios y cada tramo cuesta una madera y una lana. Tras el segundo se puede pagar un poblado en la orilla de destino si sigue libre y cumple la distancia. Un rival que llegue antes puede bloquear el desembarco. No se puede fundar en el mar ni saltar de barco a camino sin una construcción propia. Los barcos suman a la Gran Ruta, no gastan caminos y quedan fuera de sus descuentos y cartas gratuitas.
 

@@ -159,7 +159,7 @@
           add(e.a, 'trade', e.b, 2);
         }
         if (e.k === 'steal') harm(e.from, e.p, 'raid', 6);
-        if (e.k === 'robber' && R.TRES[st.hexes[e.hex].t]) {
+        if (e.k === 'robber' && (R.TRES[st.hexes[e.hex].t] || st.hexes[e.hex].t === 'mithril')) {
           const victims = new Set(R.graph(st).H[e.hex].v.map(v => st.b[v]?.p));
           for (const q of victims) if (q !== before.cur && !events.some(x => x.k === 'steal' && x.from === q))
             harm(q, before.cur, 'raid', 5);
@@ -174,7 +174,7 @@
       if (rejectedBy === me && bot(before.offer))
         options.push({p:before.offer, kind:'refused', priority:1});
       prev.points.forEach((v,p) => {
-        if (v >= 8 && before.points[p] < 8)
+        if (v >= R.target(st)-2 && before.points[p] < R.target(st)-2)
           options.push({p:bot(p) ? p : rival(p), kind:bot(p) ? 'near' : 'threat', priority:8});
       });
       // Sin cola ni azar compartido con el motor. Los hitos pueden saltar

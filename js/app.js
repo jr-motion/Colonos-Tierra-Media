@@ -331,17 +331,18 @@
     const {dlg,dismiss} = allyDialog('guideLayer','Cómo jugar en las costas de Lindon');
     dlg.innerHTML = `<section class="ventana">
       <h2>Los Puertos Grises</h2>
-      <p class="guideIntro">Las costas de Lindon · Partida local a 10 puntos</p>
+      <p class="guideIntro">Las costas de Lindon · Partida local a 14 puntos</p>
       <div class="guidePowers">
         <p><b>1 · Elige un embarcadero</b>Empieza en la isla central. Busca los puntos dorados del mar y coloca un poblado donde empieza una línea.</p>
         <p><b>2 · Cruza con dos barcos</b>Cada barco cuesta una madera y una lana. Toca Barco, elige una silueta dorada y confirma. Puedes construir ambos en el mismo turno.</p>
         <p><b>3 · Despeja la niebla</b>El primer barco deja entrever la playa. El segundo revela las tres losetas a todos los reinos. El Nazgûl solo puede ir a regiones visibles.</p>
         <p><b>4 · Funda un poblado</b>Al llegar, paga el coste habitual. El primer poblado que fundes en cada isla te da un punto extra.</p>
+        <p><b>5 · Explota el mithril</b>Hay una mina azul en cada isla. Cuando salga su número, elige una materia del banco por poblado vecino o dos por ciudad.</p>
       </div>
       <p class="guideNote">Los barcos cuentan para la Gran Ruta. Une mar y tierra con un poblado o ciudad propios. Los caminos gratis solo sirven en tierra.</p>
       <button class="btn" autofocus>Entendido</button>
     </section>`;
-    dlg.querySelector('button').onclick=()=>{ls.set('tm-lindon-guide-v2',true);dismiss();};
+    dlg.querySelector('button').onclick=()=>{ls.set('tm-lindon-guide-v3',true);dismiss();};
     dlg.showModal();
   }
   function allyGuide(fid) {
@@ -461,6 +462,7 @@
       const what = st.setup.need === 'settlement' ? 'un poblado' : 'un camino junto a él';
       return sp === me ? `Coloca ${what}` : `${esc(st.players[sp].name)} coloca ${what}…`;
     }
+    if (st.phase === 'mithril') return R.waiting(st)[0]===me ? 'Elige tu recompensa de mithril' : 'Repartiendo el mithril…';
     if (st.phase === 'discard') return st.disc[me] ? `Descarta ${st.disc[me]} cartas` : 'Esperando descartes…';
     if (st.cur !== me) {
       if (st.trade && st.trade.from !== me && R.waiting(st).includes(me)) return `${esc(st.players[st.trade.from].name)} te ofrece un trato`;
@@ -804,12 +806,16 @@
   function prompts() {
     const st = A.st, me = mySeat();
     if (st.phase === 'over') { if (A.modalKind !== 'over') showOver(); return; }
+    if (st.phase === 'mithril' && R.waiting(st)[0] === me) {
+      if (A.modalKind !== 'mithril') showMithril();
+      return;
+    }
     if (st.phase === 'discard' && st.disc[me]) { if (A.modalKind !== 'discard') showDiscard(); return; }
     if (st.phase === 'steal' && st.cur === me) { if (A.modalKind !== 'steal') showSteal(); return; }
     if (st.trade && st.trade.from !== me && R.waiting(st).includes(me) && me >= 0) { if (A.modalKind !== 'offer') showIncoming(); return; }
     if (st.trade && st.trade.from === me && A.modalKind === 'trade') { A.myOffer = true; updateTradeResp(); return; }
     if (!st.trade && A.myOffer) { A.myOffer = false; tradeResolved(); }
-    if (['discard', 'steal', 'offer'].includes(A.modalKind)) closeModal();
+    if (['mithril', 'discard', 'steal', 'offer'].includes(A.modalKind)) closeModal();
   }
 
   /* contador grande: + arriba, la carta (un toque también suma) y − abajo */
@@ -843,6 +849,18 @@
         const b = document.querySelector('[data-a="ok"]'); if (b) b.disabled = n !== need; return;
       }
       if (a === 'ok') { if (sum() !== need) return; closeModal(); dispatch({ t: 'discard', res: Object.assign({}, vals) }); }
+    });
+  }
+  function showMithril() {
+    A.modalKind = 'mithril';
+    const st = A.st, left = st.claims.filter(p => p === mySeat()).length;
+    const cards = RES.map(r => `<button data-a="${r}" ${st.bank[r] ? '' : 'disabled'}>
+      <img src="${cardArt(r)}" alt="">${R.RES_NAME[r]} · ${st.bank[r]}</button>`).join('');
+    modal(`<h2>Mina de mithril</h2><p>Elige una materia del banco. ${left>1 ? 'Te quedan '+left+' elecciones.' : ''}</p>
+      <div class="pick">${cards}</div>`, r => {
+      if (!RES.includes(r) || !st.bank[r]) return;
+      closeModal();
+      dispatch({t:'mithril',r});
     });
   }
   function showSteal() {
@@ -1000,6 +1018,12 @@
     const st=R.newGame(seats,{lindon:true});
     const lanes=R.graph(st).crossings;
     const routes=[lanes[0],lanes[6]];
+    // Solo en el ensayo, las dos playas muestran el yacimiento al desembarcar.
+    routes.forEach(({b},i)=>{
+      const beach=R.graph(st).V[b].hexes[0], start=19+i*3;
+      const mine=st.hexes.findIndex((h,j)=>j>=start && j<start+3 && h.t==='mithril');
+      [st.hexes[beach],st.hexes[mine]]=[st.hexes[mine],st.hexes[beach]];
+    });
     st.phase='main';
     for (const route of routes) st.b[route.a]={p:0,k:'s'};
     for (const [r,n] of Object.entries({wood:6,sheep:6,wheat:2,brick:2})) {
@@ -1027,7 +1051,7 @@
       panel.querySelector('span').textContent=step<0?'Dos colonias fundadas · Dos puntos extra':
         step===0?'Elige una travesía · 1 madera y 1 lana por barco':
         step===1?'Ya se ve la playa. El segundo barco descubre la isla.':
-        '¡Tierra a la vista! Funda tu primer poblado para ganar un punto extra.';
+        '¡Mithril a la vista! Funda un poblado junto a la mina.';
       next=[];
       nav.replaceChildren();
       for (const [i,{legs,b}] of routes.entries()){
@@ -1168,7 +1192,7 @@
         const enabled=button.getAttribute('aria-pressed')!=='true';
         button.setAttribute('aria-pressed',String(enabled));
         button.textContent='Los Puertos Grises · '+(enabled?'Activado':'Desactivado');
-        if(enabled&&!ls.get('tm-lindon-guide-v2'))seaGuide();
+        if(enabled&&!ls.get('tm-lindon-guide-v3'))seaGuide();
         return;
       }
       if(a==='dlc'){
@@ -1353,12 +1377,12 @@
 
   function showRules() {
     modal(`<h2>Reglas</h2><div class="rules">
-      <h3>Objetivo</h3><p>Ser el primero en alcanzar 10 puntos de victoria durante tu turno.</p>
-      <h3>Los Puertos Grises</h3><p>En Lindon, dos barcos completan una travesía. Al llegar, la isla se descubre para todos. El primer poblado de cada reino en cada isla vale un punto extra.</p>
+      <h3>Objetivo</h3><p>Ser el primero en alcanzar la meta durante tu turno. Son 14 puntos en las nuevas partidas de Lindon y 10 en las demás.</p>
+      <h3>Los Puertos Grises</h3><p>En Lindon, dos barcos completan una travesía. Al llegar, la isla se descubre para todos. El primer poblado de cada reino en cada isla vale un punto extra. Al producir una mina de mithril, tras el reparto normal, cada reino vecino elige por orden de turno una materia disponible por poblado y dos por ciudad. El Nazgûl bloquea la mina.</p>
       <button class="btn alt" data-a="seaGuide">Cómo navegar</button>
       <h3>Expansión opcional · Aliados</h3><p>Actívala al crear una partida contra la máquina. Cada reino tiene tres personajes con los mismos tipos de poder.</p>
       <button class="btn alt" data-a="guide">Cómo jugar con Aliados</button>
-      <h3>Recursos</h3><ul><li>Bosques de Lothlórien → Madera</li><li>Colinas de Hierro → Arcilla</li><li>Pastos de la Comarca → Lana</li><li>Campos del Pelennor → Trigo</li><li>Minas de Erebor → Mineral</li><li>Minas Morgul → no produce; de allí sale el Nazgûl.</li></ul>
+      <h3>Recursos</h3><ul><li>Bosques de Lothlórien → Madera</li><li>Colinas de Hierro → Arcilla</li><li>Pastos de la Comarca → Lana</li><li>Campos del Pelennor → Trigo</li><li>Minas de Erebor → Mineral</li><li>Mithril de Lindon → Materia a elegir</li><li>Minas Morgul → no produce; de allí sale el Nazgûl.</li></ul>
       <h3>Preparación</h3><p>En orden y luego en orden inverso, cada jugador coloca un poblado y un camino. El segundo poblado da un recurso de cada región vecina.</p>
       <h3>Tu turno</h3><ul><li>Tira los dados: cada región con ese número produce para los poblados (1) y ciudades (2) que la tocan.</li><li>Construye: camino (madera + arcilla), poblado (madera + arcilla + lana + trigo), ciudad (2 trigo + 3 mineral), carta de desarrollo (lana + trigo + mineral).</li><li>Comercia con el banco a 4:1, en puertos 3:1 o 2:1, o con otros jugadores.</li></ul>
       <h3>Regla de distancia</h3><p>Ningún poblado puede estar junto a otro: siempre una intersección libre entre medias. Los poblados nuevos deben tocar un camino tuyo.</p>
@@ -1598,7 +1622,7 @@
     $('#bResume').onclick = () => { const s = A.saved; if (!s) return; A.mode = 'local'; A.me = 'local'; A.mems = {}; begin(s.st, true); };
     $('#bMenu').onclick = showPause;
     $('#bLog').onclick = () => $('#logp').classList.toggle('on');
-    $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !['discard', 'steal', 'offer', 'over', 'lobby', 'wait'].includes(A.modalKind)) closeModal(); });
+    $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !['mithril', 'discard', 'steal', 'offer', 'over', 'lobby', 'wait'].includes(A.modalKind)) closeModal(); });
     $('#actions').onclick = e => {
       const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
       const k = b.dataset.act;

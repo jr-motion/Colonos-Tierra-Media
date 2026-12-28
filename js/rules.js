@@ -162,11 +162,12 @@
     };
     if (opts?.lindon) {
       st.lindon = true;
+      st.mithril = true;
       st.exploration = true;
-      // Una pradera por isla y dos recursos distintos sin un reparto fijo norte/sur.
+      // Una mina por isla y dos recursos distintos sin un reparto fijo norte/sur.
       const lands = shuffle(['forest','mountains','fields','hills']);
       for (let i=0;i<2;i++) {
-        const types = ['pasture',lands.pop(),lands.pop()];
+        const types = ['mithril',lands.pop(),lands.pop()];
         const values = shuffle([5,9,10]);
         shuffle(types).forEach((t,i) => st.hexes.push({t,n:values[i]}));
       }
@@ -295,14 +296,16 @@
 
   /* ---------- producción ---------- */
   function produce(st, roll) {
+    const claims = st.players.map(()=>0);
     const want = {}; RES.forEach(r => (want[r] = {}));
     const items = [];
     st.hexes.forEach((h, hi) => {
       if (h.n !== roll || hi === st.robber || hidden(st,hi)) return;
-      const r = TRES[h.t]; if (!r) return;
+      const r = TRES[h.t]; if (!r && h.t !== 'mithril') return;
       graph(st).H[hi].v.forEach(v => {
         const b = st.b[v]; if (!b) return;
         const q = b.k === 'c' ? 2 : 1;
+        if (!r) { claims[b.p] += q; return; }
         want[r][b.p] = (want[r][b.p] || 0) + q;
         items.push({ h: hi, p: b.p, r, q });
       });
@@ -320,6 +323,15 @@
     });
     if (got.length) log(st, got.join(' · '));
     ev(st, { k: 'prod', items, roll });
+    // Primero la producción ordinaria. Después se elige por orden de turno.
+    if (claims.some(Boolean) && RES.some(r => st.bank[r] > 0)) {
+      st.claims = [];
+      claims.forEach((_,i) => {
+        const seat = (st.cur+i) % claims.length;
+        for (let n=0; n<claims[seat]; n++) st.claims.push(seat);
+      });
+      st.phase = 'mithril';
+    }
   }
 
   function stealTargets(st, p) {
@@ -369,10 +381,13 @@
     else st.phase = 'steal';
   }
 
+  // El marcador de versión conserva el objetivo de los guardados anteriores.
+  const target = st => st.lindon && st.mithril ? 14 : 10;
+
   function checkWin(st) {
     if (st.phase === 'setup' || st.phase === 'over') return;
     const p = st.cur;
-    if (vp(st, p, true) >= 10) {
+    if (vp(st, p, true) >= target(st)) {
       st.phase = 'over'; st.winner = p;
       log(st, `¡${pname(st, p)} gobierna la Tierra Media con ${vp(st, p, true)} puntos!`);
       ev(st, { k: 'win', p });
@@ -391,6 +406,19 @@
     const pl = st.players[p];
     if (!pl) return 'Jugador no válido.';
 
+    if (st.phase === 'mithril') {
+      if (p !== st.claims[0] || a.t !== 'mithril') return 'Espera al reparto de mithril.';
+      if (!RES.includes(a.r) || !st.bank[a.r]) return 'Elige una materia disponible.';
+      st.bank[a.r]--;
+      pl.res[a.r]++;
+      log(st, pname(st,p)+' recibe '+RES_NAME[a.r]+' por el mithril.');
+      st.claims.shift();
+      if (!st.claims.length || !RES.some(r => st.bank[r] > 0)) {
+        delete st.claims;
+        st.phase = 'main';
+      }
+      return null;
+    }
     if (a.t === 'discard') {
       const need = st.disc[p]; if (!need) return 'No tienes que descartar.';
       const n = RES.reduce((s, r) => s + (a.res[r] || 0), 0);
@@ -473,7 +501,7 @@
           st.after = 'main';
           log(st, '¡Un 7! El Nazgûl se pone en marcha.');
           st.phase = Object.keys(st.disc).length ? 'discard' : 'robber';
-        } else { produce(st, s); st.phase = 'main'; }
+        } else { st.phase = 'main'; produce(st, s); }
         return null;
       }
       case 'discard': return 'Esperando descartes.';
@@ -482,7 +510,7 @@
         if (a.hex === st.robber || !st.hexes[a.hex]) return 'Elige otra región.';
         if (hidden(st,a.hex)) return 'La niebla oculta esa región.';
         st.robber = a.hex;
-        if (TRES[st.hexes[a.hex].t]) {
+        if (TRES[st.hexes[a.hex].t] || st.hexes[a.hex].t === 'mithril') {
           const blocked = new Set(graph(st).H[a.hex].v.map(v => st.b[v]?.p));
           for (const q of blocked) if (q != null) remember(st, q, p, -.35);
         }
@@ -686,6 +714,7 @@
 
   /* jugadores que deben actuar ahora (para IA y avisos) */
   function waiting(st) {
+    if (st.phase === 'mithril') return [st.claims[0]];
     if (st.phase === 'over') return [];
     if (st.phase === 'setup') return [st.order[st.setup.i]];
     if (st.phase === 'discard') return Object.keys(st.disc).map(Number);
@@ -696,7 +725,7 @@
   }
 
   root.Rules = {
-    graph, island, exploration, hidden, colonies, legalShips, canAlly, roadCost, RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
+    target, graph, island, exploration, hidden, colonies, legalShips, canAlly, roadCost, RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
     relation, legalSettlements, legalRoads, legalCities, stealTargets, longest, waiting, count, roadsOf, freeVertex
   };
 })(typeof window !== 'undefined' ? window : globalThis);

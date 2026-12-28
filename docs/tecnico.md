@@ -1,5 +1,11 @@
 # Técnico
 
+## Mithril en Lindon (28-12-2026)
+
+Rules.target(st) diferencia los guardados antiguos de los nuevos mediante st.mithril. La fase mithril guarda en st.claims los asientos que deben elegir. Rules.waiting devuelve el primero, aunque no sea su turno. Se resuelve tras la producción normal y termina si se agota el banco. La escena carga assets/models/mithril.glb solo bajo demanda, comparte geometría y usa montañas con halo si falla la descarga.
+
+Ejecutar node tests/mithril.cjs y las demás pruebas .cjs. Con node tests/reinos.js 3 281226, VOCES=1 y las cuatro combinaciones de LINDON y ALIADOS se completaron 1.440 partidas. De 720 en Lindon, 157 ganadores acabaron sin colonia, 527 con una y 36 con dos. Esta distribución describe a la IA y no mide una ventaja causal.
+
 ## Color y tormenta de Lindon (28-12-2026)
 
 El mar y el lecho usan la misma función de color `silverMist`. El lecho mezcla el velo tras el ajuste ACES y la niebla de escena, convertido al espacio de salida, para evitar el matiz verdoso. Se mantiene la máscara de descubrimiento.

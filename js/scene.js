@@ -13,6 +13,7 @@
     { id: 'enanos', name: 'Erebor', city: 'La Montaña Solitaria', town: 'Colinas de Hierro', color: '#e08a1e' }
   ];
   const TERRAIN = {
+    mithril: { top:'#425570', side:'#132138', name:'Mina de mithril' },
     forest: { top: '#2e5a2b', side: '#3b2a1c', name: 'Bosques de Lothlórien' },
     hills: { top: '#b8693f', side: '#6b3a22', name: 'Colinas de Hierro' },
     pasture: { top: '#8cc152', side: '#4f6b2a', name: 'Pastos de la Comarca' },
@@ -770,7 +771,16 @@
   }
 
   /* ---------- tablero ---------- */
+  let mineReady;
   async function build(st, opts) {
+    if (st.mithril && T.GLTFLoader) {
+      if (!mineReady) {
+        loadGlb(new T.GLTFLoader(), 'mithril', g => { defModels.mithril=g.scene; },
+          () => { mineReady=null; });
+        mineReady=models[models.length-1];
+      }
+      await mineReady;
+    }
     if (opts === false) opts = { fly: false };
     opts = opts || {};
     if (opts.intro || opts.resume || opts.study || opts.sequence) {
@@ -969,35 +979,79 @@
     else slowT = Math.max(0, slowT - real * 0.5);
   }
 
+  // Un único lote de halos por mina. Su posición procede del propio mineral.
+  let mineMap;
+  function mineGlow(gh, ore) {
+    const points=[];
+    if (ore) {
+      const attr=ore.geometry.attributes.position;
+      for(let j=0;j<attr.count && points.length<48;j++){
+        const point=new T.Vector3().fromBufferAttribute(attr,j);
+        point.y+=.18;
+        if(!points.some(p=>p.distanceToSquared(point)<.0144))points.push(point);
+      }
+    } else {
+      for(const x of [-.32,0,.32])points.push(new T.Vector3(x,.58,-.12));
+    }
+    if(!mineMap)mineMap=softTex(64,[[0,'white'],[.24,'rgba(255,255,255,.55)'],[1,'rgba(255,255,255,0)']]);
+    const mat=new T.PointsMaterial({map:mineMap,size:.74,color:0x55caff,transparent:true,
+      opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,fog:false});
+    const halo=new T.Points(new T.BufferGeometry().setFromPoints(points),mat);
+    halo.renderOrder=2;
+    gh.add(halo);
+    pulses.push({mine:gh,mat});
+  }
+
   function makeHex(h, i) {
     const gh = new T.Group(), H = G.H[i], tdef = TERRAIN[h.t];
     gh.position.set(H.x, 0, H.z);
-    const top = mat(tdef.top), side = mat(tdef.side);
-    const art = custom.tiles[h.t];
-    /* con ilustración, el prisma va sin tapas: así no hay dos caras casi coplanares peleando de lejos (z-fighting) */
-    const cyl = new T.Mesh(new T.CylinderGeometry(TILE_R, TILE_R, 0.3, 6, 1, !!art), art ? side : [side, top.clone(), side]);
-    cyl.position.y = 0.1; cyl.rotation.y = Math.PI / 6; cyl.receiveShadow = true; cyl.castShadow = true;
-    cyl.userData.hex = i; gh.add(cyl); hexMeshes[i] = cyl;
-    if (art) {
-      /* la textura ya viene normalizada: hexágono regular con los vértices tocando los bordes izquierdo y derecho */
-      art.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-      const cap = new T.Mesh(new T.CircleGeometry(TILE_R, 6), new T.MeshStandardMaterial({ map: art, roughness: 0.9, emissive: '#000000' }));
-      cap.rotation.x = -Math.PI / 2; cap.position.y = 0.2505; cap.receiveShadow = true; cap.castShadow = true; gh.add(cap); hexCaps[i] = cap;
+    const art = h.t==="mithril" ? null : custom.tiles[h.t];
+    if (h.t==='mithril' && defModels.mithril) {
+      defModels.mithril.traverse(source=>{
+        if(!source.isMesh)return;
+        const m=source.material.clone(), mesh=new T.Mesh(source.geometry,m);
+        mesh.position.y=.15;
+        mesh.receiveShadow=mesh.castShadow=true;
+        mesh.userData.hex=i;
+        gh.add(mesh);
+        if(m.name==='Terreno') hexCaps[i]=hexMeshes[i]=mesh;
+        if(m.name==='Mithril'){
+          m.emissiveIntensity=1.72;
+          mineGlow(gh,mesh);
+        }
+      });
     } else {
-      const relief = root.Terrenos.playTile(h.t);
-      if (relief.setDetail) {
-        levelTiles.push(relief);
-        relief.setDetail(fine);
+      const top = mat(tdef.top), side = mat(tdef.side);
+      /* con ilustración, el prisma va sin tapas: así no hay dos caras casi coplanares peleando de lejos (z-fighting) */
+      const cyl = new T.Mesh(new T.CylinderGeometry(TILE_R, TILE_R, 0.3, 6, 1, !!art), art ? side : [side, top.clone(), side]);
+      cyl.position.y = 0.1; cyl.rotation.y = Math.PI / 6; cyl.receiveShadow = true; cyl.castShadow = true;
+      cyl.userData.hex = i; gh.add(cyl); hexMeshes[i] = cyl;
+      if (art) {
+        /* la textura ya viene normalizada: hexágono regular con los vértices tocando los bordes izquierdo y derecho */
+        art.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        const cap = new T.Mesh(new T.CircleGeometry(TILE_R, 6), new T.MeshStandardMaterial({ map: art, roughness: 0.9, emissive: '#000000' }));
+        cap.rotation.x = -Math.PI / 2; cap.position.y = 0.2505; cap.receiveShadow = true; cap.castShadow = true; gh.add(cap); hexCaps[i] = cap;
+      } else {
+        const relief = root.Terrenos.playTile(h.t==='mithril'?'mountains':h.t);
+        if (relief.setDetail) {
+          levelTiles.push(relief);
+          relief.setDetail(fine);
+        }
+        gh.add(relief);
+        gh.userData.relief = relief;
+        hexCaps[i] = relief.children[0];
       }
-      gh.add(relief);
-      gh.userData.relief = relief;
-      hexCaps[i] = relief.children[0];
+      if(h.t==='mithril')mineGlow(gh,null);
     }
     if (h.n) {
       const tk = makeToken(h.n);
       const meadow = !art && h.t === 'pasture';
       tk.userData.rest = art ? 0.27 : meadow ? 0.322 : 0.331;
       tk.position.set(meadow ? 0.20 : 0, tk.userData.rest, meadow ? 0.346 : 0); tk.rotation.y = Math.PI / 2; gh.add(tk); tokens[i] = tk;
+      if(h.t==='mithril' && defModels.mithril){
+        tk.userData.rest=.31;
+        tk.position.set(.245,.31,.4);
+      }
     }
     receiveGaze(hexCaps[i].material);
     return gh;
@@ -1424,7 +1478,8 @@
   }
   function landing(i) {
     const H = G.H[i], type = st0.hexes[i].t;
-    const [x,y,z] = !hexGroups[i].userData.relief ? [.42,.25,-.15]
+    const [x,y,z] = type==='mithril' ? [.61,.29,.12]
+      : !hexGroups[i].userData.relief ? [.42,.25,-.15]
       : type === 'desert' ? [.48,.39,.33]
       : type === 'pasture' ? [-.22,.31,.59] : [.372,.31,-.347];
     robber.userData.rest = y;
@@ -2698,6 +2753,11 @@
     seaTime.value = simTime;
     ocean.lights.veilTime.value=reducedMotion.matches ? 0 : simTime;
     pulses.forEach(p => {
+      if(p.mine){
+        const clarity=p.mine.parent?.userData.clarity ?? 1;
+        p.mat.opacity=clarity*(reducedMotion.matches ? .44 : .44+.06*Math.sin(simTime*1.9));
+        return;
+      }
       if (p.boat) {
         const hull = p.anchor || p.boat;
         const {x,z} = hull.position;

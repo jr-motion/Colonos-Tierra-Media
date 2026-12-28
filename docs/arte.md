@@ -1,5 +1,9 @@
 # Arte del juego
 
+## Mithril en Lindon (28-12-2026)
+
+Roca oscura y vetas de plata azulada. El mineral usa emisión 1,72 y un halo aditivo agrupado por loseta con hasta 48 puntos tomados de las vetas. El halo sigue el despeje de la bruma y queda fijo con movimiento reducido. La ficha numérica va delante, junto a la vagoneta. En el ensayo ?lindon=1 las minas están en las playas de llegada para facilitar la revisión.
+
 ## Luz entre las nubes (28-12-2026)
 
 Una luz azulada se enciende dentro de la bruma y se extiende hacia una segunda zona ligeramente violácea. Ambas se apagan de manera gradual. El foco cambia de lado, altura y anchura entre descargas. Los rayos conservan su trazo y las nubes se iluminan al mismo tiempo alrededor de la ramificación.

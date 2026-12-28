@@ -65,6 +65,7 @@
       });
     }
     for(const type of new Set(terrain)){
+      if(type==='mithril')continue; // El GLB no usa las capas de Terrenos.
       for(const level of Terrenos.hasLevels(type)?['near','far']:[undefined]){
         Terrenos.prepare(type,level).forEach((geo,layer)=>prepare(geo,type,layer));
       }
