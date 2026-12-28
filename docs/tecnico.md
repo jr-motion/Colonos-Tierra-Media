@@ -1,5 +1,9 @@
 # Técnico
 
+## Arranque con mithril (28-12-2026)
+
+La precarga de boot excluye mithril, cuya geometría se carga con GLTFLoader al crear el tablero. El generador de terrenos solo tiene centros para las seis regiones base. Ejecutar node tests/precarga.cjs antes de publicar para preparar los nueve trabajos reales, incluidos los niveles de detalle.
+
 ## Aliados sobre el tablero (28-12-2026)
 
 La confirmación anticipa la descarga del modelo. presentAlly deja activo el bucle del tablero y captura el toque en una capa transparente. El visor avisa tras el primer dibujo. Solo se aceptan mensajes de su ventana y origen. El cierre es único incluso con error o salto. Ensayo con ?aliados=1 sin guardado, con fondo alternativo cuando falta WebGL. Ejecutar node tests/aliados.cjs.

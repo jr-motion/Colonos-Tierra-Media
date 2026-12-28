@@ -2,6 +2,9 @@
 
 ## Ahora
 
+- [x] Excluir el modelo de mithril de la precarga procedural y probar las nueve tareas.
+- [ ] Verificar en Safari de iPhone el acceso al menú y el inicio de Lindon tras cambiar la versión de app.js.
+
 - [x] Mostrar la figura del aliado sobre el tablero activo con giro y fundido.
 - [ ] Revisar ?aliados=1 y una activación real en Safari de iPhone y iPad. Comprobar primera carga, fluidez, desenfoque, salto y retorno al turno. El navegador de pruebas pidió autenticación y no se validó visualmente.
 
