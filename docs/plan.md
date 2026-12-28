@@ -33,6 +33,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
+| 28-12-2026 | Codex | Lindon · Bruma blanca permanente sobre el mar y ante la torre, con el Ojo visible durante la exploración. |
 | 28-12-2026 | Codex | DLC III · Exploración de Lindon. El primer barco revela la costa y el segundo descubre la isla. Ensayo guiado y partidas locales con IA. |
 | 28-12-2026 | Codex | Suavizado de bordes y mayor detalle de los cantos de los dados en pantallas de alta densidad. |
 | 28-12-2026 | Codex | Dados sobre el cristal en todos los modos. Rebotes contra los bordes de la pantalla, giro durante la tirada y ensayo sin guardado. |

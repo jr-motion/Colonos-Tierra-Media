@@ -324,6 +324,60 @@
     return geometry;
   }
 
+  // Ruido periódico para el velo exterior. Solo se crea al abrir Lindon.
+  function seaMistTexture() {
+    const n=128, pixels=new Uint8Array(n*n*4);
+    let seed=1209;
+    for (let cells=4;cells<=64;cells*=2) {
+      const field=new Float32Array(cells*cells);
+      for(let i=0;i<field.length;i++) {
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        field[i]=seed/4294967296;
+      }
+      const at=(x,y)=>field[(x%cells)+(y%cells)*cells];
+      const step=n/cells;
+      for(let j=0;j<n;j++)for(let i=0;i<n;i++) {
+        const x=Math.floor(i/step), y=Math.floor(j/step);
+        const u=sstep(0,1,i/step-x), v=sstep(0,1,j/step-y);
+        const a=at(x,y)*(1-u)+at(x+1,y)*u;
+        const b=at(x,y+1)*(1-u)+at(x+1,y+1)*u;
+        const k=(i+j*n)*4;
+        pixels[k]+=Math.round((a*(1-v)+b*v)*512/cells);
+        pixels[k+3]=255;
+      }
+    }
+    const texture=new T.DataTexture(pixels,n,n);
+    texture.wrapS=texture.wrapT=T.RepeatWrapping;
+    texture.minFilter=texture.magFilter=T.LinearFilter;
+    texture.needsUpdate=true;
+    return texture;
+  }
+
+  // El cielo y la superficie comparten la misma luz en el horizonte.
+  // Los jirones más próximos se calculan sobre el mar para que tengan paralaje.
+  const seaMistGLSL = `
+    uniform sampler2D veilMap;
+    uniform float lindon, veilTime, skyline;
+    vec3 pearlSky(vec2 uv, float ratio, float cinemaMix) {
+      float y=max(0.,uv.y-skyline);
+      vec2 q=vec2((uv.x-.5)*ratio,uv.y-skyline);
+      float haze=texture2D(veilMap,q*vec2(.73,3.8)+vec2(.004*veilTime,.21)).r;
+      float band=exp(-5.4*y);
+      vec3 pearl=mix(vec3(.036,.065,.09),vec3(.39,.481,.535),band);
+      return pearl*(.77+.47*haze)*(1.-.56*cinemaMix);
+    }
+  `;
+
+  function setSeaMist(on) {
+    const light=ocean.lights;
+    if (on && !light.veilMap.value) light.veilMap.value=seaMistTexture();
+    light.lindon.value=on ? 1 : 0;
+    tower.model.material.uniforms.mist.value.set(on ? '#aec3ce' : HORIZON);
+    tower.clouds.forEach((sp,i)=>{
+      if (!sp.userData.back) sp.material.color.set(on ? '#e2eff2' : i%3 ? HORIZON : '#1c202c');
+    });
+  }
+
   function nightSky(lights) {
     const sky = new T.Mesh(new T.PlaneGeometry(2,2), new T.ShaderMaterial({
       depthWrite:false, depthTest:false, toneMapped:false, uniforms:lights,
@@ -331,7 +385,8 @@
         varying vec2 uvSky;
         void main(){ uvSky=uv; gl_Position=vec4(position.xy,1.,1.); }`,
       fragmentShader:`
-        uniform float skyline, cinema;
+        ${seaMistGLSL}
+        uniform float cinema;
         uniform vec3 tint;
         uniform vec4 flash[2];
         uniform float aspect;
@@ -345,6 +400,7 @@
           float haze = exp(-12.*h);
           vec3 sky = vec3(.0018,.0028,.0052) + vec3(.004,.012,.02)*haze;
           sky += cinema*vec3(.008,.025,.037)*haze;
+          if (lindon>.5) sky=pearlSky(uvSky,aspect,cinema);
           if (cinema > 0.) sky += tint*(scatter(flash[0])+scatter(flash[1]))*.074;
           gl_FragColor=vec4(sky,1.);
           #include <encodings_fragment>
@@ -442,6 +498,7 @@
     // Una sola superficie para costa y mar abierto. Las dos corrientes comparten textura.
     envTex = skyEnv();
     const lights = {
+      lindon:{value:0}, veilMap:{value:null}, veilTime:{value:0},
       skyline:{value:0}, cinema:{value:0}, aspect:{value:1}, tint:{value:new T.Color()},
       flash:{value:[new T.Vector4(0,0,0,0), new T.Vector4(0,0,0,0)]}
     };
@@ -479,6 +536,7 @@
         }`,
       fragmentShader: `
         ${amberGLSL}
+        ${seaMistGLSL}
         varying vec3 world, wave;
         uniform sampler2D waves, coast;
         uniform vec3 haze, lightDir;
@@ -563,6 +621,19 @@
           // En la toma final se recupera el color del mar lejano.
           offshore += cinema*vec3(.003,.014,.021)*(.82+swell);
           sea = mix(offshore, sea, air*air);
+          if (lindon>.5) {
+            // Evitar un anillo de radio fijo. El viento deshace el borde y
+            // la poca profundidad protege las playas, los barcos y sus puntos.
+            vec2 wind=vec2(.005,-.0017)*veilTime;
+            float wisp=texture2D(veilMap,p*vec2(.054,.096)+wind).r;
+            float reach=radius+3.3*(wisp-.5);
+            float fringe=smoothstep(4.65,10.8,reach)*smoothstep(.15,1.9,d);
+            vec3 silver=vec3(.73,.84,.89)*(.79+.4*wisp);
+            float density=fringe*(.095+.37*wisp*wisp)*(1.-.47*cinema);
+            sea=mix(sea,silver,density);
+            vec2 screenUV=projected.xy/projected.w*.5+.5;
+            sea=mix(sea,pearlSky(screenUV,aspect,cinema),smoothstep(8.7,21.,reach));
+          }
           if (flash[0].z > 0. && radius > 5.) {
             vec2 uv = projected.xy/projected.w*.5+.5;
             float ray = reflection(flash[0],uv,slope,swell) + reflection(flash[1],uv,slope,swell);
@@ -639,6 +710,7 @@
     zoomDistance = 0;
     finishIntro(true);
     await selectBoard(st);
+    setSeaMist(!!st.lindon);
     timers.length = anims.length = 0;
     scene.remove(robber); robber = makeRobber(); scene.add(robber);
     st0 = st;
@@ -2122,6 +2194,7 @@
     if(!tower.g.visible)return;
     const clock=reducedMotion.matches?0:t;
     const pulse=.96+.056*Math.sin(clock*2.8)+.035*Math.sin(clock*10);
+    const silver=ocean.lights.lindon.value>.5;
     const u=tower.model.material.uniforms;
     u.fade.value=f;u.time.value=clock;u.fire.value=pulse;
     tower.model.material.depthWrite=f>.96;
@@ -2130,7 +2203,14 @@
       const a=phase+clock*(back ? .11:.165);
       sp.position.set(Math.sin(a)*(back ? .78:1.55),y+.21*Math.cos(a*1.25),back?-1.35:1.35);
       sp.scale.set(width,back?width*.87:1.8+.4*Math.sin(a),1);
-      sp.material.opacity=f*(back ? .32*pulse:.69);
+      if (silver && !back) {
+        // Velos finos frente a la piedra, por debajo del iris y el haz.
+        sp.position.x*=1.56;
+        sp.position.y+=.63;
+        sp.scale.x*=1.42;
+        sp.scale.y*=1.24;
+      }
+      sp.material.opacity=f*(back ? .32*pulse : silver ? .19 : .69);
       sp.material.rotation=.086*Math.cos(a);
     }
     eye.halo.material.opacity=.29*pulse*f;
@@ -2434,6 +2514,7 @@
     const yaw = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
     pieceG.children.forEach(o => { const b = o.userData.banner; if (b) b.rotation.y = yaw - o.rotation.y; });
     seaTime.value = simTime;
+    ocean.lights.veilTime.value=reducedMotion.matches ? 0 : simTime;
     pulses.forEach(p => {
       if (p.boat) {
         const hull = p.anchor || p.boat;

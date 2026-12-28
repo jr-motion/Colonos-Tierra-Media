@@ -1,5 +1,11 @@
 # Técnico
 
+## Bruma ambiental de Lindon (28-12-2026)
+
+En `js/scene.js`, `setSeaMist` sigue a la selección de tablero. El mar y el cielo comparten una textura periódica de 128 × 128 creada al entrar en Lindon. El agua interpola hacia el mismo cielo en coordenadas de pantalla antes de desvanecerse. La profundidad limita el velo cerca de las playas. El reloj se detiene en pausa y el movimiento reducido fija el viento. Se reutilizan los planos de humo de la torre. El descubrimiento de las islas sigue en `js/bruma.js`.
+
+`node tests/velo.cjs vendor/three.min.js` comprueba la reutilización de textura y planos, el contraluz, el movimiento reducido y el regreso al clásico. Pasaron las siete pruebas de escena y las 360 simulaciones con Lindon y Aliados. Se verificó la compilación y el enlace del cielo y del agua en Mesa GLES, incluida la introducción. Queda la revisión visual en Safari.
+
 ## Exploración de Lindon (28-12-2026)
 
 Las partidas nuevas del escenario incluyen `st.exploration`. `Rules.exploration(st,id)` devuelve 0, 1 o 2 a partir de los tramos guardados en `st.r`. El estado 2 es también el valor para mapas antiguos. `Rules.hidden(st,hi)` protege la selección del Nazgûl, la evaluación de la IA y los efectos de producción. El evento `discover` solo se emite la primera vez por isla.

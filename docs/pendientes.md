@@ -2,6 +2,8 @@
 
 ## Ahora
 
+- [x] Extender la bruma fina de Lindon por todo el horizonte y el pie de la torre. Mantener el Ojo visible y el ambiente original al cambiar al clásico.
+- [ ] Revisar en Safari de iPhone y iPad el contraste del Ojo y del texto al girar y acercar la cámara, la continuidad del horizonte tras explorar las dos islas y la fluidez en ambas calidades. El navegador de pruebas no pudo iniciar WebGL.
 - [x] Los Puertos Grises · Niebla blanca de exploración, dos etapas, reparto variable, descubrimiento común, IA y guía interactiva sin guardado.
 - [ ] En Safari de iPhone y iPad comprobar `?lindon=1` en ambas orientaciones y calidades. Revisar la silueta desde el mar, las rutas doradas y el fundido junto al segundo barco. En una partida nueva, guardar después del primero y continuar. Las partidas anteriores conservan las islas visibles.
 - [x] Activar el suavizado de contornos de la capa de dados y aumentar la resolución en móvil.

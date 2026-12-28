@@ -1,5 +1,9 @@
 # Decisiones
 
+## Dos densidades de bruma en Lindon (28-12-2026)
+
+El velo fino permanece al completar las travesías para dar continuidad al paisaje. Solo los bancos densos comunican el progreso de exploración. Así se distingue de un vistazo qué terreno falta por descubrir. El cambio se limita a Lindon y no modifica las reglas ni los guardados.
+
 ## Lindon y la niebla blanca (28-12-2026)
 
 En las partidas nuevas de Lindon la exploración es común. La primera salida hacia una isla deja entrever su playa. La primera travesía completa revela las tres regiones a todos, independientemente del reino que llegue. Se evita que una colonia rival produzca recursos desde un lugar invisible. El punto adicional sigue vinculado al primer poblado de cada reino en cada isla. Al llegar en barco aún hay que pagar el poblado.
