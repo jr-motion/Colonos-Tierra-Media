@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#081319">
+<title>El Mazo de Presagios · Colonos de la Tierra Media</title>
+<link rel="icon" href="assets/ui/colonos-64.png">
+<link rel="stylesheet" href="partida.css">
+<style>
+@font-face{font-family:Cinzel;src:url(fonts/cinzel-Cinzel.ttf)}
+@font-face{font-family:EBG;src:url(assets/ui/inicio/ebgaramond.woff)}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#081319;color:#fff4d5;font:18px EBG,Georgia,serif;text-align:center}
+main,main canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+[hidden]{display:none!important}
+header,footer{position:absolute;left:0;right:0;pointer-events:none}
+header{top:0;padding:calc(12px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 30px max(12px,env(safe-area-inset-left));display:flex;justify-content:space-between;background:linear-gradient(#03091396,transparent)}
+button,select{pointer-events:auto;font:inherit;min-height:44px;touch-action:manipulation;color:#f4dfb6;cursor:pointer;border:0;background:transparent}
+button:focus-visible,select:focus-visible{outline:2px solid white;outline-offset:2px}
+.group,nav{pointer-events:auto;background:linear-gradient(#17252bf5,#070e15f7);border:1px solid #d5b46d99;box-shadow:0 3px 14px #0005,inset 0 0 0 3px #040b1188;border-radius:11px;display:flex;align-items:center;padding:3px}
+.group button{padding:0 12px;border-radius:7px;font-size:16px}
+.group button[aria-pressed=true]{color:#ffdf94;background:#dfb46b22;box-shadow:inset 0 0 0 1px #e6c2736e}
+label{position:relative}
+label:after{content:'';position:absolute;right:11px;top:17px;width:7px;height:7px;border:solid #d2b279;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
+select{appearance:none;-webkit-appearance:none;padding:0 26px 0 10px;font-size:16px}
+option{background:#101a21}
+svg{display:block;width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#sound{min-width:44px;padding:0 9px}
+#sound[aria-pressed=true] .mute,#sound[aria-pressed=false] .waves{display:none}
+footer{bottom:0;padding:54px 7px calc(13px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#071018b0 32%,#030911ef);text-shadow:0 2px 6px #000}
+h1,h2{font-family:Cinzel,Georgia,serif;font-weight:600;margin:0}
+h1{font-size:.75rem;letter-spacing:.21em;color:#ffdd9c;display:flex;gap:12px;align-items:center;justify-content:center}
+h1:before,h1:after{content:'';height:1px;width:min(11vw,90px);background:linear-gradient(90deg,transparent,#e6c47b)}
+h1:after{transform:rotate(180deg)}
+h2{font-size:clamp(20px,5.6vw,32px);line-height:1.25;margin:6px auto 13px}
+nav{margin:auto;width:min(820px,100%);display:grid;grid-template-columns:repeat(7,1fr);padding:4px}
+nav button{padding:7px 0 5px;display:grid;justify-items:center;gap:4px;border-radius:7px;font-size:16px}
+nav button svg{height:30px;width:30px}
+nav button[aria-pressed=true]{color:#2e1b06;background:linear-gradient(#fff0b8,#dcad57);box-shadow:inset 0 0 0 1px #ffe4a8,0 0 13px #f7b84a38}
+#status{position:absolute;top:45%;width:100%;padding:0 10%;color:#e8c788}
+#status img{display:block;width:48px;margin:0 auto 15px}
+#hint{pointer-events:none;position:absolute;top:calc(77px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);white-space:nowrap;animation:fade 4.8s both;padding:6px 12px;background:#050d16c7;border-radius:20px;font-size:16px}
+@keyframes fade{0%,74%{opacity:1}100%{opacity:0}}
+@media(max-width:620px){nav span{display:none}nav button svg{width:26px;height:26px}}
+@media(max-width:370px){header{padding-left:5px;padding-right:5px}.group button{padding:0 6px}select{max-width:94px}}
+@media(max-height:540px){h1,#hint,nav span{display:none}h2{font-size:18px;margin:0 0 4px}header{padding-top:max(4px,env(safe-area-inset-top))}footer{padding:20px 8% max(4px,env(safe-area-inset-bottom))}nav{width:min(490px,100%)}nav button svg{height:24px;width:24px}}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Maqueta 3D del tablero. Arrastra para girar y pellizca para acercar."></main>
+<div id="status" role="status"><img src="assets/ui/inicio/barad-dur.webp" alt="">Preparando la Tierra Media…</div>
+<header hidden>
+  <div class="group" role="group" aria-label="Encuadre">
+    <button id="horizon" aria-pressed="true">Horizonte</button><button id="board" aria-pressed="false">Tablero</button>
+  </div>
+  <div class="group">
+    <label><select id="map" aria-label="Escenario">
+      <option value="clasico">Clásico</option><option value="aliados">Aliados</option><option value="lindon">Lindon</option><option value="umbar">Umbar</option>
+    </select></label>
+    <button id="sound" aria-label="Sonido de truenos" aria-pressed="true" title="Truenos">
+      <svg viewBox="0 0 32 32"><path d="M4 13h5l7-6v18l-7-6H4z"/><path class="waves" d="M20 11q5 5 0 10m4-14q9 9 0 18"/><path class="mute" d="m21 13 6 6m-6 0 6-6"/></svg>
+    </button>
+  </div>
+</header>
+<div id="hint" hidden>Arrastra para girar · Pellizca para acercar</div>
+<footer hidden>
+  <h1>El Mazo de Presagios</h1>
+  <h2 aria-live="polite">Primavera</h2>
+  <nav aria-label="Ambientes"></nav>
+</footer>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="vendor/cannon.min.js"></script>
+<script src="js/rules.js?v=umbar21"></script>
+<script src="js/sfx.js?v=tormenta1"></script>
+<script src="js/terrenos.js"></script>
+<script src="js/rebano.js?v=bruma4"></script>
+<script src="js/bruma.js?v=bruma4"></script>
+<script src="js/scene.js?v=presagios1"></script>
+<script src="js/mirada.js"></script>
+<script src="js/despertar.js?v=umbar21"></script>
+<script src="js/clima.js?v=1"></script>
+<script src="js/presagios.js?v=1"></script>
+</body>
+</html>

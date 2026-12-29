@@ -33,6 +33,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
+| 29-12-2026 | Codex | DLC IV · El Mazo de Presagios, fase 1. Siete ambientes visuales y visor de climatología sobre el tablero real. |
 | 28-12-2026 | Codex | Umbar · Selección guiada de barcos, confirmación de destino y fondeaderos separados. |
 | 28-12-2026 | Codex | Corrección del bloqueo de precarga del mithril y prueba de arranque. |
 | 28-12-2026 | Codex | Los Puertos Grises · El paso de Umbar, exploración por loseta, flota móvil y corsario. |
