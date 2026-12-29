@@ -1,5 +1,11 @@
 # Arte del juego
 
+## El Mazo de Presagios · Cartas (30-12-2026)
+
+Las quince ilustraciones de Juanlu están adaptadas en `assets/cards/presagios/`. Los anversos usan WebP de 780 × 1200 y el reverso de 910 × 1400 conserva el astrolabio y la ornamentación de origen. El brillo en diagonal pasa por el dorado durante la entrada.
+
+El anverso lleva una filigrana vectorial común (`marco.svg`) con hojas simétricas, doble filete y un remate central. El título en Cinzel se superpone sobre un degradado inferior. Las partículas alrededor de la carta toman el color y el movimiento del motivo. Con movimiento reducido se muestra solo el anverso con un fundido.
+
 ## El Mazo de Presagios · Climatología (29-12-2026)
 
 Desde arriba, la nieve deja zonas amplias de color sobre cultivos, pastos, colinas y bosques. En las cumbres se conserva una capa más blanca. El cambio es gradual al girar y acercar la cámara.

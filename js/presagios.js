@@ -84,6 +84,13 @@
       portrait=camera.aspect<.8;
       for(const id of shots)if($(id).getAttribute('aria-pressed')==='true')frame(id);
     });
+    function setWeather(name){
+      engine.select(name);
+      const i=Presagios.names.indexOf(name);
+      $('h2').textContent=labels[i];
+      buttons.forEach((el,k)=>el.setAttribute('aria-pressed',String(i===k)));
+      $('#hint').hidden=true;
+    }
     const buttons=Presagios.names.map((name,i)=>{
       const b=document.createElement('button');
       b.title=labels[i];
@@ -92,14 +99,12 @@
         (['Mordor','Valinor'][i-5]||labels[i])+'</span>';
       b.onclick=()=>{
         Sfx.unlock();
-        engine.select(name);
-        $('h2').textContent=labels[i];
-        buttons.forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
-        $('#hint').hidden=true;
+        setWeather(name);
       };
       $('nav').append(b);
       return b;
     });
+    const deck=Mazo.mount(setWeather,query.get('carta'));
     const first=Presagios.names.indexOf(initial);
     buttons.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===first)));
     $('h2').textContent=labels[first];
@@ -108,6 +113,7 @@
       e.currentTarget.setAttribute('aria-pressed',String(Sfx.on));
     };
     map.onchange=()=>{
+      query.set('carta',deck.selected());
       query.set('mapa',map.value);
       query.set('clima',Presagios.names[buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true')]);
       if($('#shire').getAttribute('aria-pressed')==='true')query.set('plano','comarca');
@@ -122,6 +128,9 @@
   }
   start().catch(error=>{
     console.error(error);
-    $('#status').textContent='No se ha podido iniciar la vista 3D. '+error.message;
+    $('#status').textContent='Tablero 3D no disponible. Puedes ver las cartas sin climatología.';
+    document.body.classList.add('cards-only');
+    Mazo.mount(null,query.get('carta'));
+    $('footer').hidden=false;
   });
 })();

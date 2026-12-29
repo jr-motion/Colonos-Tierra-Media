@@ -48,6 +48,7 @@ nav button[aria-pressed=true]{color:#2e1b06;background:linear-gradient(#fff0b8,#
 @media(max-width:470px){header{padding-left:6px;padding-right:6px}.group button{padding:0 7px}select{padding-left:5px;width:81px}}
 @media(max-width:365px){.group button{padding:0 4px;font-size:15px}select{width:72px}#sound{min-width:36px;padding:0 4px}}
 </style>
+<link rel="stylesheet" href="mazo.css?v=1">
 </head>
 <body>
 <main id="stage" aria-label="Maqueta 3D del tablero. Arrastra para girar y pellizca para acercar."></main>
@@ -68,9 +69,38 @@ nav button[aria-pressed=true]{color:#2e1b06;background:linear-gradient(#fff0b8,#
 <div id="hint" hidden>Arrastra para girar · Pellizca para acercar</div>
 <footer hidden>
   <h1>El Mazo de Presagios</h1>
+  <div id="deck">
+    <button id="previous" aria-label="Carta anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <label class="picker">
+      <small id="kind"></small>
+      <span id="selection"></span>
+      <select id="card" aria-label="Elegir presagio"></select>
+    </label>
+    <button id="next" aria-label="Carta siguiente"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button id="reveal"><img alt="" src="assets/cards/presagios/reverso.webp">Revelar</button>
+  </div>
+  <div id="deck-error" role="alert" hidden></div>
   <h2 aria-live="polite">Primavera</h2>
   <nav aria-label="Ambientes"></nav>
 </footer>
+<dialog id="vision" aria-labelledby="inscription">
+  <button id="skip" aria-label="Saltar revelación" autofocus>
+    <span id="aura"></span>
+    <span id="motes" aria-hidden="true"></span>
+    <span id="sleeve">
+      <span id="turn">
+        <span class="side back"><img alt="" src="assets/cards/presagios/reverso.webp"><i></i></span>
+        <span class="side front">
+          <img id="painting" alt="">
+          <span id="inscription"></span>
+          <img class="filigree" alt="" src="assets/cards/presagios/marco.svg">
+          <i></i>
+        </span>
+      </span>
+    </span>
+    <span class="skip-label">Toca para saltar</span>
+  </button>
+</dialog>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
@@ -84,6 +114,7 @@ nav button[aria-pressed=true]{color:#2e1b06;background:linear-gradient(#fff0b8,#
 <script src="js/mirada.js"></script>
 <script src="js/despertar.js?v=umbar21"></script>
 <script src="js/clima.js?v=3"></script>
-<script src="js/presagios.js?v=2"></script>
+<script src="js/mazo.js?v=1"></script>
+<script src="js/presagios.js?v=3"></script>
 </body>
 </html>

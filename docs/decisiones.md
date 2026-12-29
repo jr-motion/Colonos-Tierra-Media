@@ -1,5 +1,11 @@
 # Decisiones
 
+## DLC IV · Revelación del mazo (30-12-2026)
+
+La selección y la revelación se prueban a mano en la maqueta. Las siete cartas de clima inician la transición al quedar de canto. Si se salta antes, se aplica el destino una sola vez. Los siete acontecimientos conservan el clima, incluida cualquier transición en curso. Así se puede valorar su presencia visual sin asignar efectos de juego.
+
+La ilustración queda completa y el título se compone por separado. La duración, las reglas, el equilibrio, la estrategia de la IA y la integración en partida quedan para sus fases respectivas.
+
 ## DLC IV · El Mazo de Presagios (29-12-2026)
 
 El mazo será independiente y opcional. Se conservan las tiradas actuales y su física. La frecuencia inicial propuesta es un presagio cada tres rondas completas, pendiente de la fase de reglas y equilibrio.

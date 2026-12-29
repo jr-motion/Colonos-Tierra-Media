@@ -49,8 +49,8 @@ Se activa al crear una partida contra la máquina. Cada reino tiene tres figuras
 
 Expansión opcional compatible con el clásico, Aliados y Los Puertos Grises. Los dados físicos se mantienen. El mazo independiente partirá de una revelación cada tres rondas completas.
 
-1. Climatología y estaciones en una escena de ensayo con selector manual. En pruebas.
-2. Cartas ilustradas y animación de revelación.
+1. Climatología y estaciones en una escena de ensayo con selector manual. Aprobada.
+2. Catorce cartas ilustradas y reverso común con revelación sincronizada con la climatología. En pruebas en el visor privado.
 3. Reglas, duración y equilibrio de efectos temporales sobre producción, comercio y navegación. Evitar castigos decisivos.
 4. Adaptación estratégica de la IA y simulaciones.
 5. Integración en partida, sonido ambiental y optimización.

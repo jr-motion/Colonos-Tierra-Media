@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 520 800" fill="none">
+  <defs>
+    <linearGradient id="gold" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#fff0b0"/><stop offset=".18" stop-color="#c5924d"/>
+      <stop offset=".44" stop-color="#fff3ba"/><stop offset=".73" stop-color="#cf9d55"/>
+      <stop offset="1" stop-color="#ffe9a4"/>
+    </linearGradient>
+    <g id="vine" stroke-width="1.7" stroke="url(#gold)">
+      <path d="M17 153C17 84 78 90 66 40C58 10 29 24 40 38C45 44 54 37 47 33M19 93C29 55 68 64 105 27M68 43C98 43 90 17 158 17"/>
+      <path d="M17 118C40 70 60 99 53 73C50 65 39 69 44 75M89 36Q77 16 70 30M29 80C54 44 23 55 32 31"/>
+      <path fill="url(#gold)" stroke="none" d="M22 23Q44 32 57 56Q23 46 22 23M45 99Q43 85 61 78Q60 92 45 99M20 88Q15 69 31 58Q32 78 20 88M84 53Q89 40 109 40Q100 54 84 53M113 28Q127 18 143 26Q124 34 113 28M52 56Q53 42 61 39Q65 49 52 56"/>
+    </g>
+    <g id="corner">
+      <use xlink:href="#vine"/><use xlink:href="#vine" transform="matrix(0 1 1 0 0 0)"/>
+      <path d="M25 25L50 50" stroke="#87602b"/>
+    </g>
+    <g id="crown" stroke="#f8d48c" stroke-width="1.6">
+      <path d="M174 17C216 17 243 43 260 9C277 43 304 17 346 17M230 17Q250 17 260 48Q270 17 290 17"/>
+      <path fill="#fff1bc" d="M260 19L264 28L260 37L256 28Z"/>
+    </g>
+    <g id="end">
+      <use xlink:href="#corner"/><use xlink:href="#corner" transform="translate(520) scale(-1 1)"/>
+      <use xlink:href="#crown"/>
+    </g>
+  </defs>
+  <rect x="9" y="9" width="502" height="782" rx="10" stroke="url(#gold)" stroke-width="3"/>
+  <rect x="16" y="16" width="488" height="768" rx="4" stroke="url(#gold)" stroke-width="1.4"/>
+  <use xlink:href="#end"/><use xlink:href="#end" transform="translate(0 800) scale(1 -1)"/>
+</svg>
