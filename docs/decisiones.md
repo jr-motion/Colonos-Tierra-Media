@@ -1,5 +1,15 @@
 # Decisiones
 
+## DLC IV · El Mazo de Presagios (29-12-2026)
+
+El mazo será independiente y opcional. Se conservan las tiradas actuales y su física. La frecuencia inicial propuesta es un presagio cada tres rondas completas, pendiente de la fase de reglas y equilibrio.
+
+La primera prueba en móvil confirmó buena fluidez, pero la acumulación máxima ocultaba los recursos. Se reduce la cobertura aparente en plano general y cenital para mantener la lectura estratégica sin perder el detalle del tejado de cerca.
+
+La nieve y la humedad tardan más que la luz en cambiar. El deshielo y el secado permiten leer el paso de un ambiente a otro. Solo afectan a la presentación de las losetas y se reinician al cargar otro escenario. Para limitar el coste en móvil, las gotas comparten un lote y usan las alturas del relieve calculadas al inicio.
+
+La fase 1 se limita al ensayo visual manual para comparar condiciones sobre un mismo tablero. El visor usa la escena del juego, sin iniciar turnos ni acceder a guardados. Se reutiliza el trueno de Lindon como parte de la tormenta. Se posponen las cartas, los efectos estratégicos, la IA y el resto del sonido. El juego habitual conserva su atmósfera.
+
 ## Maniobras de flota (28-12-2026)
 
 En Umbar, Barco abre Tu flota para explicar cuándo se puede construir y mover. El destino se puede cambiar antes de confirmar. Se mantienen los costes y las reglas de navegación. El ensayo ?umbar=1 incluye un barco de un turno anterior para practicar ambas maniobras.

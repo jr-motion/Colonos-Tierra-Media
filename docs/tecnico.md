@@ -1,5 +1,25 @@
 # Técnico
 
+## Presagios · Ensayo visual (29-12-2026)
+
+El uniforme `overview` combina distancia (3,8 a 11 unidades) y elevación de la cámara con interpolación suave. Modula la máscara del terreno por tipo de loseta y conserva más nieve en superficies elevadas. La opacidad de los copos baja de 0,98 a 0,50. El depósito, el deshielo y la lluvia son independientes de la cámara. `tests/presagios.cjs` comprueba encuadres cercano, general, cenital e intermedio sin perder acumulación.
+
+Para probar los depósitos desde cero, abrir `presagios.html?plano=comarca&clima=invierno` o sustituir `invierno` por `tormenta`. El plano Comarca acerca la cámara al prado central del ensayo. La pinza permite acercarse hasta 1,12 unidades.
+
+El vector `surface` conserva la nieve y el agua durante las transiciones. A pleno invierno el depósito crece 0,105 por segundo de simulación. A plena tormenta la humedad crece 0,25 por segundo. El deshielo aporta agua y el calor acelera el secado. La máscara combina inclinación, altura y dos escalas de ruido del velo. El sombreado desplaza suavemente los vértices sin editar los búferes de terreno. El acabado mojado modifica rugosidad, albedo, reflejos rasantes y ondas. El relieve procedural recibe estos cambios, con las fichas y los GLB fuera de la máscara.
+
+Se calculan alturas en una cuadrícula local de 32 × 32 por geometría y nivel de detalle al montar la escena. Parte del lote de lluvia lleva dos alturas de contacto. La misma instancia pasa de gota a salpicadura en el punto de impacto. Las ondulaciones pequeñas del material son procedurales. Las gotas lejanas son atmosféricas. No hay colisión individual con las miniaturas. La prueba de Presagios comprueba la cubierta, la continuidad del depósito, el secado y el plano cercano en los cuatro escenarios.
+
+Abrir `presagios.html` en la vista privada. Acepta `?mapa=umbar&clima=tormenta`. Los escenarios son `clasico`, `aliados`, `lindon` y `umbar`. Los dos marítimos incluyen Aliados y muestran islas ya descubiertas. Cambiar de escenario recarga la página conservando el ambiente. Cambiar de ambiente mantiene la escena y la cámara.
+
+`js/presagios.js` construye una muestra con `Rules.newGame` y `Scene3D.build`. El gancho opcional `climate` instala `js/clima.js` antes del precalentado. La prueba monta una sola escena por página y omite el contexto adicional de los dados. El juego normal no carga estos dos scripts. Antes de integrar el motor en partidas sucesivas habrá que restaurar materiales, luces y oleaje y liberar las geometrías del clima al salir.
+
+La transición dura 3,6 s de simulación. Usa siete pesos con interpolación suave desde la mezcla actual. No recompila al seleccionar. Las superficies conservan el shader del Ojo y ambos niveles de detalle. Las olas y los cascos comparten reloj y amplitud. Cielo y agua reutilizan el ruido periódico de la bruma. Las partículas usan un lote de hasta 2.688 instancias en móvil, reducido a 1.680 a escala 1×. Los cuatro haces comparten una malla. Con movimiento reducido el fundido dura 0,55 s y se desactivan partículas, descargas y truenos.
+
+`node tests/presagios.cjs` monta los cuatro escenarios a 400 × 820 con Three, GLB y controles reales, texturas y salida simuladas. Verifica los siete ambientes, interrupción del fundido, cámara, trueno, movimiento reducido y estado inalterado. También se probaron los cinco programas gráficos en Mesa GLES con renders parciales a 400 × 820 y los controles por separado a 400 × 820 y 768 × 1024. Chrome remoto no pudo crear el contexto WebGL. Queda validar la composición completa y el rendimiento en Safari.
+
+Regresión de reglas con `node tests/reinos.js 3 291226` en clásico, con `ALIADOS=1`, con `ALIADOS=1 LINDON=1` y con `ALIADOS=1 LINDON=1 UMBAR=1`. Las 1.440 partidas terminaron con 19 unidades por materia entre manos y banco. No hay reglas de clima en estas simulaciones.
+
 ## Maniobras de flota (28-12-2026)
 
 fleetTargets obtiene los orígenes y destinos de Rules.moves y Rules.legalShips. El toque elige el marcador más cercano en pantalla dentro de 26 px. Los aros reutilizan geometrías y materiales. tests/umbar.cjs comprueba los cinco fondeaderos contra todas las ubicaciones de barcos comerciales, etiquetas y tramos marítimos de ambos mapas, así como las fases de selección y el ensayo.

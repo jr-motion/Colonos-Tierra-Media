@@ -23,7 +23,7 @@
   };
   const RES_COLOR = { wood: '#2e6b33', brick: '#b8693f', sheep: '#9fd067', wheat: '#e6c24f', ore: '#9aa3ad' };
 
-  let renderer, scene, camera, controls, clock, container, hemiL;
+  let renderer, scene, camera, controls, clock, container, hemiL, rimL;
   let robberHex = -1, robberAnim = 0, robberFly = false, boardG, pieceG, spotG, fxG, robber, seaTime = { value: 0 }, sunL, shadowHex;
   const pieces = { v: {}, e: {} };
   const hexMeshes = [], hexCaps = [], hexGroups = [], tokens = [], portGroups = [];
@@ -146,7 +146,7 @@
     Object.assign(sun.shadow.camera, { left: -5.6, right: 5.6, top: 5.6, bottom: -5.6, near: 4, far: 26 });
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.012; // sin normalBias las figuras pequeñas se llenan de manchas de sombra que parecen agujeros
     scene.add(sun);
-    const rim = new T.DirectionalLight('#bdeaff', 0.37); rim.position.set(2, 4, -8); scene.add(rim);
+    rimL = new T.DirectionalLight('#bdeaff', 0.37); rimL.position.set(2, 4, -8); scene.add(rimL);
 
     boardG = new T.Group(); pieceG = new T.Group(); spotG = new T.Group(); fxG = new T.Group();
     scene.add(boardG, pieceG, spotG, fxG);
@@ -426,6 +426,7 @@
     sky.frustumCulled=false;
     sky.renderOrder=-100;
     scene.add(sky);
+    return sky;
   }
 
   // El mismo viento mueve la bruma sobre el agua y sobre la tierra.
@@ -585,7 +586,7 @@
       skyline:{value:0}, cinema:{value:0}, aspect:{value:1}, tint:{value:new T.Color()},
       flash:{value:[new T.Vector4(0,0,0,0), new T.Vector4(0,0,0,0)]}
     };
-    nightSky(lights);
+    const sky = nightSky(lights);
     const material = new T.ShaderMaterial({
       transparent: true, depthWrite: false, toneMapped: false,
       uniforms: {
@@ -740,7 +741,7 @@
     water.rotation.x = -Math.PI / 2;
     water.renderOrder = 1;
     scene.add(water);
-    return {water, bed:bedM, lights};
+    return {water, sky, bed:bedM, lights};
   }
 
   function skyEnv() {
@@ -916,6 +917,14 @@
     if (opts.sequence || opts.intro) updateTerrain(homeCam().distanceTo(new T.Vector3(0,0,.3)));
     const view = {camera, controls, homeCam, ocean, sun:sunL, hemi:hemiL, warmMeshes:[],
       hexGroups, tokens, portGroups, robber, shadowHex, morgul, eye, fxG, flock, coneShape, lowFx};
+    // Solo la página de ensayo instala el motor antes de precalentar la GPU.
+    if (opts.climate) {
+      if (!ocean.lights.veilMap.value) ocean.lights.veilMap.value=seaMistTexture();
+      if (!tower.lightning) tower.lightning=stormLight();
+      if (!tower.sheets) tower.sheets=cloudLights(ocean.lights.veilMap.value.image);
+      ocean.climate=opts.climate({...view,scene,renderer,tower,reducedMotion,seaWaves,
+        rim:rimL});
+    }
     sequence = null;
     if (opts.sequence) {
       sequence = opts.sequence(view);
@@ -1017,7 +1026,7 @@
       try {
         renderer.setViewport(0, 0, 1, 1); renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true);
         renderer.render(scene, camera);
-        prepareGlass();
+        if (!ocean.climate) prepareGlass();
       } finally {
         renderer.setViewport(vp); renderer.setScissor(sc); renderer.setScissorTest(test);
       }
@@ -2521,7 +2530,8 @@
     const progress=finale?.progress || 0;
     // Cambiar de encuadre en el punto negro del fundido, sin cruzar el tablero.
     const f=progress>.5 ? sstep(.5,.96,progress) : tower.fade*(1-sstep(0,.5,progress));
-    stormStep(dt,ocean.lights.lindon.value>.5 && f>.85 && !sequence && !finale && !reducedMotion.matches);
+    const storm=ocean.climate ? ocean.climate.storm : ocean.lights.lindon.value>.5 && f>.85;
+    stormStep(dt,storm && !sequence && !finale && !reducedMotion.matches);
     tower.g.visible=f>.01;
     if(!tower.g.visible)return;
     const clock=reducedMotion.matches?0:t;
@@ -2858,7 +2868,7 @@
     /* los estandartes se orientan hacia la cámara para que siempre se vean de frente */
     const yaw = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
     pieceG.children.forEach(o => { const b = o.userData.banner; if (b) b.rotation.y = yaw - o.rotation.y; });
-    seaTime.value = simTime;
+    seaTime.value = ocean.climate ? ocean.climate.advance(dt) : simTime;
     ocean.lights.veilTime.value=reducedMotion.matches ? 0 : simTime;
     pulses.forEach(p => {
       if(p.mine){
@@ -2869,7 +2879,7 @@
       if (p.boat) {
         const hull = p.anchor || p.boat;
         const {x,z} = hull.position;
-        hull.position.y = boatHeight(x,z,simTime);
+        hull.position.y = boatHeight(x,z,seaTime.value);
         p.boat.rotation.z = Math.sin(simTime*1.3+p.boat.userData.bob)*.067;
       }
       else if (p.sprite) { const k = 0.75 + Math.sin(t * 2.3) * 0.25 + Math.sin(t * 7.1) * 0.05, f = p.morgul && morgul ? morgul.f : 0; p.mat.opacity = Math.min(1, k + f); p.sprite.scale.setScalar((0.4 + k * 0.14) * (1 + f * 1.6)); }
@@ -2903,8 +2913,9 @@
       if (aim) eye.radius = eye.r * .96;
     }
     if (!finale) controls.update();
-    if (!sequence && !finale && controls.enabled) approach();
+    if (!sequence && !finale && controls.enabled && !ocean.climate) approach();
     else zoomDistance=0;
+    if (ocean.climate) ocean.climate.focus();
     if(!finale)towerStep(t, dt);
     for (let i=0;i<mistBanks.length;i++) {
       const cover=mistBanks[i].update(dt,reducedMotion.matches);
@@ -2912,6 +2923,7 @@
       else ocean.bed.userData.cover.setComponent(i,cover);
     }
     { const cd = camera.position.distanceTo(controls.target); updateTerrain(cd); scene.fog.near = Math.max(25, cd + 8); scene.fog.far = Math.max(44, cd + 26); }
+    if (ocean.climate) ocean.climate.light();
     if (sequence) sequence(dt,fine,t);
     seaView();
     if(finale)towerStep(t, dt);

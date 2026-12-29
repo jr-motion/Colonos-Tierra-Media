@@ -21,7 +21,7 @@ Todas son opcionales: el juego base sigue siendo el Catan base exacto (ver `deci
 | 1 | Aliados de la Tierra Media | Helpers of Catan | Bajo | Implementada en local |
 | 2 | Ampliación 5-6 jugadores | Ampliación 5-6 | Bajo | Idea |
 | 3 | Los Puertos Grises | Navegantes | Medio | Lindon y Umbar en local |
-| 4 | Mazo de Presagios (variante) | Mazo de eventos | Bajo | Idea, en duda |
+| 4 | El Mazo de Presagios | Acontecimientos y estaciones | Por evaluar | Fase visual en pruebas |
 | 5 | Escenarios | Mercaderes y Bárbaros | Medio por escenario | Idea |
 | 6 | Corsarios de Umbar | Exploradores y Piratas | Alto | Idea |
 | 7 | La Guerra del Anillo | Ciudades y Caballeros | Alto | Idea |
@@ -45,9 +45,15 @@ Se activa al crear una partida contra la máquina. Cada reino tiene tres figuras
 - **El paso de Umbar**. Segundo escenario con rutas conectadas, barcos móviles, elección de corsario y descubrimiento por loseta. Ensayo con `?umbar=1`. Ambos escenarios incluyen mithril y victoria a 14 puntos en partidas nuevas.
 - **Ideas para después**. Otros archipiélagos, campañas y misiones navales. El modo online sigue fuera de esta fase.
 
-### 4. Mazo de Presagios (variante)
-- **Qué es**: 36 cartas en lugar de los dados, con las proporciones exactas del 2 al 12 y un evento temático en algunas (tormenta en el Anduin, fiesta en la Comarca…). Menos rachas de suerte.
-- **En duda**: sustituye a los dados con física. Solo como opción en Ajustes.
+### 4. El Mazo de Presagios
+
+Expansión opcional compatible con el clásico, Aliados y Los Puertos Grises. Los dados físicos se mantienen. El mazo independiente partirá de una revelación cada tres rondas completas.
+
+1. Climatología y estaciones en una escena de ensayo con selector manual. En pruebas.
+2. Cartas ilustradas y animación de revelación.
+3. Reglas, duración y equilibrio de efectos temporales sobre producción, comercio y navegación. Evitar castigos decisivos.
+4. Adaptación estratégica de la IA y simulaciones.
+5. Integración en partida, sonido ambiental y optimización.
 
 ### 5. Escenarios (Mercaderes y Bárbaros)
 - **El Viaje del Anillo** (propuesta 17-12-2026): la Comunidad avanza por una pista de ~12 casillas (Comarca → Rivendel → Moria → Lothlórien → Rohan → Cirith Ungol → Monte del Destino). En tu turno puedes pagar provisiones (trigo + lana, o un set por casilla) para que avance; cada aportación da una ficha de Ayuda. El Ojo avanza en una pista paralela con cada 7. Si la Comunidad llega primero, la partida acaba: +2 PV a quien más ayudó y gana quien tenga más PV. Si el Ojo la alcanza: la Comunidad retrocede y quien menos ayudó pierde una ciudad (vuelve a poblado). Algunas casillas tienen evento (Moria: nadie produce mineral un turno). Riesgo: que todos esperen a que paguen los demás; lo frena el premio en PV y el castigo.
@@ -77,4 +83,4 @@ Se activa al crear una partida contra la máquina. Cada reino tiene tres figuras
 - **Riesgo**: es semicooperativa y se puede perder entre todos, así que la IA tiene que colaborar contra la Sombra y a la vez competir. Es lo más difícil de todo el proyecto.
 
 ## Decisiones tomadas
-- (ninguna todavía)
+- 29-12-2026 · Los presagios acompañan a los dados y conservan su física.
