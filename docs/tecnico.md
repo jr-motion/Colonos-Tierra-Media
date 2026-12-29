@@ -1,5 +1,13 @@
 # Técnico
 
+## Presagios · Visor de cartas (30-12-2026)
+
+Abrir `presagios.html`, elegir por título o flechas y pulsar Revelar. La selección inicial es Caradhras sobre primavera. Se pueden combinar parámetros como `?mapa=umbar&clima=otono&carta=belegaer`. Los controles inferiores siguen cambiando el ambiente directamente. Si falla el arranque 3D, se indica la limitación y se puede revisar el mazo sin clima.
+
+`js/mazo.js` y `mazo.css` se cargan solo en la maqueta. Se decodifican el anverso seleccionado, el reverso y el marco antes de abrir el diálogo. La animación usa Web Animations, perspectiva CSS y el tiempo del fundido como reloj. A los 1200 ms del giro se llama al mismo selector de clima que usan los controles. El diálogo se cierra a los 4100 ms y la transición ambiental continúa en escena. Con movimiento reducido, el clima empieza de inmediato y el fundido dura 2500 ms. Al ocultar la página se pausan las animaciones. Tocar o pulsar Escape cierra la vista y elimina las partículas.
+
+`node tests/presagios.cjs` prueba las catorce selecciones en cuatro escenarios con reloj y salida gráfica simulados. Comprueba el clima antes y después del giro, los saltos, la limpieza, el movimiento reducido y el estado de la partida. Los catorce encuadres se han revisado en navegador a 400 × 820 y 768 × 1024 sin WebGL. Juanlu validó en iPhone el funcionamiento, el diseño y la animación el 30-12-2026. Queda la prueba en iPad.
+
 ## Presagios · Ensayo visual (29-12-2026)
 
 El uniforme `overview` combina distancia (3,8 a 11 unidades) y elevación de la cámara con interpolación suave. Modula la máscara del terreno por tipo de loseta y conserva más nieve en superficies elevadas. La opacidad de los copos baja de 0,98 a 0,50. El depósito, el deshielo y la lluvia son independientes de la cámara. `tests/presagios.cjs` comprueba encuadres cercano, general, cenital e intermedio sin perder acumulación.

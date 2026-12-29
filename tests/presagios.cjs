@@ -14,7 +14,10 @@ const pixels=(w,h)=>({data:new Uint8ClampedArray(w*h*4)});
 function element(){
   return {
     style:{setProperty:noop},clientWidth:400,clientHeight:820,addEventListener:noop,removeEventListener:noop,
-    classList:{toggle:noop,remove:noop},lastChild:{},children:[],
+    classList:{toggle:noop,remove:noop,add:noop},
+    showModal(){this.open=true},close(){this.open=false},focus:noop,decode:async()=>{},
+    replaceChildren(...items){this.children=items},
+    animate(){return this.motion={currentTime:0,cancel:noop,pause:noop,play:noop}},lastChild:{},children:[],
     getContext:()=>new Proxy({
       createImageData:pixels,getImageData:(x,y,w,h)=>pixels(w,h),
       createLinearGradient:gradient,createRadialGradient:gradient,measureText:()=>({width:38})
@@ -24,8 +27,8 @@ function element(){
   };
 }
 Object.assign(global,{
-  window:global,self:global,requestAnimationFrame:setImmediate,addEventListener:noop,
-  document:{body:element(),createElement:element,createElementNS:element,addEventListener:noop,
+  Option:class {constructor(title,id){this.value=id;this.text=title}},window:global,self:global,requestAnimationFrame:setImmediate,addEventListener:noop,
+  document:{removeEventListener:noop,body:element(),createElement:element,createElementNS:element,addEventListener:noop,
     querySelector(q){return els[q]??=element()}},
   screen:{width:400,height:820},devicePixelRatio:3,
   matchMedia:q=>q.includes('reduced')?reduced:{matches:true},
@@ -55,12 +58,12 @@ T.GLTFLoader.prototype.load=function(path,done){
   const bytes=fs.readFileSync(path);
   this.parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'',done,err=>{throw err});
 };
-for(const id of ['rules','terrenos','rebano','bruma','scene','mirada','despertar','clima'])run('js/'+id+'.js');
+for(const id of ['rules','terrenos','rebano','bruma','scene','mirada','despertar','clima','mazo'])run('js/'+id+'.js');
 const create=Presagios.create;
 Presagios.create=(v,st,n)=>{view=v;state=st;return create(v,st,n)};
 run('js/presagios.js');
 const start=Date.now();
-function test(){
+async function test(){
   if(!draw){
     if(Date.now()-start>20000||els['#status']?.textContent)throw Error(els['#status']?.textContent||'timeout');
     return setImmediate(test);
@@ -147,8 +150,45 @@ function test(){
   assert(view.camera.position.distanceTo(camera)>1);
   els['#horizon'].onclick();draw();
   assert(view.camera.position.distanceTo(camera)<1e-6);
+  // Simular el reloj del compositor y observar el estado real de los materiales.
+  let tick;
+  global.requestAnimationFrame=f=>{tick=f;return 1};
+  global.cancelAnimationFrame=()=>{tick=null};
+  const select=els['#card'],dialog=els['#vision'],skip=document.querySelector('#skip');
+  const options=select.children.flatMap(group=>group.children);
+  assert.equal(options.length,14);
+  assert.equal(new Set(options.map(o=>o.value)).size,14);
+  assert.equal(select.value,'caradhras');
+  const current=()=>buttons.findIndex(b=>b['aria-pressed']==='true');
+  const choose=async i=>{
+    select.selectedIndex=i;select.onchange();
+    assert(fs.existsSync(els['#painting'].src));
+    await els['#reveal'].onclick();
+    assert(dialog.open);
+    assert.equal(els['#inscription'].children.map(c=>c.textContent).join(' '),options[i].text);
+  };
+  const time=t=>{skip.motion.currentTime=t;tick()};
+  reduced.matches=false;
+  for(let i=0;i<14;i++){
+    const prev=current();
+    await choose(i);
+    time(1199);draw();assert.equal(current(),prev);
+    time(1200);draw();
+    assert.equal(current(),i<7?i:prev);
+    for(let j=0;j<90;j++)draw();
+    assert.equal(weights()[current()],1);
+    time(4100);
+    assert(!dialog.open&&!tick);
+    assert.equal(els['#motes'].children.length,0);
+  }
+  await choose(3);skip.onclick();
+  assert.equal(current(),3);assert(!tick);
+  await choose(10);skip.onclick();assert.equal(current(),3);
+  reduced.matches=true;
+  await choose(1);assert.equal(current(),1);assert.equal(els['#motes'].children.length,0);
+  time(2500);assert(!dialog.open);
   assert.equal(JSON.stringify(state),original);
   assert.equal(board.children.length,before);
-  console.log(mode,view.hexGroups.length,'regiones · siete ambientes, transición, cámara y movimiento reducido OK');
+  console.log(mode,view.hexGroups.length,'regiones · siete ambientes, transición, cámara y movimiento reducido y 14 presagios OK');
 }
 setImmediate(test);
