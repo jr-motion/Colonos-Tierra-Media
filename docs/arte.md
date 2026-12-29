@@ -1,5 +1,13 @@
 # Arte del juego
 
+## Maniobras de flota (28-12-2026)
+
+Un aro azul destaca los barcos propios disponibles sin añadir otra miniatura. Los destinos usan siluetas doradas y el elegido pasa a tener un aro verde. El corsario espera al noroeste en mar abierto, separado de los barcos de comercio.
+
+## El paso de Umbar (28-12-2026)
+
+Barco original del usuario en assets/originales/umbar.glb (18.936 triángulos). Copia para el tablero en assets/models/umbar.glb, reducida con Blender a 9.846 triángulos con sus tres imágenes. El casco sigue el oleaje, aparece en el sector elegido y la ruta bloqueada se marca en rojo. Carga exclusiva del escenario de Umbar.
+
 ## Aliados sobre el tablero (28-12-2026)
 
 La pieza entra desde abajo con giro corto, luz de contorno de facción y doce motas. El tablero conserva el movimiento tras un desenfoque de 6 px. Nombre y poder acompañan a la figura. Tras 1,72 s se recupera el foco en 0,26 s. Con movimiento reducido se muestra una pose fija.

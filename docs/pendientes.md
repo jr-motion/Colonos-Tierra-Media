@@ -2,8 +2,15 @@
 
 ## Ahora
 
+- [x] Separar el corsario de puertos y flotas y distinguir origen, destinos y confirmación de maniobras.
+- [ ] En iPhone e iPad, comprobar la lectura de los aros y de los rótulos al girar y acercar la cámara, especialmente en el puerto 3:1.
+
 - [x] Excluir el modelo de mithril de la precarga procedural y probar las nueve tareas.
 - [ ] Verificar en Safari de iPhone el acceso al menú y el inicio de Lindon tras cambiar la versión de app.js.
+
+- [x] Primera versión de El paso de Umbar con rutas enlazadas, bloqueo, robo, movimiento, barcos gratuitos, niebla por loseta y premio de exploración.
+- [ ] Validar ?umbar=1 y partidas completas en Safari de iPhone y iPad. Comprobar escala del casco, visibilidad del bloqueo, selección de barcos en extremos, cámara y bruma sobre el canal. La prueba automática no incluye la composición final de WebGL.
+- [ ] Medir el uso de los desvíos y el equilibrio de los cuatro sectores en partidas humanas antes de ampliar el archipiélago.
 
 - [x] Mostrar la figura del aliado sobre el tablero activo con giro y fundido.
 - [ ] Revisar ?aliados=1 y una activación real en Safari de iPhone y iPad. Comprobar primera carga, fluidez, desenfoque, salto y retorno al turno. El navegador de pruebas pidió autenticación y no se validó visualmente.

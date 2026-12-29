@@ -1,8 +1,18 @@
 # Decisiones
 
+## Maniobras de flota (28-12-2026)
+
+En Umbar, Barco abre Tu flota para explicar cuándo se puede construir y mover. El destino se puede cambiar antes de confirmar. Se mantienen los costes y las reglas de navegación. El ensayo ?umbar=1 incluye un barco de un turno anterior para practicar ambas maniobras.
+
 ## Arranque con mithril (28-12-2026)
 
 Mantener la mina en el catálogo de nombres para el Nazgûl. Excluirla de la generación de terrenos y de las ilustraciones personalizables porque utiliza un modelo independiente.
+
+## El paso de Umbar (28-12-2026)
+
+Se conserva Las costas de Lindon como primer escenario. El paso de Umbar es una variante local a 14 puntos con red de navegación por tramos conectados y hasta 15 barcos por reino. Una posición del fondo al norte o al sur es mar y hay una mina de mithril en cada costa. El primer jugador que alcanza una región por camino o barco descubre la loseta para todos y cobra una materia disponible del tipo correspondiente. El mar no da cartas. La exploración persiste al mover una nave.
+
+Una vez por turno se puede trasladar un barco anterior con un extremo abierto. Los caminos gratuitos permiten barcos. El 7 y el caballero permiten elegir entre el Nazgûl y el corsario. El corsario bloquea uno de cuatro sectores para construir y trasladar barcos, conserva las rutas existentes y puede robar a una flota rival en ese sector. El escudo de Aliados sigue protegiendo del robo. Se ha optado por sectores para facilitar la selección en móvil.
 
 ## Aliados sobre el tablero (28-12-2026)
 
