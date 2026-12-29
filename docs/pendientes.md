@@ -3,7 +3,8 @@
 ## Ahora
 
 - [x] DLC IV · Fase 2 en `presagios.html`. Catorce anversos, reverso común, marco élfico, giro y sincronización con el clima. Se puede saltar con un toque.
-- [ ] En Safari de iPhone y iPad comprobar la composición 3D completa y la fluidez al encadenar Caradhras, Belegaer y los corsarios de Umbar. Verificar el giro de canto, la vuelta al tablero y el salto antes de la revelación. El navegador remoto no admite WebGL.
+- [x] Juanlu validó en iPhone el funcionamiento, el diseño y la animación de las cartas el 30-12-2026.
+- [ ] En Safari de iPad comprobar la composición 3D completa y la fluidez al encadenar Caradhras, Belegaer y los corsarios de Umbar. Verificar el giro de canto, la vuelta al tablero y el salto antes de la revelación. El navegador remoto no admite WebGL.
 
 - [x] Conservar los colores de las regiones al nevar en vista general sin vaciar el depósito de nieve al acercar la cámara.
 - [ ] En Safari, comprobar la distinción de cultivos, pastos y bosques con nieve máxima desde Tablero tras 12 s. La fluidez anterior fue buena en la prueba del usuario.

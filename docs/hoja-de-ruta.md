@@ -21,7 +21,7 @@ Todas son opcionales: el juego base sigue siendo el Catan base exacto (ver `deci
 | 1 | Aliados de la Tierra Media | Helpers of Catan | Bajo | Implementada en local |
 | 2 | Ampliación 5-6 jugadores | Ampliación 5-6 | Bajo | Idea |
 | 3 | Los Puertos Grises | Navegantes | Medio | Lindon y Umbar en local |
-| 4 | El Mazo de Presagios | Acontecimientos y estaciones | Por evaluar | Fase visual en pruebas |
+| 4 | El Mazo de Presagios | Acontecimientos y estaciones | Por evaluar | Fases 1 y 2 aprobadas |
 | 5 | Escenarios | Mercaderes y Bárbaros | Medio por escenario | Idea |
 | 6 | Corsarios de Umbar | Exploradores y Piratas | Alto | Idea |
 | 7 | La Guerra del Anillo | Ciudades y Caballeros | Alto | Idea |
@@ -50,7 +50,7 @@ Se activa al crear una partida contra la máquina. Cada reino tiene tres figuras
 Expansión opcional compatible con el clásico, Aliados y Los Puertos Grises. Los dados físicos se mantienen. El mazo independiente partirá de una revelación cada tres rondas completas.
 
 1. Climatología y estaciones en una escena de ensayo con selector manual. Aprobada.
-2. Catorce cartas ilustradas y reverso común con revelación sincronizada con la climatología. En pruebas en el visor privado.
+2. Catorce cartas ilustradas y reverso común con revelación sincronizada con la climatología. Fase visual aprobada en iPhone.
 3. Reglas, duración y equilibrio de efectos temporales sobre producción, comercio y navegación. Evitar castigos decisivos.
 4. Adaptación estratégica de la IA y simulaciones.
 5. Integración en partida, sonido ambiental y optimización.
