@@ -50,9 +50,16 @@
     await S.build(st,{resume:true,climate:v=>{view=v;return engine=Presagios.create(v,st,initial);}});
     const [camera,controls]=S.cam();
     controls.maxPolarAngle=1.43;
-    controls.minDistance=3.25;
-    function frame(wide){
-      if(wide){
+    controls.minDistance=1.12;
+    const shots=['#board','#horizon','#shire'];
+    function frame(shot){
+      if(shot==='#shire'){
+        const tile=view.hexGroups[9].position;
+        const d=camera.aspect<.8?1.99:1.75;
+        controls.target.set(tile.x-.055,.42,tile.z-.125);
+        camera.position.copy(controls.target).add(new THREE.Vector3(.22,.51,.86).normalize().multiplyScalar(d));
+        controls.update();
+      }else if(shot==='#board'){
         controls.target.set(0,0,.3);
         camera.position.copy(view.homeCam());
         controls.update();
@@ -63,22 +70,19 @@
         camera.position.set(0,portrait?4.22:4.92,portrait?11.2:14.6);
         controls.update();
       }
-      $('#board').setAttribute('aria-pressed',String(wide));
-      $('#horizon').setAttribute('aria-pressed',String(!wide));
+      for(const id of shots)$(id).setAttribute('aria-pressed',String(shot===id));
     }
-    $('#horizon').onclick=()=>frame(false);
-    $('#board').onclick=()=>frame(true);
-    frame(false);
+    for(const id of shots)$(id).onclick=()=>frame(id);
+    frame(query.get('plano')==='comarca'?'#shire':'#horizon');
     // Reencuadrar al girar el dispositivo sin interrumpir una órbita manual.
     controls.addEventListener('start',()=>{
-      for(const id of ['#board','#horizon'])$(id).setAttribute('aria-pressed','false');
+      for(const id of shots)$(id).setAttribute('aria-pressed','false');
     });
     let portrait=camera.aspect<.8;
     window.addEventListener('resize',()=>{
       if(portrait===(camera.aspect<.8))return;
       portrait=camera.aspect<.8;
-      if($('#board').getAttribute('aria-pressed')==='true')frame(true);
-      else if($('#horizon').getAttribute('aria-pressed')==='true')frame(false);
+      for(const id of shots)if($(id).getAttribute('aria-pressed')==='true')frame(id);
     });
     const buttons=Presagios.names.map((name,i)=>{
       const b=document.createElement('button');
@@ -106,6 +110,8 @@
     map.onchange=()=>{
       query.set('mapa',map.value);
       query.set('clima',Presagios.names[buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true')]);
+      if($('#shire').getAttribute('aria-pressed')==='true')query.set('plano','comarca');
+      else query.delete('plano');
       location.search=query;
     };
     document.addEventListener('pointerdown',()=>Sfx.unlock(),{once:true});

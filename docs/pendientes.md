@@ -3,6 +3,8 @@
 ## Ahora
 
 - [x] DLC IV · Probar siete ambientes en la maqueta 3D con transición interrumpible, cámara libre y selector de escenario en `presagios.html`.
+- [x] DLC IV · Humedad gradual, salpicaduras, acumulación de nieve y deshielo en las losetas. Encuadre Comarca para inspeccionar tejado y escalones.
+- [ ] En el plano Comarca, verificar en Safari las gotas sobre el césped y el tejado, la lectura del número y la nieve tras unos 12 s. Comprobar el secado al volver a Verano.
 - [ ] Validar en Safari de iPhone e iPad la escena completa, las pinzas, el giro, la lectura de números en invierno y Mordor, y la fluidez de tormenta y Valinor al alternar ambientes. Comprobar el trueno después de un toque.
 
 - [x] Separar el corsario de puertos y flotas y distinguir origen, destinos y confirmación de maniobras.

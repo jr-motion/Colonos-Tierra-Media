@@ -13,7 +13,7 @@ const gradient=()=>({addColorStop:noop});
 const pixels=(w,h)=>({data:new Uint8ClampedArray(w*h*4)});
 function element(){
   return {
-    style:{},clientWidth:400,clientHeight:820,addEventListener:noop,removeEventListener:noop,
+    style:{setProperty:noop},clientWidth:400,clientHeight:820,addEventListener:noop,removeEventListener:noop,
     classList:{toggle:noop,remove:noop},lastChild:{},children:[],
     getContext:()=>new Proxy({
       createImageData:pixels,getImageData:(x,y,w,h)=>pixels(w,h),
@@ -73,10 +73,25 @@ function test(){
   const u=view.ocean.water.material.uniforms;
   const weights=()=>[...u.cycle.value.toArray(),...u.omen.value.toArray()];
   const camera=view.camera.position.clone();
+  const drops=board.children.find(o=>o.geometry?.attributes.seed);
+  const hits=drops.geometry.attributes.landing;
+  const roof=[];
+  for(let i=0;i<hits.count;i++){
+    if(drops.geometry.attributes.seed.getW(i)!==6)continue;
+    assert(hits.getY(i)>.24&&hits.getW(i)>.24);
+    if(Math.hypot(hits.getX(i),hits.getZ(i))<.32&&hits.getY(i)>.5)roof.push(i);
+  }
+  assert(roof.length>0,'Faltan puntos de impacto en la cubierta');
   const colors=new Set();
   for(let i=0;i<7;i++){
     buttons[i].onclick();
-    for(let j=0;j<175;j++)draw();
+    for(let j=0;j<175;j++){
+      draw();
+      if(i===3&&j===78)assert(u.surface.value.x>0&&u.surface.value.x<.4);
+      if(i===4&&j===78)assert(u.surface.value.x>0&&u.surface.value.y>0);
+    }
+    if(i===3)assert(u.surface.value.x>.5&&u.surface.value.x<1);
+    if(i===4)assert.deepEqual(u.surface.value.toArray(),[0,1]);
     assert.equal(buttons[i]['aria-pressed'],'true');
     assert.equal(weights()[i],1);
     assert(view.camera.position.distanceTo(camera)<1e-6);
@@ -84,11 +99,27 @@ function test(){
     assert.equal(view.seaWaves[0].w>.08,i===4);
   }
   assert.equal(colors.size,7);
+  assert.deepEqual(u.surface.value.toArray(),[0,0]);
+  els['#shire'].onclick();draw();draw();
+  assert.equal(u.closeRelief.value,1);
+  assert(view.controls.getDistance()<2.1);
+  assert(view.controls.target.distanceTo(view.hexGroups[9].position)<.5);
+  buttons[3].onclick();
+  for(let i=0;i<270;i++)draw();
+  assert.equal(u.surface.value.x,1);
+  const layer=u.surface.value.clone();
+  buttons[1].onclick();
+  assert(layer.equals(u.surface.value));
+  for(let i=0;i<70;i++)draw();
+  assert(u.surface.value.x>0&&u.surface.value.x<1);
+  for(let i=0;i<220;i++)draw();
+  assert.deepEqual(u.surface.value.toArray(),[0,0]);
+  els['#horizon'].onclick();draw();
   assert.deepEqual(sounds.filter(s=>s==='thunder'),['thunder']);
   buttons[3].onclick();
   for(let j=0;j<30;j++)draw();
   const halfway=weights();
-  assert(halfway[3]>0&&halfway[6]>0);
+  assert(halfway[3]>0&&halfway[1]>0);
   buttons[2].onclick();draw();
   weights().forEach((w,i)=>assert(Math.abs(halfway[i]-w)<.001));
   assert(Math.abs(weights().reduce((a,b)=>a+b)-1)<1e-6);

@@ -4,6 +4,8 @@
 
 El mazo será independiente y opcional. Se conservan las tiradas actuales y su física. La frecuencia inicial propuesta es un presagio cada tres rondas completas, pendiente de la fase de reglas y equilibrio.
 
+La nieve y la humedad tardan más que la luz en cambiar. El deshielo y el secado permiten leer el paso de un ambiente a otro. Solo afectan a la presentación de las losetas y se reinician al cargar otro escenario. Para limitar el coste en móvil, las gotas comparten un lote y usan las alturas del relieve calculadas al inicio.
+
 La fase 1 se limita al ensayo visual manual para comparar condiciones sobre un mismo tablero. El visor usa la escena del juego, sin iniciar turnos ni acceder a guardados. Se reutiliza el trueno de Lindon como parte de la tormenta. Se posponen las cartas, los efectos estratégicos, la IA y el resto del sonido. El juego habitual conserva su atmósfera.
 
 ## Maniobras de flota (28-12-2026)

@@ -45,6 +45,8 @@ nav button[aria-pressed=true]{color:#2e1b06;background:linear-gradient(#fff0b8,#
 @media(max-width:620px){nav span{display:none}nav button svg{width:26px;height:26px}}
 @media(max-width:370px){header{padding-left:5px;padding-right:5px}.group button{padding:0 6px}select{max-width:94px}}
 @media(max-height:540px){h1,#hint,nav span{display:none}h2{font-size:18px;margin:0 0 4px}header{padding-top:max(4px,env(safe-area-inset-top))}footer{padding:20px 8% max(4px,env(safe-area-inset-bottom))}nav{width:min(490px,100%)}nav button svg{height:24px;width:24px}}
+@media(max-width:470px){header{padding-left:6px;padding-right:6px}.group button{padding:0 7px}select{padding-left:5px;width:81px}}
+@media(max-width:365px){.group button{padding:0 4px;font-size:15px}select{width:72px}#sound{min-width:36px;padding:0 4px}}
 </style>
 </head>
 <body>
@@ -52,7 +54,7 @@ nav button[aria-pressed=true]{color:#2e1b06;background:linear-gradient(#fff0b8,#
 <div id="status" role="status"><img src="assets/ui/inicio/barad-dur.webp" alt="">Preparando la Tierra Media…</div>
 <header hidden>
   <div class="group" role="group" aria-label="Encuadre">
-    <button id="horizon" aria-pressed="true">Horizonte</button><button id="board" aria-pressed="false">Tablero</button>
+    <button id="horizon" aria-pressed="true">Horizonte</button><button id="board" aria-pressed="false">Tablero</button><button id="shire" aria-pressed="false">Comarca</button>
   </div>
   <div class="group">
     <label><select id="map" aria-label="Escenario">
@@ -81,7 +83,7 @@ nav button[aria-pressed=true]{color:#2e1b06;background:linear-gradient(#fff0b8,#
 <script src="js/scene.js?v=presagios1"></script>
 <script src="js/mirada.js"></script>
 <script src="js/despertar.js?v=umbar21"></script>
-<script src="js/clima.js?v=1"></script>
-<script src="js/presagios.js?v=1"></script>
+<script src="js/clima.js?v=2"></script>
+<script src="js/presagios.js?v=2"></script>
 </body>
 </html>
