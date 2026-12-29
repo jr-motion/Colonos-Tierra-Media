@@ -2,6 +2,8 @@
 
 ## El Mazo de Presagios · Climatología (29-12-2026)
 
+Desde arriba, la nieve deja zonas amplias de color sobre cultivos, pastos, colinas y bosques. En las cumbres se conserva una capa más blanca. El cambio es gradual al girar y acercar la cámara.
+
 Comarca encuadra la puerta redonda del prado central. Al nevar se cubren primero las partes altas. Los claros del suelo se cierran y la cubierta de césped gana grosor. Las superficies verticales mantienen su color. La lluvia deja brillos entre las zonas oscuras y salpica al tocar el relieve. El deshielo conserva el brillo durante el secado.
 
 En Horizonte, Barad-dûr queda sobre la línea del mar y el relieve ocupa el primer término. Tablero recupera el encuadre general. La cámara mantiene la curvatura del océano y el desenfoque de fondo al acercarse.

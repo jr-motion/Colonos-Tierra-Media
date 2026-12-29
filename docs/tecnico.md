@@ -2,6 +2,8 @@
 
 ## Presagios · Ensayo visual (29-12-2026)
 
+El uniforme `overview` combina distancia (3,8 a 11 unidades) y elevación de la cámara con interpolación suave. Modula la máscara del terreno por tipo de loseta y conserva más nieve en superficies elevadas. La opacidad de los copos baja de 0,98 a 0,50. El depósito, el deshielo y la lluvia son independientes de la cámara. `tests/presagios.cjs` comprueba encuadres cercano, general, cenital e intermedio sin perder acumulación.
+
 Para probar los depósitos desde cero, abrir `presagios.html?plano=comarca&clima=invierno` o sustituir `invierno` por `tormenta`. El plano Comarca acerca la cámara al prado central del ensayo. La pinza permite acercarse hasta 1,12 unidades.
 
 El vector `surface` conserva la nieve y el agua durante las transiciones. A pleno invierno el depósito crece 0,105 por segundo de simulación. A plena tormenta la humedad crece 0,25 por segundo. El deshielo aporta agua y el calor acelera el secado. La máscara combina inclinación, altura y dos escalas de ruido del velo. El sombreado desplaza suavemente los vértices sin editar los búferes de terreno. El acabado mojado modifica rugosidad, albedo, reflejos rasantes y ondas. El relieve procedural recibe estos cambios, con las fichas y los GLB fuera de la máscara.

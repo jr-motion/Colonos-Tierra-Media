@@ -112,12 +112,13 @@
 
   // Los dos niveles de detalle de cada región comparten material y máscara.
   // El shader del Ojo ya aporta la posición en el mundo y el sombreado del Nazgûl.
-  function season(material,mountain,u) {
+  function season(material,type,u) {
     const original=material.onBeforeCompile, key=material.customProgramCacheKey();
     material.customProgramCacheKey=()=>key+'-estacion';
     material.onBeforeCompile=function(shader,renderer) {
       original.call(this,shader,renderer);
-      Object.assign(shader.uniforms,u,{summit:{value:mountain?1:0}});
+      Object.assign(shader.uniforms,u,{summit:{value:type==='mountains'?1:0},
+        snowLimit:{value:({forest:.27,pasture:.24,hills:.28,fields:.25,mountains:.47,desert:.22})[type]??.3}});
       // Elevar la silueta de las cumbres y cubiertas, conservando juntos
       // los vértices coincidentes y la cota de apoyo de los números.
       shader.vertexShader='uniform vec2 surface;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -129,7 +130,7 @@
       shader.fragmentShader=`
         uniform vec4 cycle;
         uniform vec3 omen;
-        uniform float summit, breeze, strike, moving;
+        uniform float summit, breeze, strike, moving, overview, snowLimit;
         uniform vec2 surface;
         uniform vec3 horizonColor;
         uniform sampler2D grain;
@@ -181,6 +182,13 @@
           vec3 ice=mix(vec3(.43,.58,.77),vec3(.98,.99,1.),.77-.54*detail+.21*up);
           // La hierba asoma en pequeños claros y conserva el contorno del camino.
           snow*=1.-.52*smoothstep(.55,.87,grainMix)*(1.-ridge)*(1.-summit);
+          // Desde arriba conservar manchas de color amplias, aun con el
+          // depósito lleno. La nieve permanece en los volúmenes altos.
+          float island=smoothstep(.29,.56,drift);
+          float cap=smoothstep(.36,.64,vGround.y);
+          float blanket=mix(.07,1.52,1.-island)*snowLimit;
+          blanket=mix(blanket,.68+.28*summit,cap);
+          snow*=mix(1.,blanket,overview);
           c=mix(c,ice,snow*(.84+.13*ridge+.03*summit));
           roughnessFactor=mix(roughnessFactor,.9,snow);
         }
@@ -271,7 +279,7 @@
       uniforms:u,transparent:true,depthWrite:false,toneMapped:false,
       vertexShader:`
         attribute vec4 seed, landing;
-        uniform float closeRelief;
+        uniform float closeRelief, overview;
         uniform vec4 cycle;
         uniform vec3 omen;
         uniform float breeze;
@@ -318,7 +326,7 @@
             opacity=cycle.z;
           }else if(k==2.){
             drift=.31;speed=.55;size=.034;
-            tint=vec3(.85,.96,1.);opacity=cycle.w*.98;
+            tint=vec3(.85,.96,1.);opacity=cycle.w*(.98-.48*overview);
           }else if(k==3.){
             drift=2.65;speed=8.9;size=.009;
             tint=vec3(.57,.75,1.);opacity=omen.x*.51;
@@ -424,7 +432,7 @@
     const transition=blend(initial), weights=transition.current;
     const mobile=matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<700;
     const color=()=>({value:new T.Color()});
-    const u={surface:{value:new T.Vector2()},grain:ocean.lights.veilMap,
+    const u={overview:{value:0},surface:{value:new T.Vector2()},grain:ocean.lights.veilMap,
       moving:{value:1},closeRelief:{value:0},cycle:{value:new T.Vector4()},omen:{value:new T.Vector3()},
       horizonColor:color(),highColor:color(),seaColor:color(),
       airData:{value:new T.Vector3()},breeze:{value:0},strike:{value:0}};
@@ -447,7 +455,7 @@
     seascape(ocean,u);
     hexGroups.forEach((g,i)=>{
       const relief=g.userData.relief;
-      if(relief)season(relief.children[0].material,state.hexes[i].t==='mountains',u);
+      if(relief)season(relief.children[0].material,state.hexes[i].t,u);
     });
     const height=seaWaves.map(v=>v.w), capacity=particles.geometry.instanceCount;
     let tide=0;
@@ -455,7 +463,12 @@
       select:transition.select,
       // En un primer plano la cámara debe orbitar a la altura de las piezas.
       focus(){
+        const distance=controls.getDistance();
         const h=controls.target.y;
+        const elevation=(view.camera.position.y-h)/distance;
+        const wide=T.MathUtils.smoothstep(distance,3.8,11.);
+        const above=T.MathUtils.smoothstep(elevation,.52,.86);
+        u.overview.value=1-(1-wide)*(1-above);
         const max=.43+Math.max(0,controls.getDistance()-4)*.21;
         if(h<=max)return;
         controls.target.y=max;
