@@ -1,5 +1,15 @@
 # Decisiones
 
+## DLC IV · Estrategia de la IA (30-12-2026)
+
+El mazo conserva los catorce efectos, sus costes, duración y frecuencia. El orden permanece en el estado para el motor. La IA consulta solo el efecto revelado, el plazo y el uso de cada reino. Valinor se refleja inmediatamente en la posición del Nazgûl. Las cosechas valoran producción accesible y la mina de una ciudad pierde peso temporalmente en invierno. No se gasta una bonificación aún sin cobrar.
+
+La prioridad es cerrar la partida. Después se comparan las materias que faltan y el valor de conservar cada una. A igualdad se reserva el pago alternativo. La Fiesta solo se usa si acerca la construcción o el desarrollo previsto. Se respetan los puertos mejores de Valle y se puede esperar si termina la tormenta y el sobrecoste no completa la compra. Con Mordor se intenta bajar el riesgo al llegar a siete y proteger el coste de la siguiente obra al descartar. La arcilla de Orcos importa al decidir si jugar el Montaraz antes de tirar o una vez resuelto el riesgo de descarte.
+
+El problema de Umbar estaba en la IA. Comprobaba el precio ordinario y omitía la materia adicional. Ahora se reserva el coste de la obra, incluida la ayuda del constructor, y solo se usa para la escolta una carta que sobre. Se puede esperar incluso pudiendo pagar, por ejemplo si conviene conservar la única unidad de un recurso. Una victoria, un desembarco, un cruce en disputa o excedentes pueden justificar adelantar la obra. El simulador deja de sustituir acciones inválidas por fines de turno.
+
+El [informe de equilibrio](equilibrio-presagios.md) distingue entre el cambio provocado por activar el mazo y las diferencias que ya existían entre los seis perfiles. La interfaz completa, los guardados de la variante, el sonido y la optimización final siguen en fase 5.
+
 ## DLC IV · Reglas aprobadas para la fase 3 (30-12-2026)
 
 En la [variante oficial de Mercaderes y Bárbaros, págs. 5 y 6](https://www.catan.com/sites/default/files/2025-04/CN3089%20CATAN%20%E2%80%93%20T%26B%20Rulebook.pdf#page=5) el mazo regula también las frecuencias de producción. Aquí los dados siguen siendo independientes. Aprovechamos los sucesos inmediatos, los intervalos de calma y la interacción con la posición de las piezas.

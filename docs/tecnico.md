@@ -1,10 +1,24 @@
 # Técnico
 
+## Presagios · Decisión y pruebas (30-12-2026)
+
+La partida normal sigue sin activar el mazo. Para probarlo por separado, abrir `estrategia.html?carta=umbar` con los mismos identificadores del libro. El selector crea una posición aislada y pide la decisión a `AI.act`. Aplica una acción por ejemplo, sin bucle de partida, reloj, red ni guardados. Para cosechas, Valinor y minas se puede comparar la puntuación de una ubicación mediante `AI.vertexScore`. Es una preferencia interna, no puntos de victoria. La vista carga una ilustración cada vez y no necesita WebGL.
+
+En `js/ai.js`, `effect` consulta el presagio vigente de ese reino y `remaining` descuenta un turno ya pasado si se está valorando una oferta ajena. `payment` obtiene los costes opcionales de `Rules.buildQuote`. Los tramos gratuitos se resuelven en su fase. Las decisiones no simulan rondas futuras en el móvil. Los perfiles y la relación diplomática siguen en el cálculo de las ofertas. La prueba de una intersección ganadora no copia los mazos futuros.
+
+- `node tests/augurios.cjs` prueba las reglas originales.
+- `node tests/ia-presagios.cjs` recorre 36 situaciones por reino y cuatro partidas en las que consultar las próximas cartas lanza una excepción.
+- `node tests/incidencia.cjs 3 301226` vuelve a probar 360 partidas por mapa. Ejecutar sin variables, con `ALIADOS=1`, añadiendo `LINDON=1` y después `UMBAR=1`. Repetidas las cuatro variantes de la fase 3. Cualquier rechazo del motor interrumpe la prueba.
+- `node tests/equilibrio.cjs 24 301226 > resultados.json` ejecuta la [comparativa](equilibrio-presagios.md). El proceso principal suma contadores enteros de hasta ocho trabajadores de Node. Los trabajadores y las repeticiones de control solo existen en pruebas. La semilla y las combinaciones no dependen de la planificación del sistema. Los nombres de los escenarios incluyen el tamaño de mesa. `off` es el control y `on` incluye Presagios.
+- Vista de ensayo comprobada en Chromium a 400 × 820. La sesión remota no pudo crear el contexto WebGL de la entrada normal. Pendiente de rendimiento real en Safari.
+
+Para la fase 5 cargar `augurios.js` y actualizar la versión de `ai.js` en la entrada al integrar el interruptor de Presagios.
+
 ## Presagios · Motor y libro (30-12-2026)
 
 `augurios.html?carta=mordor` permite revisar ejemplos de los 14 títulos. Probar rondas avanza un calendario independiente sin dados ni decisiones. El enlace 3D abre la maqueta de la fase 2. Ninguna de las dos vistas toca guardados. Se mantiene la entrada normal del juego.
 
-Cargar `js/rules.js` y `js/augurios.js` antes de llamar a `Rules.newGame(seats,{presagios:true})`. El estado plano conserva orden, ronda, clima, última carta, efecto, caducidad, usos y extras pendientes de mithril. El fin de turno al volver al asiento cero genera el evento presagio cuando corresponde. Consultar `Rules.buildQuote(st,p,kind,option)` y pasar la opción en `a.presagio` (rohan, erebor, ents o la clave del recurso de escolta). Fiesta usa `{t:'fiesta',get:['brick','wood']}`. Para Rohan, omitir la opción paga el coste habitual y preserva el uso. La opción `rohan` cuesta madera, arcilla y dos lanas. Valle se aplica por `Rules.rate` solo al mejorar un cambio 4:1 a 3:1. Las demás reglas son automáticas. La app y la IA no activan esta opción.
+Cargar `js/rules.js` y `js/augurios.js` antes de llamar a `Rules.newGame(seats,{presagios:true})`. El estado plano conserva orden, ronda, clima, última carta, efecto, caducidad, usos y extras pendientes de mithril. El fin de turno al volver al asiento cero genera el evento presagio cuando corresponde. Consultar `Rules.buildQuote(st,p,kind,option)` y pasar la opción en `a.presagio` (rohan, erebor, ents o la clave del recurso de escolta). Fiesta usa `{t:'fiesta',get:['brick','wood']}`. Para Rohan, omitir la opción paga el coste habitual y preserva el uso. La opción `rohan` cuesta madera, arcilla y dos lanas. Valle se aplica por `Rules.rate` solo al mejorar un cambio 4:1 a 3:1. Las demás reglas son automáticas. En la fase 3 la aplicación y la IA no activaban esta opción.
 
 Pruebas con Node
 
@@ -12,8 +26,8 @@ Pruebas con Node
 - `node tests/presagios.cjs` comprueba la maqueta en cuatro escenarios con salida simulada.
 - `node tests/reinos.js 3 301226` y `node tests/incidencia.cjs 3 301226` ejecutan 360 partidas por configuración. Repetir con entorno vacío, ALIADOS=1, añadiendo LINDON=1 y finalmente también UMBAR=1. Se comprueban bloqueos y 19 cartas por materia.
 - De 1.440 partidas por versión, la fracción de apariciones con algún reino afectado pasó de 185/666 a 270/664 en Mordor y de 133/657 a 331/658 en Orcos. Valinor movió al Nazgûl en 584/600 apariciones finales. La semilla fija no garantiza trayectorias idénticas tras decisiones diferentes.
-- El ensayo de incidencia cierra el turno cuando la IA antigua solicita una construcción sin indicar escolta (240 veces en la primera tanda y 227 en la segunda). No usa las opciones manuales de Fiesta, Forjas ni Ents. Es una medición de activaciones, no de equilibrio competitivo. El adaptador solo se carga desde el ensayo.
-- Tras ajustar Rohan y Valle se verificaron los siete ejemplos en navegador, se repitieron 360 partidas clásicas de control con resultados idénticos y otras 1.440 con el mazo activo. El adaptador cerró 233 turnos por falta de escolta (81 en clásico, 91 con Aliados, 31 en Lindon y 30 en Umbar). También falta que la IA elija el pago alternativo de Rohan. En fase 4 se debe retirar el adaptador y fallar ante cualquier acción inválida.
+- En fase 3 el ensayo de incidencia cerraba el turno cuando la IA antigua solicita una construcción sin indicar escolta (240 veces en la primera tanda y 227 en la segunda). No usa las opciones manuales de Fiesta, Forjas ni Ents. Es una medición de activaciones, no de equilibrio competitivo. El adaptador solo se carga desde el ensayo.
+- Tras ajustar Rohan y Valle se verificaron los siete ejemplos en navegador, se repitieron 360 partidas clásicas de control con resultados idénticos y otras 1.440 con el mazo activo. El adaptador cerró 233 turnos por falta de escolta (81 en clásico, 91 con Aliados, 31 en Lindon y 30 en Umbar). La fase 4 retira este adaptador y comprueba el pago alternativo de Rohan.
 
 ## Presagios · Visor de cartas (30-12-2026)
 

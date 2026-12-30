@@ -33,6 +33,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
+| 30-12-2026 | Codex | DLC IV · Fase 4. IA para 14 presagios, escolta explícita y 23.040 partidas emparejadas. [Resultados](equilibrio-presagios.md) y ensayo en estrategia.html. |
 | 30-12-2026 | Codex | DLC IV · Fase 3 aprobada. Reglas de los 14 presagios y visor en augurios.html. Rohan cambia trigo por lana y Valle permite un cambio 3:1. |
 | 30-12-2026 | Codex | DLC IV · Fase 2. Catorce cartas ilustradas, reverso, marco élfico y revelación manual sincronizada con el clima. |
 | 29-12-2026 | Codex | DLC IV · El Mazo de Presagios, fase 1. Siete ambientes, nieve adaptada al encuadre, humedad e impactos de lluvia con primer plano de La Comarca. |
