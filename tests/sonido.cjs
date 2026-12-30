@@ -44,3 +44,22 @@ s.session(true,true);
 s.play('shriek');
 assert.equal(calls.length,silent);
 assert.equal(s.say,undefined); console.log('OK música, pausa, efectos y silencio sin síntesis de voz');
+
+// El cambio de clima reutiliza los dos canales. Pausa y silencio los detienen.
+const sources=[];
+window.AudioContext.prototype.createBufferSource=function(){
+  const source={playbackRate:{},connect(){},start(){sources.push(this)},stop(){this.stopped=true},disconnect(){}};
+  return source;
+};
+window.AudioContext.prototype.createBiquadFilter=()=>({frequency:{setTargetAtTime(){}},Q:{},connect(){}});
+s.set(true);
+s.session(true,false,'primavera');
+for(const id of ['verano','otono','invierno','tormenta','mordor','valinor'])s.session(true,false,id);
+assert.equal(sources.length,2);
+s.session(false,false,'invierno');
+assert(sources.every(node=>node.stopped));
+s.session(true,false,'invierno');s.set(false);
+assert.equal(sources.length,4);assert(sources.every(node=>node.stopped));
+s.session(false,false);s.set(true);s.session(true,false);
+assert.equal(sources.length,4);
+console.log('Siete ambientes, dos canales, silencio y retorno al clásico OK');

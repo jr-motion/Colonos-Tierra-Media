@@ -117,8 +117,49 @@
     }
     timer=setTimeout(phrase,Math.max(250,1000*(next-ctx.currentTime-.7)));
   }
+  // Dos bandas de ruido, con velocidades y ráfagas independientes.
+  // El trueno sigue ligado al relámpago de la escena.
+  const air={
+    primavera:[480,.030,3100,.008], verano:[360,.020,5100,.006],
+    otono:[290,.058,1700,.021], invierno:[190,.056,920,.010],
+    tormenta:[260,.088,2400,.052], mordor:[130,.075,590,.013],
+    valinor:[710,.022,4200,.007]
+  };
+  let weather=null, layers=null;
+  function atmosphere(){
+    const profile=active && on && ctx.state==='running' && air[weather];
+    if(!profile){
+      if(layers)for(const {source,gain,wind} of layers){
+        const t=ctx.currentTime;
+        gain.gain.setTargetAtTime(0,t,.024);
+        source.onended=()=>{source.disconnect();gain.disconnect();wind.disconnect();};
+        source.stop(t+.14);wind.stop(t+.14);
+      }
+      layers=null;
+      return;
+    }
+    if(!layers)layers=[0,1].map(i=>{
+      const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+      source.buffer=noiseBuf();source.loop=true;
+      source.playbackRate.value=i?.893:.617;
+      filter.type='bandpass';filter.Q.value=i?.48:.76;
+      gain.gain.value=0;
+      source.connect(filter);filter.connect(gain);gain.connect(master);
+      const wind=ctx.createOscillator(),depth=ctx.createGain();
+      wind.frequency.value=(i?.14:.053)+Math.random()*.025;
+      depth.gain.value=i?108:282;
+      wind.connect(depth);depth.connect(filter.detune);
+      wind.start();source.start(0,Math.random());
+      return {source,filter,gain,wind};
+    });
+    layers.forEach(({filter,gain},i)=>{
+      filter.frequency.setTargetAtTime(profile[2*i],ctx.currentTime,.86);
+      gain.gain.setTargetAtTime(profile[2*i+1],ctx.currentTime,.78);
+    });
+  }
   function mix() {
     if (!ctx) return;
+    atmosphere();
     const play=on && active && music;
     if (play && !bus && ctx.state==='running') {
       bus=ctx.createGain(); bus.gain.value=.68;
@@ -131,7 +172,8 @@
     }
   }
   root.Sfx = {
-    session(playing, ambient) {
+    session(playing, ambient, climate=null) {
+      weather=climate;
       active=playing; music=ambient;
       mix();
     },

@@ -1,5 +1,15 @@
 # Decisiones
 
+## DLC IV · Integración en partida local (30-12-2026)
+
+La variante empieza desactivada en cada partida nueva. Funciona en el tablero clásico, las costas de Lindon y el paso de Umbar, con o sin Aliados. El calendario, las 14 reglas, la estrategia y el ajuste de los Elfos de la PR #26 se conservan íntegros.
+
+En el móvil los mapas de navegación ya tienen ocho acciones. La carta ocupa el hueco bajo el menú, simétrico al martillo. Su cifra cuenta las rondas restantes, incluida la actual. Una marca indica uso individual. Al consultar la carta o los costes se congela la partida local. La consulta separa la duración del efecto y el clima persistente.
+
+El jugador elige el pago tras señalar una posición válida. Puede cancelar sin gastar. El martillo detalla alternativas y precios del banco. La Fiesta se resuelve en Comercio y cada recompensa automática usa el reparto del motor. El cambio de turno muestra el giro al jugador local y un aviso breve si abre la ronda una IA.
+
+El ambiente del clima se puede silenciar durante la partida independientemente de la música y sigue el sonido general. La síntesis local evita descargar grabaciones o reproducir un trueno adicional.
+
 ## DLC IV · Estrategia de la IA (30-12-2026)
 
 El mazo conserva los catorce efectos, sus costes, duración y frecuencia. El orden permanece en el estado para el motor. La IA consulta solo el efecto revelado, el plazo y el uso de cada reino. Valinor se refleja inmediatamente en la posición del Nazgûl. Las cosechas valoran producción accesible y la mina de una ciudad pierde peso temporalmente en invierno. No se gasta una bonificación aún sin cobrar.
