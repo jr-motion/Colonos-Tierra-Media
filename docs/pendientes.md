@@ -2,6 +2,11 @@
 
 ## Ahora
 
+- [x] DLC IV · Fase 3. Motor opcional y visor de reglas en `augurios.html`. Dos tandas técnicas de 1.440 partidas con Presagios y una de control.
+- [ ] Validar en iPhone los ejemplos de Mordor, Valinor, los orcos, los costes marítimos y el paso de ronda. Revisar si compensa la arcilla por Montaraces anteriores.
+- [ ] Fase 4. La IA ignora la escolta de Umbar (227 cierres de turno en el ensayo final) y no elige las opciones de Fiesta, Forjas ni Ents. Adaptarla y repetir las pruebas sin la intervención de tests/incidencia.cjs. Medir victorias, duración y colonización por escenario y posición.
+- [ ] Fase 5. Integrar en partida la elección del DLC, acciones, avisos de coste y caducidad, clima, animación, guardado y sonido. El juego habitual sigue sin activar Presagios.
+
 - [x] DLC IV · Fase 2 en `presagios.html`. Catorce anversos, reverso común, marco élfico, giro y sincronización con el clima. Se puede saltar con un toque.
 - [x] Juanlu validó en iPhone el funcionamiento, el diseño y la animación de las cartas el 30-12-2026.
 - [ ] En Safari de iPad comprobar la composición 3D completa y la fluidez al encadenar Caradhras, Belegaer y los corsarios de Umbar. Verificar el giro de canto, la vuelta al tablero y el salto antes de la revelación. El navegador remoto no admite WebGL.

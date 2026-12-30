@@ -1,5 +1,32 @@
 # Decisiones
 
+## DLC IV · Reglas en revisión (30-12-2026)
+
+En la [variante oficial de Mercaderes y Bárbaros, págs. 5 y 6](https://www.catan.com/sites/default/files/2025-04/CN3089%20CATAN%20%E2%80%93%20T%26B%20Rulebook.pdf#page=5) el mazo regula también las frecuencias de producción. Aquí los dados siguen siendo independientes. Aprovechamos los sucesos inmediatos, los intervalos de calma y la interacción con la posición de las piezas.
+
+La colocación inicial queda fuera. Se revela antes de tirar en las rondas 4, 7, 10 y sucesivas. Cada bloque de dos revelaciones mezcla un clima y un acontecimiento en orden aleatorio. Los catorce se usan una vez antes de barajar y se evita repetir la última carta al empezar otro mazo. El último ambiente permanece hasta el siguiente clima. Solo puede haber un efecto estratégico activo.
+
+| Carta | Rondas | Regla por reino salvo Valinor |
+|---|---:|---|
+| Primavera en la Comarca | 3 | Una lana adicional al cobrar la primera producción de pastos. |
+| El sol del Pelennor | 3 | Un trigo adicional al cobrar la primera producción de campos. |
+| Otoño en Lothlórien | 3 | Una madera adicional al cobrar la primera producción de bosques. |
+| El invierno de Caradhras | 3 | Un mineral menos en el primer reparto completo de minas con ciudad. |
+| Tempestad en el Belegaer | 3 | Primer cambio portuario un nivel peor, máximo 4 por 1. |
+| La sombra de Mordor | 3 | Una vez, al salir 7 con exactamente siete materias, se descarta una a elección. Las manos mayores mantienen su descarte. |
+| La luz de Valinor | Inmediata | Regreso del Nazgûl a Minas Morgul, sin robo. Puede no cambiar nada. |
+| La fiesta de la Comarca | 2 | Una lana y un trigo por dos materias distintas entre madera, arcilla y mineral. |
+| Las forjas de Erebor | 2 | En una ciudad se puede sustituir un mineral por arcilla. |
+| La cosecha de Rohan | 2 | El primer poblado ahorra el trigo. |
+| El mercado de Valle | 2 | Un cambio de dos iguales por otra distinta. Un puerto que ya concede esa tarifa no consume el uso. |
+| Los corsarios de Umbar | 1 | Una materia extra a elección en el primer camino de pago. En mapas marítimos se aplica al primer barco de pago en su lugar. |
+| El despertar de los Ents | 2 | En un camino o barco se puede sustituir la madera por lana. |
+| La marcha de los orcos | 2 | Una arcilla si ya se jugó algún Montaraz o al jugarlo dentro del plazo. |
+
+Los efectos se limitan a un uso por reino. Los extras se resuelven tras el reparto y el mithril, sin contar exploración ni mithril como producción normal. Si falta una materia para una bonificación simultánea, no se reparte entre los aspirantes. El escudo, el comercio de Aliados y los tramos gratuitos mantienen sus reglas. Un camino con madera ya cubierta por Aliados no gasta Ents. La escolta se añade al coste reducido. No hay cambios en puntos, movimiento de barcos ni sectores del corsario.
+
+En la primera prueba el primer 7 agotaba Mordor aunque nadie tuviera siete cartas, y solo contaban Montaraces nuevos. Las pocas activaciones motivaron los cambios anteriores. Con Valinor se elimina el comodín de la propuesta inicial para evitar una recompensa a medida.
+
 ## DLC IV · Revelación del mazo (30-12-2026)
 
 La selección y la revelación se prueban a mano en la maqueta. Las siete cartas de clima inician la transición al quedar de canto. Si se salta antes, se aplica el destino una sola vez. Los siete acontecimientos conservan el clima, incluida cualquier transición en curso. Así se puede valorar su presencia visual sin asignar efectos de juego.

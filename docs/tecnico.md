@@ -1,5 +1,19 @@
 # Técnico
 
+## Presagios · Motor y libro (30-12-2026)
+
+`augurios.html?carta=mordor` permite revisar ejemplos de los 14 títulos. Probar rondas avanza un calendario independiente sin dados ni decisiones. El enlace 3D abre la maqueta de la fase 2. Ninguna de las dos vistas toca guardados. Se mantiene la entrada normal del juego.
+
+Cargar `js/rules.js` y `js/augurios.js` antes de llamar a `Rules.newGame(seats,{presagios:true})`. El estado plano conserva orden, ronda, clima, última carta, efecto, caducidad, usos y extras pendientes de mithril. El fin de turno al volver al asiento cero genera el evento presagio cuando corresponde. Consultar `Rules.buildQuote(st,p,kind,option)` y pasar la opción en `a.presagio` (erebor, ents o la clave del recurso de escolta). Fiesta usa `{t:'fiesta',get:['brick','wood']}`. Las demás reglas son automáticas. La app y la IA no activan esta opción.
+
+Pruebas con Node
+
+- `node tests/augurios.cjs` comprueba caducidad, dos tamaños de mesa, catorce reglas, banco, costes, mithril, Aliados y barcos.
+- `node tests/presagios.cjs` comprueba la maqueta en cuatro escenarios con salida simulada.
+- `node tests/reinos.js 3 301226` y `node tests/incidencia.cjs 3 301226` ejecutan 360 partidas por configuración. Repetir con entorno vacío, ALIADOS=1, añadiendo LINDON=1 y finalmente también UMBAR=1. Se comprueban bloqueos y 19 cartas por materia.
+- De 1.440 partidas por versión, la fracción de apariciones con algún reino afectado pasó de 185/666 a 270/664 en Mordor y de 133/657 a 331/658 en Orcos. Valinor movió al Nazgûl en 584/600 apariciones finales. La semilla fija no garantiza trayectorias idénticas tras decisiones diferentes.
+- El ensayo de incidencia cierra el turno cuando la IA antigua solicita una construcción sin indicar escolta (240 veces en la primera tanda y 227 en la segunda). No usa las opciones manuales de Fiesta, Forjas ni Ents. Es una medición de activaciones, no de equilibrio competitivo. El adaptador solo se carga desde el ensayo.
+
 ## Presagios · Visor de cartas (30-12-2026)
 
 Abrir `presagios.html`, elegir por título o flechas y pulsar Revelar. La selección inicial es Caradhras sobre primavera. Se pueden combinar parámetros como `?mapa=umbar&clima=otono&carta=belegaer`. Los controles inferiores siguen cambiando el ambiente directamente. Si falla el arranque 3D, se indica la limitación y se puede revisar el mazo sin clima.
