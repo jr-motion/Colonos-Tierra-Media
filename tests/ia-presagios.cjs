@@ -6,6 +6,26 @@ require('../js/ai.js');
 const {labels,sample}=require('../js/estrategia.js');
 const R=Rules, A=Augurios;
 const realms=['mordor','rohan','gondor','elfos','enanos','isengard'];
+// Aislar el valor de un puerto genérico en la misma ubicación.
+// Solo los Elfos aportan una prima y solo se reduce en los mapas marítimos.
+for (const map of [{},{allies:true},{allies:true,lindon:true},{allies:true,lindon:true,navigation:true}]) {
+  for (const presagios of [false,true]) {
+    const st=R.newGame(realms.slice(0,3).map(name=>({name,ai:true})),{...map,presagios});
+    const port=st.ports.find(pt=>pt.type==='any');
+    const v=R.graph(st).E[port.e].a;
+    const k=.85+((st.hexes[0].n*7+st.hexes[4].n*3)%17)*.018;
+    for (const f of realms) for (const early of [false,true]) {
+      st.players[0].faction=f;
+      st.ports=[];
+      const base=AI.vertexScore(st,0,v,early);
+      st.ports=[port];
+      const premium=AI.vertexScore(st,0,v,early)-base-1;
+      const expected=f==='elfos'?k*(map.lindon?1.2:2.4):0;
+      assert.ok(Math.abs(premium-expected)<1e-8, f+' '+JSON.stringify(map));
+    }
+  }
+}
+
 let count=0;
 function conserved(st){
   for(const r of R.RES){

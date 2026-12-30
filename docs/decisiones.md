@@ -8,6 +8,8 @@ La prioridad es cerrar la partida. Después se comparan las materias que faltan 
 
 El problema de Umbar estaba en la IA. Comprobaba el precio ordinario y omitía la materia adicional. Ahora se reserva el coste de la obra, incluida la ayuda del constructor, y solo se usa para la escolta una carta que sobre. Se puede esperar incluso pudiendo pagar, por ejemplo si conviene conservar la única unidad de un recurso. Una victoria, un desembarco, un cruce en disputa o excedentes pueden justificar adelantar la obra. El simulador deja de sustituir acciones inválidas por fines de turno.
 
+Juanlu aprobó reducir de 2,4 a 1,2 el peso adicional que los Elfos asignan a un puerto útil exclusivamente en Lindon y Umbar. El acceso a las travesías ya aporta valor por sí mismo y la suma penalizaba la producción. El ajuste se aplica con y sin Presagios. Conserva la prima comercial de los Elfos, la negociación, las tarifas y las reglas de todos los mapas.
+
 El [informe de equilibrio](equilibrio-presagios.md) distingue entre el cambio provocado por activar el mazo y las diferencias que ya existían entre los seis perfiles. La interfaz completa, los guardados de la variante, el sonido y la optimización final siguen en fase 5.
 
 ## DLC IV · Reglas aprobadas para la fase 3 (30-12-2026)

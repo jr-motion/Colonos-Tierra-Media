@@ -49,7 +49,10 @@
       const e = R.graph(st).E[pt.e];
       if (e.a === v || e.b === v) {
         const useful = pt.type === 'any' || have.has(pt.type) || seen.has(pt.type);
-        s += (pt.type === 'any' ? 1 : useful ? 2 : .5) + (useful ? k * (style.port || 0) : 0);
+        // En las costas ya se puntúa el acceso a la travesía. Mantener el
+        // interés comercial sin desplazar la producción de las losetas.
+        const preference=(style.port || 0)*(st.lindon ? .5 : 1);
+        s += (pt.type === 'any' ? 1 : useful ? 2 : .5) + (useful ? k * preference : 0);
       }
     });
     if (!early && !st.b[v] && style.block) s += k * style.block * pressure(st,p,v) ** 2;

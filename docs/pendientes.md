@@ -3,10 +3,10 @@
 ## Ahora
 
 - [x] DLC IV · Fase 3 aprobada. Reglas opcionales, visor en `augurios.html`, sustitución de trigo por lana en Rohan y cambio 3:1 en Valle.
-- [x] DLC IV · Fase 4. Estrategia de los seis reinos y costes de los 14 presagios. [23.040 partidas y 65.749 intervalos de control](equilibrio-presagios.md). Eliminado el cierre artificial de Umbar. Ver estrategia.html en la vista privada.
+- [x] DLC IV · Fase 4 aprobada. Estrategia de los seis reinos y costes de los 14 presagios. Ajustada la valoración de puertos de los Elfos en ambos mapas marítimos con y sin mazo. [23.040 partidas y 65.755 intervalos de control](equilibrio-presagios.md). Eliminado el cierre artificial de Umbar. Ver estrategia.html en la vista privada.
 - [x] Medir la arcilla por Montaraces anteriores y por los jugados durante Orcos. Mantener la regla aprobada.
 - [ ] Fase 5. Integrar en partida la elección del DLC, acciones, avisos de coste y caducidad, clima, animación, guardado y sonido. El juego habitual sigue sin activar Presagios.
-- [ ] En Safari de iPhone revisar el libro y estrategia.html. Comprobar la duración de las decisiones en el tablero 3D al activar Presagios. Seguir la ventaja del primer asiento a tres, especialmente en Umbar, y el rendimiento de los Elfos en los mapas marítimos. Ver diagnóstico en equilibrio-presagios.md antes de ajustar nada.
+- [ ] En Safari de iPhone revisar el libro y estrategia.html. Comprobar la duración de las decisiones en el tablero 3D al activar Presagios. Seguir la ventaja del primer asiento a tres, especialmente en Umbar, y comprobar el rendimiento de los Elfos en partidas contra humanos. Ver equilibrio-presagios.md.
 
 - [x] DLC IV · Fase 2 en `presagios.html`. Catorce anversos, reverso común, marco élfico, giro y sincronización con el clima. Se puede saltar con un toque.
 - [x] Juanlu validó en iPhone el funcionamiento, el diseño y la animación de las cartas el 30-12-2026.

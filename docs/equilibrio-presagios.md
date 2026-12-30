@@ -1,10 +1,10 @@
 # Presagios · Equilibrio de la IA
 
-La muestra incluye 11.520 parejas de partidas, con 7.049.551 acciones en las partidas completas. Se conservaron las 19 cartas de cada recurso después de cada acción. Cero bloqueos, acciones rechazadas o cierres forzados. En 4.190 parejas cambió quién ganó. Las repeticiones locales de cada carta se cuentan aparte.
+La muestra incluye 11.520 parejas de partidas, con 7.051.459 acciones en las partidas completas. Se conservaron las 19 cartas de cada recurso después de cada acción. Cero bloqueos, acciones rechazadas o cierres forzados. En 4.187 parejas cambió quién ganó. Las repeticiones locales de cada carta se cuentan aparte.
 
 Los porcentajes se leen **sin mazo → con mazo**. Los cambios se calculan antes de redondear. La duración se mide en turnos individuales hasta la victoria.
 
-En la repetición de las 1.440 partidas de incidencia de fase 3 se eliminaron los 233 cierres artificiales. En la muestra principal se pagaron 1.603 escoltas.
+En la repetición de las 1.440 partidas de incidencia de fase 3 se eliminaron los 233 cierres artificiales. En la muestra principal se pagaron 1.575 escoltas.
 
 ## Victorias por reino
 
@@ -12,12 +12,12 @@ Se divide por las participaciones de cada reino. Las mesas de tres aportan 2.880
 
 | Reino | 3 jugadores (%) | 4 jugadores (%) | Victorias sin / con | Global (%) | Δ pp |
 |:--|--:|--:|--:|--:|--:|
-| Mordor | 37,12 → 35,59 | 25,89 → 25,91 | 2063 / 2020 | 30,70 → 30,06 | -0,64 |
-| Rohan | 31,15 → 30,56 | 22,99 → 24,01 | 1780 / 1802 | 26,49 → 26,82 | +0,33 |
-| Gondor | 33,78 → 35,94 | 25,39 → 25,70 | 1948 / 2022 | 28,99 → 30,09 | +1,10 |
-| Elfos | 28,33 → 27,12 | 21,28 → 20,52 | 1633 / 1569 | 24,30 → 23,35 | -0,95 |
-| Enanos | 35,69 → 35,90 | 27,76 → 26,51 | 2094 / 2052 | 31,16 → 30,54 | -0,62 |
-| Isengard | 33,92 → 34,90 | 26,69 → 27,34 | 2002 / 2055 | 29,79 → 30,58 | +0,79 |
+| Mordor | 36,98 → 34,86 | 25,68 → 25,62 | 2051 / 1988 | 30,52 → 29,58 | -0,94 |
+| Rohan | 30,00 → 29,65 | 22,68 → 23,93 | 1735 / 1773 | 25,82 → 26,38 | +0,57 |
+| Gondor | 33,30 → 35,17 | 24,51 → 25,39 | 1900 / 1988 | 28,27 → 29,58 | +1,31 |
+| Elfos | 30,66 → 30,42 | 23,70 → 22,42 | 1793 / 1737 | 26,68 → 25,85 | -0,83 |
+| Enanos | 35,49 → 35,59 | 27,42 → 26,25 | 2075 / 2033 | 30,88 → 30,25 | -0,62 |
+| Isengard | 33,58 → 34,31 | 26,02 → 26,38 | 1966 / 2001 | 29,26 → 29,78 | +0,52 |
 
 ## Escenarios y posición inicial
 
@@ -31,18 +31,18 @@ Cada escenario incluye 1.440 parejas por tamaño. El líder es quien tiene más 
 | Aliados · 3 | 50,72 → 49,63 | -2,16 % | 35,21 → 37,08 | 66,98 → 64,97 | — |
 | Aliados · 4 | 56,79 → 55,70 | -1,93 % | 26,74 → 26,32 | 58,00 → 57,40 | — |
 | Aliados | 53,76 → 52,66 | -2,04 % | 30,97 → 31,70 | 62,35 → 61,14 | — |
-| Lindon · 3 | 68,59 → 66,84 | -2,55 % | 35,83 → 36,46 | 61,11 → 58,95 | 1,90 → 1,88 |
-| Lindon · 4 | 73,94 → 73,05 | -1,20 % | 26,94 → 25,97 | 53,73 → 53,79 | 2,36 → 2,34 |
-| Lindon | 71,26 → 69,94 | -1,85 % | 31,39 → 31,22 | 57,26 → 56,27 | 2,13 → 2,11 |
-| Umbar · 3 | 66,93 → 65,21 | -2,56 % | 37,15 → 37,71 | 60,80 → 62,21 | 1,78 → 1,73 |
-| Umbar · 4 | 74,76 → 73,33 | -1,91 % | 28,82 → 28,61 | 51,89 → 53,59 | 2,22 → 2,19 |
-| Umbar | 70,84 → 69,27 | -2,22 % | 32,99 → 33,16 | 56,37 → 57,87 | 2,00 → 1,96 |
-| Conjunto | 66,07 → 64,63 | -2,17 % | 30,90 → 31,20 | 58,42 → 58,34 | 1,03 → 1,02 |
+| Lindon · 3 | 68,31 → 67,11 | -1,76 % | 35,90 → 36,67 | 59,15 → 58,87 | 1,89 → 1,84 |
+| Lindon · 4 | 73,74 → 72,96 | -1,05 % | 27,64 → 27,22 | 52,36 → 53,19 | 2,32 → 2,31 |
+| Lindon | 71,02 → 70,03 | -1,39 % | 31,77 → 31,94 | 55,61 → 55,91 | 2,11 → 2,07 |
+| Umbar · 3 | 66,85 → 65,17 | -2,51 % | 37,36 → 37,99 | 62,12 → 62,73 | 1,76 → 1,73 |
+| Umbar · 4 | 74,43 → 73,16 | -1,71 % | 28,82 → 28,19 | 49,49 → 51,36 | 2,18 → 2,17 |
+| Umbar | 70,64 → 69,16 | -2,09 % | 33,09 → 33,09 | 55,75 → 56,93 | 1,97 → 1,95 |
+| Conjunto | 65,95 → 64,63 | -2,01 % | 31,02 → 31,36 | 57,82 → 57,99 | 1,02 → 1,01 |
 
 | Jugadores | 1.º (%) | 2.º (%) | 3.º (%) | 4.º (%) | Líder único, sin / con |
 |:--|--:|--:|--:|--:|--:|
-| 3 | 35,03 → 36,25 | 31,53 → 30,83 | 33,44 → 32,92 | — | 3921 / 3927 |
-| 4 | 26,77 → 26,15 | 25,52 → 25,45 | 23,77 → 24,48 | 23,94 → 23,92 | 4098 / 4056 |
+| 3 | 35,10 → 36,37 | 31,16 → 30,90 | 33,73 → 32,73 | — | 3911 / 3894 |
+| 4 | 26,94 → 26,35 | 25,33 → 25,31 | 23,84 → 24,15 | 23,89 → 24,18 | 4115 / 4066 |
 
 ## Victorias por escenario y reino (%)
 
@@ -54,12 +54,12 @@ Cada escenario incluye 1.440 parejas por tamaño. El líder es quien tiene más 
 | Aliados 3 | 40,14 → 37,22 | 30,56 → 28,89 | 30,83 → 33,89 | 31,25 → 30,28 | 33,89 → 33,75 | 33,33 → 35,97 |
 | Aliados 4 | 28,23 → 29,06 | 21,35 → 21,25 | 24,79 → 25,31 | 23,65 → 21,88 | 26,04 → 24,17 | 25,94 → 28,33 |
 | Aliados  | 33,33 → 32,56 | 25,30 → 24,52 | 27,38 → 28,99 | 26,90 → 25,48 | 29,40 → 28,27 | 29,11 → 31,61 |
-| Lindon 3 | 35,69 → 35,28 | 30,28 → 29,72 | 36,39 → 38,89 | 24,03 → 22,78 | 39,31 → 38,47 | 34,31 → 34,86 |
-| Lindon 4 | 24,38 → 25,42 | 23,75 → 25,52 | 28,44 → 26,88 | 19,27 → 18,65 | 29,17 → 26,77 | 25,00 → 26,77 |
-| Lindon  | 29,23 → 29,64 | 26,55 → 27,32 | 31,85 → 32,02 | 21,31 → 20,42 | 33,51 → 31,79 | 28,99 → 30,24 |
-| Umbar 3 | 36,53 → 35,56 | 30,97 → 30,56 | 36,11 → 37,78 | 25,56 → 23,47 | 34,86 → 36,11 | 35,97 → 36,53 |
-| Umbar 4 | 26,04 → 23,65 | 21,77 → 22,19 | 24,90 → 27,08 | 19,38 → 19,90 | 29,27 → 29,48 | 28,65 → 27,71 |
-| Umbar  | 30,54 → 28,75 | 25,71 → 25,77 | 29,70 → 31,67 | 22,02 → 21,43 | 31,67 → 32,32 | 31,79 → 31,49 |
+| Lindon 3 | 35,28 → 34,31 | 27,08 → 27,64 | 35,83 → 38,06 | 29,58 → 30,00 | 39,44 → 37,50 | 32,78 → 32,50 |
+| Lindon 4 | 24,79 → 23,96 | 23,02 → 25,42 | 25,83 → 26,15 | 22,92 → 22,40 | 28,85 → 26,46 | 24,58 → 25,62 |
+| Lindon  | 29,29 → 28,39 | 24,76 → 26,37 | 30,12 → 31,25 | 25,77 → 25,65 | 33,39 → 31,19 | 28,10 → 28,57 |
+| Umbar 3 | 36,39 → 33,61 | 29,58 → 29,03 | 34,72 → 35,56 | 29,31 → 29,44 | 33,89 → 35,83 | 36,11 → 36,53 |
+| Umbar 4 | 24,79 → 23,96 | 21,25 → 21,98 | 23,96 → 26,56 | 25,42 → 23,75 | 28,23 → 28,75 | 26,35 → 25,00 |
+| Umbar  | 29,76 → 28,10 | 24,82 → 25,00 | 28,57 → 30,42 | 27,08 → 26,19 | 30,65 → 31,79 | 30,54 → 29,94 |
 
 ## Impacto de cada revelación
 
@@ -69,26 +69,26 @@ Se incluyen todas las apariciones, incluso las que nadie aprovechó. Comparar so
 
 | Carta | Veces | Uso | Final sin (%) | Final con (%) | Δ pp | Δ líder pp | Δ primero pp |
 |:--|--:|--:|--:|--:|--:|--:|--:|
-| Primavera | 4.630 | 90,17 % | 18,03 | 18,81 | +0,78 | +0,54 | +0,37 |
-| Pelennor | 4.756 | 91,99 % | 16,08 | 17,18 | +1,09 | +0,79 | +0,13 |
-| Lothlórien | 4.690 | 90,09 % | 17,72 | 18,59 | +0,87 | +0,64 | +0,09 |
-| Caradhras | 4.600 | 68,28 % | 17,63 | 17,13 | -0,50 | -0,16 | -0,37 |
-| Belegaer | 4.827 | 35,63 % | 16,28 | 16,16 | -0,12 | -0,28 | +0,08 |
-| Mordor | 4.567 | 36,35 % | 16,77 | 15,96 | -0,81 | -0,89 | -0,28 |
-| Valinor | 4.773 | 98,09 % | 17,54 | 18,40 | +0,86 | +0,89 | +0,25 |
-| Fiesta | 4.679 | 56,51 % | 17,87 | 18,27 | +0,41 | +0,58 | +0,49 |
-| Erebor | 4.765 | 43,92 % | 17,57 | 18,05 | +0,48 | +0,16 | +0,29 |
-| Rohan | 4.745 | 46,83 % | 17,70 | 18,08 | +0,38 | +0,38 | -0,02 |
-| Valle | 4.762 | 79,92 % | 15,54 | 16,00 | +0,46 | +0,70 | +0,15 |
-| Umbar | 4.745 | 27,76 % | 16,97 | 17,03 | +0,06 | +0,00 | +0,11 |
-| Ents | 4.528 | 49,01 % | 16,19 | 16,67 | +0,49 | +0,76 | +0,13 |
-| Orcos | 4.682 | 66,34 % | 18,26 | 18,94 | +0,68 | +0,98 | +0,15 |
+| Primavera | 4.629 | 90,21 % | 17,69 | 18,19 | +0,50 | +0,19 | +0,32 |
+| Pelennor | 4.765 | 91,69 % | 16,31 | 17,21 | +0,90 | +0,70 | +0,08 |
+| Lothlórien | 4.692 | 89,96 % | 17,77 | 18,76 | +0,98 | +0,80 | +0,09 |
+| Caradhras | 4.595 | 68,71 % | 17,61 | 17,02 | -0,59 | -0,36 | -0,41 |
+| Belegaer | 4.823 | 35,41 % | 16,65 | 16,34 | -0,31 | -0,34 | +0,08 |
+| Mordor | 4.557 | 36,38 % | 16,41 | 15,73 | -0,68 | -0,59 | -0,15 |
+| Valinor | 4.783 | 98,12 % | 17,69 | 18,65 | +0,96 | +0,82 | +0,25 |
+| Fiesta | 4.685 | 56,67 % | 17,95 | 18,29 | +0,34 | +0,67 | +0,49 |
+| Erebor | 4.765 | 43,80 % | 17,61 | 17,92 | +0,31 | +0,00 | +0,19 |
+| Rohan | 4.753 | 46,67 % | 17,65 | 18,05 | +0,40 | +0,31 | +0,00 |
+| Valle | 4.772 | 79,92 % | 15,99 | 16,37 | +0,38 | +0,41 | +0,13 |
+| Umbar | 4.728 | 27,37 % | 16,48 | 16,60 | +0,13 | +0,06 | +0,11 |
+| Ents | 4.530 | 49,43 % | 16,45 | 17,11 | +0,66 | +0,73 | +0,29 |
+| Orcos | 4.678 | 66,37 % | 18,36 | 19,00 | +0,64 | +1,11 | +0,21 |
 
-En 65.749 intervalos se midió cada carta frente a su propio control. De 4.739 usos de Orcos, 3.242 corresponden a Montaraces anteriores y 1.497 a los jugados durante la amenaza.
+En 65.755 intervalos se midió cada carta frente a su propio control. De 4.746 usos de Orcos, 3.235 corresponden a Montaraces anteriores y 1.511 a los jugados durante la amenaza.
 
 ## Lectura y límites
 
-- **Diferencias entre reinos.** El cambio global por activar Presagios se mantiene por debajo de 3 puntos en los seis reinos. La paridad absoluta es otra prueba. Los Elfos ya parten por debajo del resto sin el mazo, sobre todo con navegación. El 28,57 % global resulta de dividir las 11.520 victorias por las 40.320 participaciones de todos los reinos. El primer asiento juega todas las partidas, por lo que su referencia conjunta es 29,17 %.
+- **Diferencias entre reinos.** El cambio global por activar Presagios se mantiene por debajo de 3 puntos en los seis reinos. Con mazo, la mayor desviación respecto de la referencia global corresponde a los Elfos (−2,72 puntos). En mesas de tres, Rohan todavía se desvía −3,68 puntos de la referencia de 33,33 %. El 28,57 % global resulta de dividir las 11.520 victorias por las 40.320 participaciones de todos los reinos. El primer asiento juega todas las partidas, por lo que su referencia conjunta es 29,17 %.
 - **Aliados con tres jugadores.** Gondor subió 3,06 puntos en el primer ensayo (222 a 244 victorias de 720). En otras 2.880 parejas, con semilla 617033, pasó de 502 a 474 de 1.440 (−1,94 puntos). Juntas son 724 y 718 de 2.160 (−0,28 puntos). El primer asiento en esa segunda muestra pasó de 35,49 % a 34,90 %. Conviene replicar antes de atribuir una diferencia aislada a la personalidad de un reino.
 - **Cierre y liderazgo.** Los efectos que aportan producción aligeran la compra. El trigo del Pelennor puede completar una ciudad. Orcos recompensa también a quien ya invirtió en desarrollo. Son motivos para observar los cierres de los líderes, sin que estos datos justifiquen alterar valores. Mantendría Rohan, Valle y la recompensa de Orcos. Seguiría el primer asiento en Umbar y la mesa de tres, donde el primer jugador también elige antes su ubicación inicial. Para aislar la influencia del orden de revelación probaría en una simulación aparte rotar el primer beneficiario, sin incorporarlo a las reglas.
 - **Alcance.** Son partidas entre IAs y turnos de juego, sin tiempos de interfaz ni comportamiento humano. Las rotaciones de un mismo tablero están relacionadas. Las diferencias son estimaciones descriptivas y no demuestran que todos los escenarios sean equivalentes.
@@ -108,10 +108,23 @@ Por escenario se recorren los 20 grupos de tres y los 15 de cuatro. Cada grupo r
 
 El límite de 5.000 acciones aborta el ensayo con los datos para reproducir el caso. No otorga victorias, no termina turnos ni omite partidas. Tanto el control local como la partida real verifican que el motor acepte cada acción y que ninguna mano ni el banco queden en negativo. El control local repite el fin de turno ya elegido por la IA justo antes de revelar. No se cuenta como partida completa.
 
-## Diagnóstico de los Elfos
+## Corrección aprobada de los Elfos
 
-Con el perfil actual, en Lindon y Umbar los Elfos pasan de 728 a 703 victorias en 3.360 participaciones (21,67 % a 20,92 %). La preferencia por los puertos se suma al valor del acceso marítimo. El reino puede aceptar peores tiradas de producción a cambio de ambos incentivos. En la repetición de la prueba de incidencia de Lindon a tres, los Elfos acabaron con 1,53 puertos y 2,88 ciudades de media, frente a 0,86 y 3,57 de los Enanos. Es una pista, no una prueba causal.
+En los mapas marítimos se sumaban la preferencia por un puerto y el acceso a la travesía. En ocasiones se sacrificaba demasiada producción. Se ha reducido únicamente la prima élfica por un puerto útil, de 2,4 a 1,2 antes de multiplicar por la intensidad del reino. Clásico y Aliados conservan la ponderación original y reprodujeron exactamente sus resultados. No se modifican las reglas ni la negociación.
 
-Para aislar el peso de los puertos se repitieron las 3.360 partidas marítimas con Elfos y Presagios. Solo se varió el multiplicador del término de preferencia portuaria en `vertexScore`, de 2,4 a 1,2. Los descuentos, el ritmo comercial y la diplomacia no cambian. Las victorias subieron de 343 a 431 en Lindon y de 360 a 440 en Umbar. El total pasó del 20,92 % al 25,92 %. El cambio de valoración explica parte del déficit. Repetí también la comparación completa de 23.040 partidas en una copia de prueba con el peso reducido solo en mapas marítimos. Sin mazo los Elfos pasan de 728 a 888 victorias marítimas (26,43 %). Con mazo se reproducen las 871 victorias. En los cuatro escenarios juntos, su tasa con mazo subiría de 23,35 % a 25,85 %, a 2,72 puntos de la referencia. El mayor cambio al activar Presagios entre los seis reinos sería de 1,31 puntos. La duración global pasaría de 65,95 a 64,63 turnos. Las semillas son las mismas que en la muestra principal, sin sumar las repeticiones al tamaño de la muestra.
+Las siguientes comparaciones usan las mismas posiciones, asientos y tiradas antes y después del ajuste. Cada porcentaje se calcula sobre las participaciones de los Elfos.
 
-Propongo aplicar ese ajuste a la IA marítima en ambas modalidades y contrastarlo con semillas nuevas. Está fuera de la versión de esta PR porque también modificaría la estrategia sin Presagios. Para repetir el diagnóstico, en una copia de prueba multiplicar la contribución de `style.port` dentro de `vertexScore` por `st.lindon ? 0.5 : 1` y ejecutar el mismo comando de equilibrio.
+| Muestra | Sin mazo antes → después | Con mazo antes → después |
+|:--|--:|--:|
+| Lindon y Umbar, semilla 301226, 3.360 participaciones por condición | 21,67 % → 26,43 % | 20,92 % → 25,92 % |
+| Lindon y Umbar, semilla 301247, 1.120 participaciones por condición | 20,71 % → 24,46 % | 19,64 % → 25,45 % |
+| Todos los mapas, semilla 301226, 6.720 participaciones por condición | 24,30 % → 26,68 % | 23,35 % → 25,85 % |
+
+En el contraste independiente se jugaron 3.840 partidas por versión. En las mesas marítimas con Presagios los Elfos pasaron de 220 a 285 victorias y sin mazo de 232 a 274. La mejora se repitió en ambas modalidades. Las 7.680 partidas de este contraste se cuentan por separado de las 23.040 de la muestra principal. Para reproducirlo, ejecutar en la versión anterior (`2623bed`) y en la corregida los cuatro comandos siguientes.
+
+```sh
+node tests/equilibrio.cjs 8 301247 lindon3
+node tests/equilibrio.cjs 8 301247 lindon4
+node tests/equilibrio.cjs 8 301247 umbar3
+node tests/equilibrio.cjs 8 301247 umbar4
+```

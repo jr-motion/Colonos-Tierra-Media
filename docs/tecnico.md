@@ -12,7 +12,7 @@ En `js/ai.js`, `effect` consulta el presagio vigente de ese reino y `remaining` 
 - `node tests/equilibrio.cjs 24 301226 > resultados.json` ejecuta la [comparativa](equilibrio-presagios.md). El proceso principal suma contadores enteros de hasta ocho trabajadores de Node. Los trabajadores y las repeticiones de control solo existen en pruebas. La semilla y las combinaciones no dependen de la planificación del sistema. Los nombres de los escenarios incluyen el tamaño de mesa. `off` es el control y `on` incluye Presagios.
 - Vista de ensayo comprobada en Chromium a 400 × 820. La sesión remota no pudo crear el contexto WebGL de la entrada normal. Pendiente de rendimiento real en Safari.
 
-Para la fase 5 cargar `augurios.js` y actualizar la versión de `ai.js` en la entrada al integrar el interruptor de Presagios.
+La entrada normal y el ensayo usan `ai.js?v=presagios4b`. En `vertexScore` se reduce a la mitad la prima de puerto de los Elfos cuando `st.lindon` está activo, incluida la variante de Umbar. Se prueba el incremento de puntuación de un puerto genérico en los seis reinos, los cuatro escenarios y ambas modalidades, tanto al colocar como al expandirse. En fase 5 cargar `augurios.js` al integrar el selector de Presagios.
 
 ## Presagios · Motor y libro (30-12-2026)
 
