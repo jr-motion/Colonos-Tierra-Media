@@ -21,7 +21,7 @@ Todas son opcionales: el juego base sigue siendo el Catan base exacto (ver `deci
 | 1 | Aliados de la Tierra Media | Helpers of Catan | Bajo | Implementada en local |
 | 2 | Ampliación 5-6 jugadores | Ampliación 5-6 | Bajo | Idea |
 | 3 | Los Puertos Grises | Navegantes | Medio | Lindon y Umbar en local |
-| 4 | El Mazo de Presagios | Acontecimientos y estaciones | Por evaluar | Fase 3 aprobada |
+| 4 | El Mazo de Presagios | Acontecimientos y estaciones | Por evaluar | Fase 4 aprobada |
 | 5 | Escenarios | Mercaderes y Bárbaros | Medio por escenario | Idea |
 | 6 | Corsarios de Umbar | Exploradores y Piratas | Alto | Idea |
 | 7 | La Guerra del Anillo | Ciudades y Caballeros | Alto | Idea |
@@ -52,7 +52,7 @@ Expansión opcional compatible con el clásico, Aliados y Los Puertos Grises. Lo
 1. Climatología y estaciones en una escena de ensayo con selector manual. Aprobada.
 2. Catorce cartas ilustradas y reverso común con revelación sincronizada con la climatología. Fase visual aprobada en iPhone.
 3. Reglas y duración de los catorce efectos aprobadas con los ajustes de Rohan y Valle. Libro interactivo y calendario en `augurios.html`.
-4. Adaptación estratégica de la IA y simulaciones.
+4. IA adaptada a los 14 efectos. [Comparativa y cuestiones abiertas](equilibrio-presagios.md). Aprobado el ajuste de los Elfos en ambos mapas marítimos.
 5. Integración en partida, sonido ambiental y optimización.
 
 ### 5. Escenarios (Mercaderes y Bárbaros)

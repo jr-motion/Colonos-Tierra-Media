@@ -33,6 +33,7 @@
       let w = 1;
       if (early && (r === 'wood' || r === 'brick')) w = 1.15;
       if (!early && (r === 'wheat' || r === 'ore')) w = 1.15;
+      if (!early && st.presagios) w+=productionBias(st,p,r,!!st.b[v]);
       s += pip * (w + k * (style[r] || 0));
       if (!seen.has(r)) { seen.add(r); s += 1.2; }
     });
@@ -48,7 +49,10 @@
       const e = R.graph(st).E[pt.e];
       if (e.a === v || e.b === v) {
         const useful = pt.type === 'any' || have.has(pt.type) || seen.has(pt.type);
-        s += (pt.type === 'any' ? 1 : useful ? 2 : .5) + (useful ? k * (style.port || 0) : 0);
+        // En las costas ya se puntúa el acceso a la travesía. Mantener el
+        // interés comercial sin desplazar la producción de las losetas.
+        const preference=(style.port || 0)*(st.lindon ? .5 : 1);
+        s += (pt.type === 'any' ? 1 : useful ? 2 : .5) + (useful ? k * preference : 0);
       }
     });
     if (!early && !st.b[v] && style.block) s += k * style.block * pressure(st,p,v) ** 2;
@@ -121,10 +125,109 @@
     return route ? route.legs.find(id => legal.includes(id)) : null;
   }
 
+  // Solo información revelada. Para una respuesta fuera de turno importa si
+  // el reino aún tendrá una fase de construcción antes de la caducidad.
+  const crops = { primavera:'sheep', pelennor:'wheat', lothlorien:'wood' };
+  function effect(st,p) {
+    const m=st.presagios;
+    return m?.active && m.round<=m.until && !m.used.includes(p) ? m.active : null;
+  }
+  function remaining(st,p) {
+    const m=st.presagios;
+    return m ? m.until-m.round+Number(p>=st.cur) : 0;
+  }
+  function productionBias(st,p,r,city) {
+    const id=effect(st,p);
+    if (!id) return 0;
+    const time=Math.max(0,st.presagios.until-st.presagios.round+1-(st.cur+1)/st.players.length);
+    if (r && r===crops[id] && st.bank[r]) return .13*time;
+    if (city && id==='caradhras' && r==='ore') return -.12*time;
+    return 0;
+  }
+  // Valor de conservar una unidad. La escasez local y el perfil deshacen
+  // empates. No se cuenta una bonificación futura como dinero disponible.
+  function value(st,p,r) {
+    const id=effect(st,p), hand=st.players[p].res;
+    let v=1+(profile(st,p)[r]||0)-.26*Math.min(4,hand[r]);
+    if (id==='caradhras' && r==='ore' && hand.ore<=3) v+=.65;
+    if (!id || r!==crops[id]) return v;
+    for (const i in st.b) if (st.b[i].p===p && R.graph(st).V[i].hexes.some(h=>
+      h!==st.robber && !R.hidden(st,h) && R.TRES[st.hexes[h].t]===r))
+      return v-productionBias(st,p,r,false);
+    return v;
+  }
+  function deficit(hand,cost) {
+    let n=0;
+    for (const r in cost) n+=Math.max(0,cost[r]-hand[r]);
+    return n;
+  }
+  function payment(st,p,kind) {
+    const pl=st.players[p], id=effect(st,p);
+    const base=kind==='road'?R.roadCost(pl):R.COST[kind];
+    const normal={cost:base};
+    if (!id || !remaining(st,p) || kind==='dev') return normal;
+    if (id==='umbar' && kind===(st.lindon?'ship':'road')) {
+      // Si no sobra nada, planificar el coste de mañana. Jamás emitir
+      // una orden de pago sin una escolta asequible.
+      const spare=RES.filter(r=>pl.res[r]>(base[r]||0));
+      const option=best(spare,r=>-value(st,p,r)-.25*(base[r]||0));
+      if (!option) return {cost:base,wait:true};
+      const {cost}=R.buildQuote(st,p,kind,option);
+      return {cost,option,escort:true};
+    }
+    if (!['rohan','erebor','ents'].includes(id)) return normal;
+    const alt=R.buildQuote(st,p,kind,id);
+    if (!alt.use) return normal;
+    const missing=deficit(pl.res,alt.cost)-deficit(pl.res,base);
+    let saving=0;
+    for (const r of RES) saving+=((base[r]||0)-(alt.cost[r]||0))*value(st,p,r);
+    // Con dos pagos equivalentes, conservar el uso para otra obra.
+    return missing<0 || (!missing && saving>(remaining(st,p)>1 ? .28 : .08))
+      ? {cost:alt.cost,option:id} : normal;
+  }
+  function build(kind,id,pay) {
+    const action={t:'build',kind,id};
+    if (pay.option) action.presagio=pay.option;
+    return action;
+  }
+  function worthEscort(st,p,pay,id) {
+    if (!pay.escort) return true;
+    const e=R.graph(st).E[id], hand=st.players[p];
+    if (R.cards(hand)>=6 || R.vp(st,p,true)>=R.target(st)-2) return true;
+    // Un desembarco o un cruce en disputa justifican adelantar la obra.
+    return [e.a,e.b].some(v=>R.freeVertex(st,v) && (R.island(v) || pressure(st,p,v)>0))
+      || hand.res[pay.option] > pay.cost[pay.option];
+  }
+  function feast(st,p,cost) {
+    const hand=st.players[p].res;
+    if (effect(st,p)!=='fiesta' || !hand.wheat || !hand.sheep) return null;
+    const before=deficit(hand,cost);
+    const pairs=[['wood','brick'],['wood','ore'],['brick','ore']];
+    let action=null, high=0;
+    for (const get of pairs) {
+      if (!get.every(r=>st.bank[r]>0)) continue;
+      const after={...hand,wheat:hand.wheat-1,sheep:hand.sheep-1};
+      get.forEach(r=>after[r]++);
+      const gain=before-deficit(after,cost);
+      if (gain<1 || (gain<before && remaining(st,p)>1 && gain<2)) continue;
+      const score=10*gain+get.reduce((s,r)=>s+value(st,p,r),0);
+      if (score>high) { high=score; action={t:'fiesta',get}; }
+    }
+    return action;
+  }
+
   function goal(st, p) {
     const pl = st.players[p];
     const cities = R.legalCities(st, p).length, spots = R.legalSettlements(st, p).length;
     const style = profile(st,p);
+    const id=effect(st,p);
+    if (id && remaining(st,p)) {
+      if (id==='erebor' && cities && deficit(pl.res,payment(st,p,'city').cost)<=1) return 'city';
+      if (id==='rohan' && spots && deficit(pl.res,payment(st,p,'settlement').cost)<=1) return 'settlement';
+      if (id==='orcos' && remaining(st,p)>1 && st.deck.length && !pl.dev.some(d=>d.k==='knight')
+          && deficit(pl.res,R.COST.dev)<=1 && !spots && pl.res.ore<2) return 'dev';
+      if (id==='caradhras' && cities && pl.res.ore>=2 && pl.res.wheat) return 'city';
+    }
     if (style.army && st.deck.length && st.la.p !== p && pl.knights < 5 &&
         pl.res.sheep && (pl.res.ore || pl.res.wheat) && pl.res.ore < 2 && (pl.res.wheat < 2 || pl.knights >= 2)) return 'dev';
     if (style.city && cities && pl.res.ore && pl.res.wheat) return 'city';
@@ -137,15 +240,21 @@
     return 'road';
   }
   function needs(st, p, g) {
-    const pl = st.players[p], c = g==='road'?R.roadCost(pl):R.COST[g], n = {};
+    const pl = st.players[p], c = payment(st,p,g).cost, n = {};
     RES.forEach(r => { const m = (c[r] || 0) - pl.res[r]; if (m > 0) n[r] = m; });
     return n;
   }
 
   function badgeRoad(st,p) {
-    if (st.lr.p === p || R.roadsOf(st,p) < 4) return null;
+    if (st.lr.p === p || (R.roadsOf(st,p) < 4 && !(st.lindon && effect(st,p) &&
+        Object.values(st.r).filter(owner=>owner===p).length>=4))) return null;
     const target = Math.max(4,...st.players.map((_,i)=>i===p ? 0 : R.longest(st,i)));
     return R.legalRoads(st,p).find(e=>R.longest({ ...st, r:{ ...st.r,[e]:p } },p)>target);
+  }
+
+  function winningShip(st,p) {
+    const threshold=Math.max(4,...st.players.map((_,i)=>i===p ? 0 : R.longest(st,i)));
+    return R.legalShips(st,p).find(e=>R.longest({...st,r:{...st.r,[e]:p}},p)>threshold);
   }
 
   function act(st, p, mem) {
@@ -156,13 +265,17 @@
       if (R.waiting(st)[0] !== p) return null;
       const need = needs(st,p,goal(st,p));
       return { t:'mithril', r:best(RES.filter(r=>st.bank[r]>0),
-        r => 10*(need[r] || 0)-pl.res[r]) };
+        r => 10*(need[r] || 0)+(effect(st,p)?value(st,p,r):-pl.res[r])) };
     }
     if (st.phase === 'discard' && st.disc[p]) {
       const res = {}; let k = st.disc[p]; const left = Object.assign({}, pl.res);
-      const keep = needs(st, p, goal(st, p));
+      // El motor marca el uso de Mordor antes de pedir el descarte.
+      const protect=effect(st,p) || st.presagios?.active==='mordor';
+      const keep = protect ? payment(st,p,goal(st,p)).cost : needs(st,p,goal(st,p));
       while (k > 0) {
-        const r = best(RES.filter(x => left[x] > 0), x => left[x] - (keep[x] ? 2 : 0));
+        const r = best(RES.filter(x => left[x] > 0), x => protect
+          ? left[x]-value(st,p,x)-(left[x]<=(keep[x]||0)?20:0)
+          : left[x] - (keep[x] ? 2 : 0));
         left[r]--; res[r] = (res[r] || 0) + 1; k--;
       }
       return { t: 'discard', res };
@@ -193,7 +306,10 @@
       case 'roll': {
         if (usable('knight')) {
           const hurt = R.graph(st).H[st.robber].v.some(v => st.b[v] && st.b[v].p === p);
-          if (hurt || profile(st,p).army || st.la.p !== p) return { t: 'playDev', card: 'knight' };
+          const reward=effect(st,p)==='orcos' && st.bank.brick>0;
+          const wins=effect(st,p) && st.la.p!==p && pl.knights>=Math.max(2,st.la.n) && R.vp(st,p,true)>=R.target(st)-2;
+          const risky=R.cards(pl)>=6 && (reward || effect(st,p)==='mordor');
+          if (wins || (!risky && (reward || hurt || profile(st,p).army || st.la.p !== p))) return { t: 'playDev', card: 'knight' };
         }
         return { t: 'roll' };
       }
@@ -208,6 +324,14 @@
         return { t: 'robber', hex: robberHex(st, p) };
       case 'steal': return { t: 'steal', from: best(R.stealTargets(st, p), q => R.vp(st, q) * 2 + R.cards(st.players[q]) - affinity(st,p,q)) };
       case 'roads': {
+        if (effect(st,p) && R.vp(st,p,true)>=R.target(st)-2) {
+          const id=badgeRoad(st,p);
+          if (id!=null) return {t:'build',kind:'road',id};
+          if (st.navigation && st.lr.p!==p) {
+            const edge=winningShip(st,p);
+            if (edge!=null) return {t:'build',kind:'ship',id:edge};
+          }
+        }
         const ship=st.navigation?shipTarget(st,p):null;
         if(ship!=null)return {t:'build',kind:'ship',id:ship};
         const e = badgeRoad(st,p) ?? roadTarget(st, p);
@@ -229,36 +353,79 @@
     // Antes de las preferencias del reino, buscar victorias directas.
     const points = R.vp(st,p,true);
     const cities = R.legalCities(st,p), spots = R.legalSettlements(st,p);
-    const city = cities.length && R.afford(pl,R.COST.city);
-    const town = spots.length && R.afford(pl,R.COST.settlement);
+    const idNow=effect(st,p), size=R.cards(pl);
+    const cityPay=payment(st,p,'city'), townPay=payment(st,p,'settlement');
+    const roadPay=payment(st,p,'road'), shipPay=payment(st,p,'ship');
+    const city = cities.length && R.afford(pl,cityPay.cost);
+    const town = spots.length && R.afford(pl,townPay.cost);
+    const road = !roadPay.wait && R.afford(pl,roadPay.cost);
+    const ship = !shipPay.wait && R.afford(pl,shipPay.cost);
     if (st.lindon && town) {
       const landing = spots.find(v => R.island(v) && !R.colonies(st,p).has(R.island(v)));
-      if (landing !== undefined) return {t:'build',kind:'settlement',id:landing};
+      if (landing !== undefined) return build('settlement',landing,townPay);
     }
     if (points >= R.target(st)-1 && (city || town))
-      return { t:'build', kind:city ? 'city' : 'settlement', id:city ? cities[0] : spots[0] };
+      return city ? build('city',cities[0],cityPay) : build('settlement',spots[0],townPay);
     if (points >= R.target(st)-2) {
       if (usable('knight') && st.la.p !== p && pl.knights >= Math.max(2,st.la.n))
         return { t:'playDev', card:'knight' };
       if (town) {
         for (const id of spots.filter(v => pressure(st,p,v) >= 2)) {
-          const copy = structuredClone(st);
-          const action = { t:'build', kind:'settlement', id };
+          const copy = structuredClone({...st,deck:[],presagios:undefined});
+          const action = build('settlement',id,townPay);
+          if (st.presagios) {
+            const {round,until,active,used}=st.presagios;
+            copy.presagios={round,until,active,used:used.slice()};
+          }
           if (!R.apply(copy,p,action) && copy.winner === p) return action;
         }
       }
-      if (st.lr.p !== p && (R.afford(pl,R.roadCost(pl)) || usable('road'))) {
+      if (st.lr.p !== p && (road || usable('road'))) {
         const id = badgeRoad(st,p);
-        if (id != null) return R.afford(pl,R.roadCost(pl)) ? { t:'build',kind:'road',id } : { t:'playDev',card:'road' };
+        if (id != null) return road ? build('road',id,roadPay) : { t:'playDev',card:'road' };
       }
     }
 
+    if (idNow && points>=R.target(st)-2 && (ship || (st.navigation && usable('road') && R.roadsOf(st,p)<15)) && st.lindon && st.lr.p!==p) {
+      const id=winningShip(st,p);
+      if (id!=null) return ship ? build('ship',id,shipPay) : {t:'playDev',card:'road'};
+    }
+    // Si una sola operación asegura la victoria, no gastar el aliado ni
+    // el desarrollo en el objetivo habitual del reino.
+    if (idNow && points>=R.target(st)-2) {
+      const winning=[];
+      if (cities.length && points===R.target(st)-1) winning.push(cityPay.cost);
+      if (spots.length && (points===R.target(st)-1 || (st.lindon &&
+          spots.some(v=>R.island(v) && !R.colonies(st,p).has(R.island(v)))))) winning.push(townPay.cost);
+      for (const cost of winning) {
+        const party=feast(st,p,cost);
+        if (party && deficit(pl.res,cost)<=party.get.filter(r=>pl.res[r]<(cost[r]||0)).length &&
+            pl.res.wheat>=(cost.wheat||0)+1 && pl.res.sheep>=(cost.sheep||0)+1) return party;
+        if (deficit(pl.res,cost)!==1) continue;
+        const get=RES.find(r=>pl.res[r]<(cost[r]||0));
+        if (!st.bank[get]) continue;
+        const spare=RES.filter(r=>pl.res[r]>(cost[r]||0));
+        if (spare.length && R.canAlly(st,p,1)) return {t:'ally',k:1,give:spare[0],get};
+        const give=spare.find(r=>pl.res[r]-(cost[r]||0)>=R.rate(st,p,r));
+        if (give) return {t:'bank',give,get};
+      }
+    }
+    if (idNow && st.lr.p!==p && points>=R.target(st)-2 && !road && pl.res.brick &&
+        R.canAlly(st,p,0) && (idNow!=='umbar' || st.lindon || size>=2) && badgeRoad(st,p)!=null)
+      return {t:'ally',k:0};
+    if (idNow==='orcos' && usable('knight') && st.bank.brick) return {t:'playDev',card:'knight'};
+    if (idNow==='fiesta' && !city && !town) {
+      const action=feast(st,p,payment(st,p,goal(st,p)).cost);
+      if (action) return action;
+    }
     if(pl.ally && pl.ally.turn!==st.turn){
-      const target=goal(st,p), cost=target==='road'?R.roadCost(pl):R.COST[target];
-      if(R.canAlly(st,p,0) && target==='road' && pl.res.brick)return {t:'ally',k:0};
+      const target=goal(st,p), cost=payment(st,p,target).cost;
+      if(R.canAlly(st,p,0) && target==='road' && pl.res.brick && (idNow!=='umbar' || st.lindon || size>=2))return {t:'ally',k:0};
       if(R.canAlly(st,p,1)){
-        const get=RES.find(r=>pl.res[r]<(cost[r]||0)&&st.bank[r]);
-        const give=RES.find(r=>pl.res[r]>(cost[r]||0));
+        const select=(options,sign)=>idNow ? best(options,r=>sign*value(st,p,r)) : options[0];
+        const get=select(RES.filter(r=>pl.res[r]<(cost[r]||0)&&st.bank[r]),1);
+        const give=select(RES.filter(r=>pl.res[r]>(cost[r]||0) &&
+          !(idNow==='caradhras' && r==='ore' && pl.res.ore<=3 && deficit(pl.res,cost)>1)),-1);
         if(give && get)return {t:'ally',k:1,give,get};
       }
       if(R.canAlly(st,p,2)&&R.cards(pl)>=3)return {t:'ally',k:2};
@@ -268,9 +435,10 @@
       const r = best(RES, r => st.players.reduce((s, q, i) => s + (i === p ? 0 : q.res[r]), 0));
       if (st.players.reduce((s, q, i) => s + (i === p ? 0 : q.res[r]), 0) >= 4) return { t: 'playDev', card: 'monopoly', res: r };
     }
-    if (usable('plenty')) {
+    if (usable('plenty') && !(idNow==='mordor' && size>=5 && (city || town || road || ship && st.lindon))) {
       const n = needs(st, p, goal(st, p)), want = [];
       RES.forEach(r => { for (let i = 0; i < (n[r] || 0); i++) want.push(r); });
+      if (idNow) want.sort((a,b)=>value(st,p,b)-value(st,p,a));
       const available = { ...st.bank }, picks = [];
       for (const r of want) if (available[r] > 0 && picks.length < 2) { picks.push(r); available[r]--; }
       while (picks.length < 2) {
@@ -280,7 +448,8 @@
       }
       if (picks.length === 2) return { t: 'playDev', card: 'plenty', res: picks };
     }
-    if (usable('road') && roadTarget(st, p) !== null && R.roadsOf(st, p) < 14) return { t: 'playDev', card: 'road' };
+    if (usable('road') && R.roadsOf(st,p)<14 &&
+        (roadTarget(st,p)!==null || (idNow==='umbar' && st.navigation && shipTarget(st,p)!==null))) return { t: 'playDev', card: 'road' };
     if (usable('knight') && R.graph(st).H[st.robber].v.some(v => st.b[v] && st.b[v].p === p)) return { t: 'playDev', card: 'knight' };
 
     if(st.navigation&&!town&&!spots.length){
@@ -294,24 +463,26 @@
     }
     // construir
     if (city)
-      return { t: 'build', kind: 'city', id: best(cities, v => vertexScore(st, p, v, false)) };
+      return build('city',best(cities,v=>vertexScore(st,p,v,false)),cityPay);
 
     if (town)
-      return { t: 'build', kind: 'settlement', id: best(spots, v => vertexScore(st, p, v, false)) };
-    if ((profile(st,p).route || profile(st,p).block) && st.lr.p !== p && R.afford(pl,R.roadCost(pl))) {
+      return build('settlement',best(spots,v=>vertexScore(st,p,v,false)),townPay);
+    if ((profile(st,p).route || profile(st,p).block) && st.lr.p !== p && road) {
       const id = badgeRoad(st,p);
-      if (id != null) return { t:'build',kind:'road',id };
+      if (id != null) return build('road',id,roadPay);
     }
     const g = goal(st, p);
-    if (st.lindon && !spots.length && R.count(st,p,'s') < 5 && R.afford(pl,R.COST.ship)) {
+    if (st.lindon && !spots.length && R.count(st,p,'s') < 5 && ship) {
       const id = shipTarget(st,p);
-      if (id !== null) return {t:'build',kind:'ship',id};
+      if (id !== null && worthEscort(st,p,shipPay,id)) return build('ship',id,shipPay);
     }
-    if (R.afford(pl, R.roadCost(pl)) && (g === 'road' || (!spots.length && R.cards(pl) > 5))) {
+    const atRisk=idNow==='mordor' && size>=7;
+    if (road && (g === 'road' || (!spots.length && size > 5) || atRisk)) {
       const e = roadTarget(st, p);
-      if (e !== null && R.legalRoads(st, p).includes(e)) return { t: 'build', kind: 'road', id: e };
+      if (e !== null && R.legalRoads(st,p).includes(e) && worthEscort(st,p,roadPay,e))
+        return build('road',e,roadPay);
     }
-    if (st.deck.length && R.afford(pl, R.COST.dev) && (g === 'dev' || (g !== 'city' && R.cards(pl) >= 5)))
+    if (st.deck.length && R.afford(pl, R.COST.dev) && (atRisk || g === 'dev' || (g !== 'city' && size >= 5)))
       return { t: 'buyDev' };
 
     const offer = proposal(st,p,g);
@@ -322,14 +493,25 @@
       const n = needs(st, p, g);
       const missing = RES.filter(r => n[r] && st.bank[r]);
       if (missing.length) {
+        const cost=effect(st,p)?payment(st,p,g).cost:R.COST[g];
         const spare = RES.filter(r => {
-          const keepN = (R.COST[g][r] || 0);
+          const keepN = (cost[r] || 0);
           return pl.res[r] - keepN >= R.rate(st, p, r);
         });
         if (spare.length) {
-          mem.trades++;
-          const give = best(spare, r => pl.res[r] - R.rate(st, p, r));
-          return { t: 'bank', give, get: missing[0] };
+          const ports=R.portsOf(st,p);
+          const give=best(spare,r=>{
+            const rate=R.rate(st,p,r);
+            const port=ports.has(r)||ports.has('any');
+            if (idNow==='valle') return -10*rate+Number(port)*3-value(st,p,r);
+            return pl.res[r]-rate-(idNow?value(st,p,r):0);
+          });
+          const wait=idNow==='belegaer' && remaining(st,p)===1 && size<7 &&
+            (ports.has(give)||ports.has('any')) && deficit(pl.res,cost)>1;
+          if (!wait) {
+            mem.trades++;
+            return {t:'bank',give,get:idNow ? best(missing,r=>value(st,p,r)) : missing[0]};
+          }
         }
       }
     }
@@ -344,11 +526,11 @@
     const pl = st.players[p], style = profile(st,p), size = st.players.length;
     const past = st.offers?.[p] || {};
     if (R.vp(st,p) >= R.target(st)-2 || st.turn - past.last < size * (style.pace || 2)) return null;
-    const n = needs(st,p,g), cost = R.COST[g];
+    const n = needs(st,p,g), cost = effect(st,p)?payment(st,p,g).cost:R.COST[g];
     const missing = RES.filter(r => n[r]);
     if (!missing.length || (!style.port && Object.values(n).reduce((a,b)=>a+b,0)>1)) return null;
     if (style.army && g !== 'dev' && st.turn - past.last < 3 * size) return null;
-    const spare = RES.filter(r => pl.res[r] > (cost[r] || 0) && (!style[r] || pl.res[r] >= 2));
+    const spare = RES.filter(r => pl.res[r] > (cost[r] || 0) && (!style[r] || pl.res[r] >= 2) && !(effect(st,p)==='caradhras' && r==='ore' && pl.res.ore<=3));
     if (!spare.length) return null;
     // Solo producción y marcadores públicos. El motor filtra manos incompatibles.
     const partners = st.players.flatMap((other,q) => {
@@ -382,7 +564,8 @@
       let s = 0;
       R.graph(st).H[hi].v.forEach(v => {
         const b = st.b[v]; if (!b) return;
-        const w = (b.k === 'c' ? 2 : 1) * R.PIPS(st.hexes[hi].n);
+        const extra=productionBias(st,b.p,R.TRES[st.hexes[hi].t],b.k==='c');
+        const w = ((b.k === 'c' ? 2 : 1)+extra) * R.PIPS(st.hexes[hi].n);
         if (b.p !== p) s -= affinity(st,p,b.p) / 4;
         if (b.p === p) s -= w * 3; else s += w * (b.p === leader ? (profile(st,p).leader || 1.6) : 1) + (R.cards(st.players[b.p]) > 0 ? 1 : 0);
       });
@@ -396,8 +579,9 @@
     if (R.vp(st, tr.from) >= R.target(st)-2) return false;
     const plan = goal(st,p);
     const n = needs(st, p, plan);
+    const cost=effect(st,p)?payment(st,p,plan).cost:R.COST[plan];
     // No cambiar una carta imprescindible por otra si el plan no avanza.
-    if (tr.queue && RES.some(r => tr.get[r] && pl.res[r] <= (R.COST[plan][r] || 0))) return false;
+    if (tr.queue && RES.some(r => tr.get[r] && pl.res[r] <= (cost[r] || 0))) return false;
     let gain = 0, loss = 0;
     RES.forEach(r => {
       const g = tr.give[r] || 0, l = tr.get[r] || 0;
@@ -406,13 +590,17 @@
     });
     const style = profile(st,p);
     if (style.city && tr.get.ore) loss += .8 * tr.get.ore;
+    if (effect(st,p)==='caradhras' && tr.get.ore) loss+=.75*tr.get.ore;
+    const quantity=o=>Object.values(o).reduce((a,b)=>a+b,0);
+    if (effect(st,p)==='mordor' && R.cards(pl)+quantity(tr.give)-quantity(tr.get)===7) loss+=.35;
     const margin = gain - loss * (style.price || 1);
     // Solo inclina decisiones ajustadas. No ceder una construcción ganadora.
     if (R.vp(st,p,true) >= R.target(st)-2) {
       const after = {res:{}};
       for (const r of RES) after.res[r] = pl.res[r] + (tr.give[r] || 0) - (tr.get[r] || 0);
       for (const kind of ['city','settlement','road']) {
-        if (R.afford(pl,R.COST[kind]) && !R.afford(after,R.COST[kind])) return false;
+        const pay=effect(st,p) ? payment(st,p,kind).cost : R.COST[kind];
+        if (R.afford(pl,pay) && !R.afford(after,pay)) return false;
       }
     }
     return margin + affinity(st,p,tr.from) > 0;

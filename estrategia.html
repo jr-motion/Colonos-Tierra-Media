@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07131a">
+<title>Consejo de los reinos · Presagios</title>
+<link rel="icon" href="assets/ui/colonos-64.png">
+<link rel="stylesheet" href="augurios.css">
+<style>
+header a,header select{font-size:1.12rem}
+select{max-width:100%;text-align:center;text-overflow:ellipsis}
+#cover{width:min(37vw,27svh,290px)}
+#number{display:block;margin:auto;font-size:.95rem}
+#example{padding:14px 0}
+#hand{font-size:1.06rem;margin:10px auto;color:#f8eed8}
+#result{font-size:1.4rem;line-height:1.2}
+#description{min-width:0}
+#gallery{margin:18px auto}
+#hint{font-size:1.15rem;max-width:36ch}
+@media(min-width:780px){#cover{width:min(29vw,48svh,310px)}}
+</style>
+<script defer src="js/rules.js?v=presagios3b"></script>
+<script defer src="js/augurios.js?v=3b"></script>
+<script defer src="js/ai.js?v=presagios4b"></script>
+<script defer src="js/estrategia.js"></script>
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div>
+<header><a id="rules">Libro de reglas</a>
+<select id="realm" aria-label="Reino">
+<option value="gondor">Gondor</option><option value="rohan">Rohan</option><option value="mordor">Mordor</option>
+<option value="elfos">Elfos</option><option value="enanos">Enanos</option><option value="isengard">Isengard</option>
+</select></header>
+<main>
+<section id="gallery" aria-label="Presagio">
+<button id="prev" aria-label="Carta anterior">‹</button>
+<div id="cover"><img id="image" alt=""><img src="assets/cards/presagios/marco.svg" alt="" class="frame"></div>
+<button id="next" aria-label="Carta siguiente">›</button>
+</section>
+<section id="description">
+<div id="duration">Consejo de los reinos</div>
+<h1 id="title"></h1>
+<select id="number" aria-label="Elegir carta"></select>
+<div id="example">
+<select id="choice" aria-label="Situación"></select>
+<div aria-live="polite"><p id="hand"></p><p id="result"></p></div>
+</div>
+<p id="hint"></p>
+</section>
+</main>
+<footer>Ensayo de IA · Sin guardados</footer>
+</body>
+</html>
