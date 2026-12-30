@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07131a">
+<title>El Mazo de Presagios · Reglas</title>
+<link rel="icon" href="assets/ui/colonos-64.png">
+<link rel="stylesheet" href="augurios.css">
+<script defer src="js/rules.js?v=presagios3b"></script>
+<script defer src="js/augurios.js?v=3b"></script>
+<script defer src="js/libro-presagios.js?v=3b"></script>
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div>
+<header><button id="all" aria-haspopup="dialog">☷ &nbsp;Las 14 cartas</button><button id="mode">Probar rondas</button></header>
+<main>
+<section id="gallery" aria-label="Carta seleccionada">
+  <button id="prev" aria-label="Anterior">‹</button>
+  <div id="cover"><img id="image" alt=""><img src="assets/cards/presagios/marco.svg" alt="" class="frame"></div>
+  <button id="next" aria-label="Siguiente">›</button>
+</section>
+<section id="description" aria-live="polite">
+  <div id="number"></div>
+  <h1></h1>
+  <div id="duration"></div>
+  <p id="effect"></p>
+  <div id="example">
+    <select aria-label="Situación de ejemplo" id="choice"></select>
+    <p id="result"></p>
+  </div>
+  <p id="hint"></p>
+  <div id="clock" hidden>
+    <p id="climate"></p>
+    <button id="advance">Avanzar una ronda</button>
+    <button id="restart">Reiniciar</button>
+  </div>
+  <a id="scene">Ver la revelación en el tablero 3D ↗</a>
+</section>
+</main>
+<footer>El Mazo de Presagios &nbsp; ◆ &nbsp; Fase III</footer>
+<dialog aria-label="El Mazo de Presagios"><div class="top"><strong>El Mazo de Presagios</strong><button id="close" aria-label="Cerrar">×</button></div><div id="list"></div></dialog>
+</body></html>

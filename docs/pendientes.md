@@ -2,6 +2,11 @@
 
 ## Ahora
 
+- [x] DLC IV · Fase 3 aprobada. Reglas opcionales, visor en `augurios.html`, sustitución de trigo por lana en Rohan y cambio 3:1 en Valle.
+- [ ] Fase 4. Adaptar la IA a los 14 presagios. En la última tanda el simulador cerró 233 turnos al faltar la escolta de Umbar. Incluir la elección de recursos, el pago normal o alternativo de Rohan, Forjas y Ents, la Fiesta y la caducidad de cada efecto. Retirar el cierre artificial de tests/incidencia.cjs y exigir cero acciones inválidas. Comparar al menos 10.000 partidas con y sin mazo, rotando asientos y facciones. Medir victorias, ventaja del líder, duración, colonización y uso por carta.
+- [ ] Comprobar el visor en Safari de iPhone y valorar en las simulaciones si compensa la arcilla por Montaraces anteriores.
+- [ ] Fase 5. Integrar en partida la elección del DLC, acciones, avisos de coste y caducidad, clima, animación, guardado y sonido. El juego habitual sigue sin activar Presagios.
+
 - [x] DLC IV · Fase 2 en `presagios.html`. Catorce anversos, reverso común, marco élfico, giro y sincronización con el clima. Se puede saltar con un toque.
 - [x] Juanlu validó en iPhone el funcionamiento, el diseño y la animación de las cartas el 30-12-2026.
 - [ ] En Safari de iPad comprobar la composición 3D completa y la fluidez al encadenar Caradhras, Belegaer y los corsarios de Umbar. Verificar el giro de canto, la vuelta al tablero y el salto antes de la revelación. El navegador remoto no admite WebGL.

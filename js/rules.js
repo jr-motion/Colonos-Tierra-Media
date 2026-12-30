@@ -223,6 +223,7 @@
       }
       st.hexes[water]={t:'sea',n:0};
     }
+    if(opts?.presagios) st.presagios=root.Augurios.init();
     if(opts?.allies) players.forEach(pl=>{pl.ally={last:-1,turn:-1,shield:false,road:false}});
     log(st, 'Comienza la partida. Cada jugador coloca un poblado y un camino.');
     return st;
@@ -257,7 +258,14 @@
     });
     return s;
   }
-  function rate(st, p, r) { const s = portsOf(st, p); return s.has(r) ? 2 : s.has('any') ? 3 : 4; }
+  function portRate(st, p, r) { const s = portsOf(st, p); return s.has(r) ? 2 : s.has('any') ? 3 : 4; }
+
+  function rate(st,p,r){
+    const base=portRate(st,p,r);
+    if(st.presagios && root.Augurios.available(st,p,'belegaer'))return Math.min(4,base+1);
+    if(st.presagios && root.Augurios.available(st,p,'valle'))return Math.min(base,3);
+    return base;
+  }
 
   /* ---------- legalidad ---------- */
   function freeVertex(st, v) { return !st.b[v] && !graph(st).V[v].sea && graph(st).V[v].adj.every(a => !st.b[a]); }
@@ -411,11 +419,21 @@
       const ps = Object.keys(want[r]); if (!ps.length) return;
       const tot = ps.reduce((s, p) => s + want[r][p], 0);
       if (tot > st.bank[r] && ps.length > 1) { log(st, `El banco no tiene suficiente ${RES_NAME[r]}: nadie lo recibe.`); return; }
+      const paid=[];
       ps.forEach(p => {
-        const q = Math.min(want[r][p], st.bank[r]);
+        let q = Math.min(want[r][p], st.bank[r]);
+        if(r==='ore' && q===want[r][p] && st.presagios && root.Augurios.available(st,+p,'caradhras')){
+          const city=items.find(i=>i.r===r && i.p===+p && i.q===2);
+          if(city){
+            city.q--; q--; root.Augurios.spend(st,+p);
+            log(st,pname(st,+p)+' pierde una producción de mineral por el invierno.');
+          }
+        }
         st.players[p].res[r] += q; st.bank[r] -= q;
+        if(q>0)paid.push(+p);
         got.push(`${pname(st, +p)} +${q} ${RES_NAME[r]}`);
       });
+      if(st.presagios)root.Augurios.queueBonus(st,r,paid);
     });
     if (got.length) log(st, got.join(' · '));
     ev(st, { k: 'prod', items, roll });
@@ -493,7 +511,13 @@
   /* ---------- acciones ---------- */
   function apply(st, p, a) {
     const err = doApply(st, p, a);
-    if (!err) { st.seq++; checkWin(st); }
+    if (!err) {
+      if(st.presagios?.pending){
+        for(const {p:seat,r} of root.Augurios.settle(st))
+          log(st,pname(st,seat)+' recibe una materia extra de '+RES_NAME[r]+'.');
+      }
+      st.seq++; checkWin(st);
+    }
     return err;
   }
 
@@ -594,7 +618,8 @@
         log(st, `${pl.name} saca ${s}.`);
         if (s === 7) {
           st.disc = {};
-          st.players.forEach((q, i) => { const c = cards(q); if (c > 7) st.disc[i] = Math.floor(c / 2); });
+          const amounts=st.presagios?root.Augurios.seven(st):st.players.map(q=>cards(q)>7?Math.floor(cards(q)/2):0);
+          amounts.forEach((n,i)=>{if(n)st.disc[i]=n;});
           st.after = 'main';
           log(st, '¡Un 7! El Nazgûl se pone en marcha.');
           st.phase = Object.keys(st.disc).length ? 'discard' : 'robber';
@@ -675,9 +700,19 @@
     return k===2 && !a.shield;
   }
 
+  function buildQuote(st,p,kind,option){
+    const base=kind==='road'?roadCost(st.players[p]):COST[kind];
+    return st.presagios?root.Augurios.quote(st,p,kind,base,option):{cost:base};
+  }
   function mainAction(st, p, a) {
     const pl = st.players[p];
     switch (a.t) {
+      case 'fiesta': {
+        if(!st.presagios || st.trade)return 'Fiesta no disponible.';
+        const err=root.Augurios.trade(st,p,a.get);
+        if(!err)log(st,pl.name+' intercambia provisiones en la fiesta.');
+        return err;
+      }
       case 'moveShip': {
         if(!moves(st,p).some(m=>m.id===a.from&&m.to.includes(a.id)))return 'Movimiento no permitido.';
         delete st.r[a.from];st.r[a.id]=p;st.moved=st.turn;
@@ -701,12 +736,15 @@
       }
       case 'build': {
         const kind = a.kind;
+        const {cost,use,error}=buildQuote(st,p,kind,a.presagio);
+        if(error)return error;
+        if(use && !afford(pl,cost))return 'Faltan recursos para el coste del presagio.';
         if (kind === 'ship') {
           if (!legalShips(st,p).includes(a.id)) return 'Travesía no disponible.';
-          if (!afford(pl,COST.ship)) return 'Necesitas una madera y una lana.';
+          if (!afford(pl,cost)) return 'Necesitas una madera y una lana.';
           const dest = island(graph(st).E[a.id].b);
           const discovery = dest && exploration(st,dest)<2;
-          pay(st,p,COST.ship);
+          pay(st,p,cost);
           st.r[a.id] = p;
           ev(st,{k:'build',kind:'ship',id:a.id,p});
           if(st.navigation){
@@ -718,31 +756,32 @@
           } else log(st, pl.name + (dest ? ' llega a la isla. Ya puede fundar un poblado.' : ' abre una ruta marítima.'));
           updateLongest(st);
         } else if (kind === 'road') {
-          if (!afford(pl, roadCost(pl))) return 'Necesitas madera y arcilla.';
+          if (!afford(pl,cost)) return 'Necesitas madera y arcilla.';
           if (!legalRoads(st, p).includes(a.id)) return 'Camino no válido.';
-          pay(st, p, roadCost(pl)); if(pl.ally)pl.ally.road=false; st.r[a.id] = p;
+          pay(st,p,cost); if(pl.ally)pl.ally.road=false; st.r[a.id] = p;
           ev(st, { k: 'build', kind: 'r', id: a.id, p });
           if(st.navigation)explore(st,p,a.id);
           log(st, `${pl.name} construye un camino.`);
           updateLongest(st);
         } else if (kind === 'settlement') {
-          if (!afford(pl, COST.settlement)) return 'Faltan recursos para el poblado.';
+          if (!afford(pl,cost)) return 'Faltan recursos para el poblado.';
           if (!legalSettlements(st, p).includes(a.id)) return 'Ahí no se puede fundar.';
           const rivals = new Set(graph(st).V[a.id].edges.map(e => st.r[e]));
           for (const q of rivals) if (q != null) remember(st, q, p, -.5);
           const firstLanding = st.lindon && island(a.id) && !colonies(st,p).has(island(a.id));
-          pay(st, p, COST.settlement); st.b[a.id] = { p, k: 's' };
+          pay(st,p,cost); st.b[a.id] = { p, k: 's' };
           ev(st, { k: 'build', kind: 's', id: a.id, p });
           log(st, `${pl.name} funda un poblado.`);
           if (firstLanding) log(st, pl.name + ' coloniza una isla nueva y gana 1 punto adicional.');
           updateLongest(st);
         } else if (kind === 'city') {
-          if (!afford(pl, COST.city)) return 'Necesitas 2 de trigo y 3 de mineral.';
+          if (!afford(pl,cost)) return 'Necesitas 2 de trigo y 3 de mineral.';
           if (!legalCities(st, p).includes(a.id)) return 'Solo puedes mejorar tus poblados.';
-          pay(st, p, COST.city); st.b[a.id] = { p, k: 'c' };
+          pay(st,p,cost); st.b[a.id] = { p, k: 'c' };
           ev(st, { k: 'build', kind: 'c', id: a.id, p });
           log(st, `${pl.name} alza una ciudad.`);
         } else return 'Construcción desconocida.';
+        if(use)root.Augurios.spend(st,p);
         st.trade = null;
         return null;
       }
@@ -761,6 +800,7 @@
         if (!RES.includes(a.give) || !RES.includes(a.get) || a.give === a.get) return 'Intercambio no válido.';
         if (pl.res[a.give] < rt) return `Necesitas ${rt} de ${RES_NAME[a.give]}.`;
         if (st.bank[a.get] < 1) return 'El banco no tiene esa carta.';
+        if(st.presagios && rt!==portRate(st,p,a.give))root.Augurios.spend(st,p);
         pl.res[a.give] -= rt; st.bank[a.give] += rt; pl.res[a.get]++; st.bank[a.get]--;
         log(st, `${pl.name} cambia ${rt} ${RES_NAME[a.give]} por 1 ${RES_NAME[a.get]}.`);
         return null;
@@ -788,6 +828,13 @@
         st.trade = null; st.devPlayed = false;
         st.cur = (st.cur + 1) % st.players.length; st.turn++; if(st.navigation)st.newShips=[];
         st.phase = 'roll'; st.dice = null;
+        if(st.presagios && st.cur===0){
+          const c=root.Augurios.advance(st);
+          if(c){
+            log(st,'Presagio · '+c.title);
+            ev(st,{k:'presagio',id:c.id});
+          }
+        }
         log(st, `Turno de ${pname(st, st.cur)}.`);
         ev(st, { k: 'turn', p: st.cur });
         return null;
@@ -819,6 +866,10 @@
     ev(st, { k: 'play', card: a.card, p });
     if (a.card === 'knight') {
       pl.knights++;
+      if(st.presagios && root.Augurios.available(st,p,'orcos')){
+        root.Augurios.spend(st,p);
+        if(root.Augurios.grant(st,p,'brick'))log(st,pl.name+' recibe una arcilla por la defensa.');
+      }
       log(st, `${pl.name} juega un Montaraz del Norte.`);
       updateArmy(st, p);
       st.after = st.phase; st.phase = 'robber';
@@ -851,7 +902,7 @@
   }
 
   root.Rules = {
-    moves, victims, waters, target, graph, island, exploration, hidden, colonies, legalShips, canAlly, roadCost, RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
+    produce, buildQuote, moves, victims, waters, target, graph, island, exploration, hidden, colonies, legalShips, canAlly, roadCost, RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
     relation, legalSettlements, legalRoads, legalCities, stealTargets, longest, waiting, count, roadsOf, freeVertex
   };
 })(typeof window !== 'undefined' ? window : globalThis);
