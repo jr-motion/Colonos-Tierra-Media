@@ -263,7 +263,7 @@
   function rate(st,p,r){
     const base=portRate(st,p,r);
     if(st.presagios && root.Augurios.available(st,p,'belegaer'))return Math.min(4,base+1);
-    if(st.presagios && root.Augurios.available(st,p,'valle'))return 2;
+    if(st.presagios && root.Augurios.available(st,p,'valle'))return Math.min(base,3);
     return base;
   }
 

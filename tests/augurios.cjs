@@ -85,7 +85,7 @@ for(const id of ['valle','belegaer']){
   if(id==='belegaer')s.b[R.G.E[s.ports.find(t=>t.type==='wood').e].a]={p:0,k:'s'};
   give(s,0,'wood',4);
   apply(s,{t:'ally',k:1,give:'wood',get:'ore'});
-  assert.equal(R.rate(s,0,'wood'),id==='valle'?2:3);
+  assert.equal(R.rate(s,0,'wood'),3);
   apply(s,{t:'bank',give:'wood',get:'ore'});
   assert.equal(R.rate(s,0,'wood'),id==='valle'?4:2);
 }
@@ -95,6 +95,40 @@ for(const id of ['valle','belegaer']){
   assert.ok(R.apply(s,0,{t:'fiesta',get:['ore','ore']}));
   apply(s,{t:'fiesta',get:['ore','brick']});
   assert.equal(s.players[0].res.ore,1);assert.ok(!A.available(s,0,'fiesta'));
+}
+for(const type of ['wood','any']){
+  const s=game('valle');
+  const rate=type==='wood'?2:3;
+  s.b[R.G.E[s.ports.find(t=>t.type===type).e].a]={p:0,k:'s'};
+  assert.equal(R.rate(s,0,'wood'),rate);
+  give(s,0,'wood',rate);
+  apply(s,{t:'bank',give:'wood',get:'ore'});
+  assert.ok(A.available(s,0,'valle'));
+  if(type==='wood'){
+    give(s,0,'brick',2);
+    assert.ok(R.apply(s,0,{t:'bank',give:'brick',get:'ore'}));
+    assert.ok(A.available(s,0,'valle'));
+    give(s,0,'brick',1);
+    apply(s,{t:'bank',give:'brick',get:'ore'});
+    assert.equal(R.rate(s,0,'brick'),4);
+    assert.equal(R.rate(s,0,'wood'),2);
+  }
+}
+{
+  const s=game('rohan');
+  s.r[0]=0;
+  const a={t:'build',kind:'settlement',id:R.legalSettlements(s,0)[0]};
+  assert.deepEqual(R.buildQuote(s,0,'settlement').cost,R.COST.settlement);
+  assert.deepEqual(R.buildQuote(s,0,'settlement','rohan').cost,{wood:1,brick:1,sheep:2});
+  for(const r of ['wood','brick','sheep'])give(s,0,r,1);
+  assert.ok(R.apply(s,0,a));
+  assert.ok(R.apply(s,0,{...a,presagio:'rohan'}));
+  give(s,0,'wheat',1);
+  apply(s,a);
+  assert.ok(A.available(s,0,'rohan'));
+  assert.equal(R.cards(s.players[0]),0);
+  A.advance(s);A.advance(s);
+  assert.deepEqual(R.buildQuote(s,0,'settlement','rohan').cost,R.COST.settlement);
 }
 for(const id of ['rohan','erebor','ents','umbar']){
   const s=game(id,{allies:true});

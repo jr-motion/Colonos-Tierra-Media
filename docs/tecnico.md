@@ -4,7 +4,7 @@
 
 `augurios.html?carta=mordor` permite revisar ejemplos de los 14 títulos. Probar rondas avanza un calendario independiente sin dados ni decisiones. El enlace 3D abre la maqueta de la fase 2. Ninguna de las dos vistas toca guardados. Se mantiene la entrada normal del juego.
 
-Cargar `js/rules.js` y `js/augurios.js` antes de llamar a `Rules.newGame(seats,{presagios:true})`. El estado plano conserva orden, ronda, clima, última carta, efecto, caducidad, usos y extras pendientes de mithril. El fin de turno al volver al asiento cero genera el evento presagio cuando corresponde. Consultar `Rules.buildQuote(st,p,kind,option)` y pasar la opción en `a.presagio` (erebor, ents o la clave del recurso de escolta). Fiesta usa `{t:'fiesta',get:['brick','wood']}`. Las demás reglas son automáticas. La app y la IA no activan esta opción.
+Cargar `js/rules.js` y `js/augurios.js` antes de llamar a `Rules.newGame(seats,{presagios:true})`. El estado plano conserva orden, ronda, clima, última carta, efecto, caducidad, usos y extras pendientes de mithril. El fin de turno al volver al asiento cero genera el evento presagio cuando corresponde. Consultar `Rules.buildQuote(st,p,kind,option)` y pasar la opción en `a.presagio` (rohan, erebor, ents o la clave del recurso de escolta). Fiesta usa `{t:'fiesta',get:['brick','wood']}`. Para Rohan, omitir la opción paga el coste habitual y preserva el uso. La opción `rohan` cuesta madera, arcilla y dos lanas. Valle se aplica por `Rules.rate` solo al mejorar un cambio 4:1 a 3:1. Las demás reglas son automáticas. La app y la IA no activan esta opción.
 
 Pruebas con Node
 
@@ -13,6 +13,7 @@ Pruebas con Node
 - `node tests/reinos.js 3 301226` y `node tests/incidencia.cjs 3 301226` ejecutan 360 partidas por configuración. Repetir con entorno vacío, ALIADOS=1, añadiendo LINDON=1 y finalmente también UMBAR=1. Se comprueban bloqueos y 19 cartas por materia.
 - De 1.440 partidas por versión, la fracción de apariciones con algún reino afectado pasó de 185/666 a 270/664 en Mordor y de 133/657 a 331/658 en Orcos. Valinor movió al Nazgûl en 584/600 apariciones finales. La semilla fija no garantiza trayectorias idénticas tras decisiones diferentes.
 - El ensayo de incidencia cierra el turno cuando la IA antigua solicita una construcción sin indicar escolta (240 veces en la primera tanda y 227 en la segunda). No usa las opciones manuales de Fiesta, Forjas ni Ents. Es una medición de activaciones, no de equilibrio competitivo. El adaptador solo se carga desde el ensayo.
+- Tras ajustar Rohan y Valle se verificaron los siete ejemplos en navegador, se repitieron 360 partidas clásicas de control con resultados idénticos y otras 1.440 con el mazo activo. El adaptador cerró 233 turnos por falta de escolta (81 en clásico, 91 con Aliados, 31 en Lindon y 30 en Umbar). También falta que la IA elija el pago alternativo de Rohan. En fase 4 se debe retirar el adaptador y fallar ante cualquier acción inválida.
 
 ## Presagios · Visor de cartas (30-12-2026)
 

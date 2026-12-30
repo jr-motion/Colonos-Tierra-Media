@@ -2,9 +2,9 @@
 
 ## Ahora
 
-- [x] DLC IV · Fase 3. Motor opcional y visor de reglas en `augurios.html`. Dos tandas técnicas de 1.440 partidas con Presagios y una de control.
-- [ ] Validar en iPhone los ejemplos de Mordor, Valinor, los orcos, los costes marítimos y el paso de ronda. Revisar si compensa la arcilla por Montaraces anteriores.
-- [ ] Fase 4. La IA ignora la escolta de Umbar (227 cierres de turno en el ensayo final) y no elige las opciones de Fiesta, Forjas ni Ents. Adaptarla y repetir las pruebas sin la intervención de tests/incidencia.cjs. Medir victorias, duración y colonización por escenario y posición.
+- [x] DLC IV · Fase 3 aprobada. Reglas opcionales, visor en `augurios.html`, sustitución de trigo por lana en Rohan y cambio 3:1 en Valle.
+- [ ] Fase 4. Adaptar la IA a los 14 presagios. En la última tanda el simulador cerró 233 turnos al faltar la escolta de Umbar. Incluir la elección de recursos, el pago normal o alternativo de Rohan, Forjas y Ents, la Fiesta y la caducidad de cada efecto. Retirar el cierre artificial de tests/incidencia.cjs y exigir cero acciones inválidas. Comparar al menos 10.000 partidas con y sin mazo, rotando asientos y facciones. Medir victorias, ventaja del líder, duración, colonización y uso por carta.
+- [ ] Comprobar el visor en Safari de iPhone y valorar en las simulaciones si compensa la arcilla por Montaraces anteriores.
 - [ ] Fase 5. Integrar en partida la elección del DLC, acciones, avisos de coste y caducidad, clima, animación, guardado y sonido. El juego habitual sigue sin activar Presagios.
 
 - [x] DLC IV · Fase 2 en `presagios.html`. Catorce anversos, reverso común, marco élfico, giro y sincronización con el clima. Se puede saltar con un toque.

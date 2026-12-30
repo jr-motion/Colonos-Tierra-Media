@@ -11,8 +11,8 @@
     ['valinor','La luz de Valinor',0,'El Nazgûl regresa a Minas Morgul sin robar. Si ya estaba allí, reina la calma.','La región liberada vuelve a producir desde la próxima tirada. El corsario conserva su posición.'],
     ['fiesta','La fiesta de la Comarca',2,'Entrega una lana y un trigo a cambio de dos materias distintas entre madera, arcilla y mineral.','Madera y arcilla te permiten abrir un camino. Elige mineral si prefieres preparar una ciudad.'],
     ['erebor','Las forjas de Erebor',2,'Al levantar una ciudad, puedes sustituir un mineral por una arcilla.','Sigues pagando cinco materias. Guarda el tercer mineral para desarrollo o para otra ciudad.'],
-    ['rohan','La cosecha de Rohan',2,'Tu primer poblado cuesta un trigo menos.','En una isla aún necesitas llegar a una orilla libre y respetar la distancia entre poblados.'],
-    ['valle','El mercado de Valle',2,'Puedes cambiar dos materias iguales por una diferente del banco, aunque no tengas puerto.','Conviene usarlo con un recurso que tu puerto habitual no cubra.'],
+    ['rohan','La cosecha de Rohan',2,'Al fundar un poblado, puedes sustituir el trigo por una segunda carta de lana.','Sigues pagando cuatro materias. Si pagas con trigo, conservas la opción para otro poblado durante el presagio.'],
+    ['valle','El mercado de Valle',2,'Puedes cambiar tres materias iguales por una distinta del banco.','Si tu puerto ya ofrece un cambio igual o mejor, mantienes su tarifa y conservas el uso del mercado.'],
     ['umbar','Los corsarios de Umbar',1,'Tu primer camino de pago exige una materia extra a tu elección. En Lindon y Umbar afecta solo al primer barco de pago.','Puedes aplazar la obra una ronda. Los tramos gratuitos y el traslado de barcos quedan a salvo.'],
     ['ents','El despertar de los Ents',2,'Puedes sustituir la madera por una lana en un camino o un barco de pago.','Dos cartas de lana bastan para un barco. Si un aliado ya aporta la madera del camino, conserva el favor de los Ents.'],
     ['orcos','La marcha de los orcos',2,'Si ya has jugado un Montaraz del Norte, recibes una arcilla al revelarse la carta. Si no, puedes ganarla jugando uno durante la amenaza.','Un solo Montaraz basta. Tener el Gran Ejército no aumenta la recompensa.']
@@ -89,7 +89,7 @@
   function quote(st,p,kind,base,option){
     const id=st.presagios.active;
     if(!id || !available(st,p,id))return {cost:base};
-    if(id==='rohan' && kind==='settlement')return {cost:{wood:1,brick:1,sheep:1},use:true};
+    if(id==='rohan' && kind==='settlement' && option==='rohan')return {cost:{wood:1,brick:1,sheep:2},use:true};
     if(id==='erebor' && kind==='city' && option==='erebor')return {cost:{wheat:2,ore:2,brick:1},use:true};
     if(id==='ents' && ['road','ship'].includes(kind) && base.wood && option==='ents'){
       const {wood,...cost}=base;

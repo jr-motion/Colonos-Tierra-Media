@@ -11,7 +11,7 @@
     valinor:['Mina bloqueada','Minas Morgul','Costa de Umbar'],
     fiesta:['Madera y arcilla','Arcilla y mineral','Madera y mineral'],
     erebor:['Con las forjas','Coste habitual'],
-    rohan:['Primer poblado','Siguiente poblado'],
+    rohan:['Con dos cartas de lana','Con el trigo habitual','Tras usar la cosecha'],
     valle:['Sin puerto','Con puerto 3 por 1','Con puerto 2 por 1','Tras usar el mercado'],
     umbar:['Camino en el clásico','Barco en Lindon','Barco en Umbar','Camino con aliado','Camino en Umbar'],
     ents:['Camino','Barco','Camino con aliado'],
@@ -61,13 +61,14 @@
       const n=R.rate(st,0,'wood');
       give('wood',n);
       R.apply(st,0,{t:'bank',give:'wood',get:'ore'});
-      return n+' de madera por 1 mineral. Siguiente cambio de madera a '+R.rate(st,0,'wood')+' por 1.';
+      const keep=id==='valle' && A.available(st,0,id);
+      return n+' de madera por 1 mineral. '+(keep?'Conservas el mercado.':'Siguiente cambio de madera a '+R.rate(st,0,'wood')+' por 1.');
     }
     if(['umbar','ents','rohan','erebor'].includes(id)){
       const kind=id==='rohan'?'settlement':id==='erebor'?'city':sea && i!==4?'ship':'road';
-      if(id==='rohan' && i===1)A.spend(st,0);
+      if(id==='rohan' && i===2)A.spend(st,0);
       if((id==='umbar' && i===3)||(id==='ents' && i===2))pl.ally.road=true;
-      const option=id==='umbar'?'wheat':id==='erebor' && i===1?null:id;
+      const option=id==='umbar'?'wheat':['erebor','rohan'].includes(id) && i===1?null:id;
       const q=R.buildQuote(st,0,kind,option);
       return (id==='umbar' && q.use?'Con escolta de trigo · ':'Coste · ')+price(q.cost);
     }

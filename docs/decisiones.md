@@ -1,6 +1,6 @@
 # Decisiones
 
-## DLC IV · Reglas en revisión (30-12-2026)
+## DLC IV · Reglas aprobadas para la fase 3 (30-12-2026)
 
 En la [variante oficial de Mercaderes y Bárbaros, págs. 5 y 6](https://www.catan.com/sites/default/files/2025-04/CN3089%20CATAN%20%E2%80%93%20T%26B%20Rulebook.pdf#page=5) el mazo regula también las frecuencias de producción. Aquí los dados siguen siendo independientes. Aprovechamos los sucesos inmediatos, los intervalos de calma y la interacción con la posición de las piezas.
 
@@ -17,8 +17,8 @@ La colocación inicial queda fuera. Se revela antes de tirar en las rondas 4, 7,
 | La luz de Valinor | Inmediata | Regreso del Nazgûl a Minas Morgul, sin robo. Puede no cambiar nada. |
 | La fiesta de la Comarca | 2 | Una lana y un trigo por dos materias distintas entre madera, arcilla y mineral. |
 | Las forjas de Erebor | 2 | En una ciudad se puede sustituir un mineral por arcilla. |
-| La cosecha de Rohan | 2 | El primer poblado ahorra el trigo. |
-| El mercado de Valle | 2 | Un cambio de dos iguales por otra distinta. Un puerto que ya concede esa tarifa no consume el uso. |
+| La cosecha de Rohan | 2 | Al fundar un poblado se puede sustituir el trigo por una segunda lana. Se pagan cuatro cartas. El pago normal conserva el uso. |
+| El mercado de Valle | 2 | Un cambio de tres iguales por otra distinta. Los puertos 3:1 y 2:1 mantienen su tarifa sin consumir el uso. |
 | Los corsarios de Umbar | 1 | Una materia extra a elección en el primer camino de pago. En mapas marítimos se aplica al primer barco de pago en su lugar. |
 | El despertar de los Ents | 2 | En un camino o barco se puede sustituir la madera por lana. |
 | La marcha de los orcos | 2 | Una arcilla si ya se jugó algún Montaraz o al jugarlo dentro del plazo. |
@@ -26,6 +26,8 @@ La colocación inicial queda fuera. Se revela antes de tirar en las rondas 4, 7,
 Los efectos se limitan a un uso por reino. Los extras se resuelven tras el reparto y el mithril, sin contar exploración ni mithril como producción normal. Si falta una materia para una bonificación simultánea, no se reparte entre los aspirantes. El escudo, el comercio de Aliados y los tramos gratuitos mantienen sus reglas. Un camino con madera ya cubierta por Aliados no gasta Ents. La escolta se añade al coste reducido. No hay cambios en puntos, movimiento de barcos ni sectores del corsario.
 
 En la primera prueba el primer 7 agotaba Mordor aunque nadie tuviera siete cartas, y solo contaban Montaraces nuevos. Las pocas activaciones motivaron los cambios anteriores. Con Valinor se elimina el comodín de la propuesta inicial para evitar una recompensa a medida.
+
+Juanlu aprobó rebajar Rohan y Valle para que no faciliten tanto el cierre de partida. En 3.288 posiciones a un máximo de dos puntos del objetivo, tomadas de 960 partidas de control, se comparó la posibilidad de ganar construyendo un poblado o una ciudad con hasta un intercambio. Con el ajuste, Rohan abrió 21 oportunidades adicionales frente a 58 y Valle 30 frente a 57. La tasa real de victorias se evaluará con la IA de la fase 4.
 
 ## DLC IV · Revelación del mazo (30-12-2026)
 
