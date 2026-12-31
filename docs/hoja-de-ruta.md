@@ -21,7 +21,7 @@ Todas son opcionales: el juego base sigue siendo el Catan base exacto (ver `deci
 | 1 | Aliados de la Tierra Media | Helpers of Catan | Bajo | Implementada en local |
 | 2 | Ampliación 5-6 jugadores | Ampliación 5-6 | Bajo | Idea |
 | 3 | Los Puertos Grises | Navegantes | Medio | Lindon y Umbar en local |
-| 4 | El Mazo de Presagios | Acontecimientos y estaciones | Opcional | Fase 5 en prueba privada |
+| 4 | El Mazo de Presagios | Acontecimientos y estaciones | Opcional | Fase 5 aprobada |
 | 5 | Escenarios | Mercaderes y Bárbaros | Medio por escenario | Idea |
 | 6 | Corsarios de Umbar | Exploradores y Piratas | Alto | Idea |
 | 7 | La Guerra del Anillo | Ciudades y Caballeros | Alto | Idea |
@@ -53,7 +53,7 @@ Expansión opcional compatible con el clásico, Aliados y Los Puertos Grises. Lo
 2. Catorce cartas ilustradas y reverso común con revelación sincronizada con la climatología. Fase visual aprobada en iPhone.
 3. Reglas y duración de los catorce efectos aprobadas con los ajustes de Rohan y Valle. Libro interactivo y calendario en `augurios.html`.
 4. IA adaptada a los 14 efectos. [Comparativa y cuestiones abiertas](equilibrio-presagios.md). Aprobado el ajuste de los Elfos en ambos mapas marítimos.
-5. Integración en partida local, sonido ambiental y optimización. En prueba privada antes de la aprobación final.
+5. Integración en partida local, sonido ambiental y optimización. Aprobada el 31-12-2026 con la corrección del botón Barco.
 
 ### 5. Escenarios (Mercaderes y Bárbaros)
 - **El Viaje del Anillo** (propuesta 17-12-2026): la Comunidad avanza por una pista de ~12 casillas (Comarca → Rivendel → Moria → Lothlórien → Rohan → Cirith Ungol → Monte del Destino). En tu turno puedes pagar provisiones (trigo + lana, o un set por casilla) para que avance; cada aportación da una ficha de Ayuda. El Ojo avanza en una pista paralela con cada 7. Si la Comunidad llega primero, la partida acaba: +2 PV a quien más ayudó y gana quien tenga más PV. Si el Ojo la alcanza: la Comunidad retrocede y quien menos ayudó pierde una ciudad (vuelve a poblado). Algunas casillas tienen evento (Moria: nadie produce mineral un turno). Riesgo: que todos esperen a que paguen los demás; lo frena el premio en PV y el castigo.
