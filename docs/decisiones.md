@@ -1,5 +1,9 @@
 # Decisiones
 
+## Barco en el panel de acciones (31-12-2026)
+
+El botón Barco, la ventana Tu flota y la sugerencia de terminar turno consultan las mismas opciones del motor. Para construir se exige una salida legal y un pago disponible, incluida la escolta o la alternativa de los Ents. Un traslado legal en Umbar activa el botón aunque falte madera. Se mantienen las reglas de navegación.
+
 ## DLC IV · Integración en partida local (30-12-2026)
 
 La variante empieza desactivada en cada partida nueva. Funciona en el tablero clásico, las costas de Lindon y el paso de Umbar, con o sin Aliados. El calendario, las 14 reglas, la estrategia y el ajuste de los Elfos de la PR #26 se conservan íntegros.

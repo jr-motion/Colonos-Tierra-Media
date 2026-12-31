@@ -643,6 +643,15 @@
     return st.presagios?O.payments(st,p,kind).some(q=>q.enabled):
       R.afford(st.players[p],kind==='road'?R.roadCost(st.players[p]):R.COST[kind]);
   }
+  // El dock, la recomendación de fin de turno y Tu flota comparten la misma decisión.
+  function fleetActions(st,p){
+    if(!st.lindon || st.cur!==p || st.phase!=='main' || st.trade)
+      return {enabled:false,build:false,move:false,route:false};
+    const route=R.legalShips(st,p).length>0;
+    const build=route && canBuild(st,p,'ship');
+    const move=R.moves(st,p).length>0;
+    return {enabled:build||move,build,move,route};
+  }
   function payForBuild(kind,id){
     const st=A.st,p=mySeat();
     if(!st.presagios)return dispatch({t:'build',kind,id});
@@ -894,6 +903,7 @@
     updateHand(st, me);
     // acciones
     const my = st.cur === me && st.phase === 'main', pl = st.players[me] || { res: {} };
+    const fleet=fleetActions(st,me);
     const acts = [
       ['roll', 'Tirar los dados', st.cur === me && st.phase === 'roll', st.cur === me && st.phase === 'roll'],
       ['road', pl.ally?.road?'Camino: una arcilla':'Camino: madera y arcilla', my && canBuild(st,me,'road') && R.legalRoads(st, me).length > 0],
@@ -901,10 +911,10 @@
       ['city', 'Ciudad: 2 trigo y 3 mineral', my && canBuild(st,me,'city') && R.legalCities(st, me).length > 0],
       ['dev', 'Carta de desarrollo: lana, trigo y mineral', my && R.afford(pl, R.COST.dev) && st.deck.length > 0],
       ['trade', 'Comercio', my && !st.trade],
-      ['end', 'Terminar el turno', my && !st.trade, my && !canDoAnything(st, me)]
+      ['end', 'Terminar el turno', my && !st.trade, my && !canDoAnything(st, me, fleet)]
     ];
     if (st.lindon) acts.splice(2,0,['ship',st.navigation?'Tu flota · Construir o mover':'Barco · 1 madera y 1 lana',
-      my && !st.trade && (st.navigation || (canBuild(st,me,'ship') && R.legalShips(st,me).length>0)||R.moves(st,me).length>0)]);
+      fleet.enabled]);
     $('#actions').classList.toggle('maritime',!!st.lindon);
     syncRows($('#actions'), acts.map(([key,label,enabled,hot])=>({key,label,enabled,hot})), row=>{
       const b = document.createElement('button');
@@ -1039,11 +1049,10 @@
     fx.appendChild(el); SFX('card');
     el.animate([{ transform: 'translate(-50%,-50%) perspective(600px) rotateY(90deg) scale(.6)', opacity: 0 }, { transform: 'translate(-50%,-50%) perspective(600px) rotateY(0) scale(1)', opacity: 1, offset: 0.2 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.8 }, { transform: 'translate(-50%,-60%) scale(.9)', opacity: 0 }], { duration: 1900, easing: 'ease-out', fill: 'both' }).onfinish = () => el.remove();
   }
-  function canDoAnything(st, p) {
+  function canDoAnything(st, p, fleet) {
     const pl = st.players[p];
-    if(R.moves(st,p).length)return true;
+    if(fleet.enabled)return true;
     if(st.presagios&&O.feast(st,p).some(q=>q.enabled))return true;
-    if(st.lindon && canBuild(st,p,'ship') && R.legalShips(st,p).length)return true;
     if(pl.ally && [0,1,2].some(k=>R.canAlly(st,p,k)))return true;
     return (canBuild(st,p,'road') && R.legalRoads(st, p).length) || (canBuild(st,p,'settlement') && R.legalSettlements(st, p).length) ||
       (canBuild(st,p,'city') && R.legalCities(st, p).length) || (R.afford(pl, R.COST.dev) && st.deck.length);
@@ -2070,18 +2079,19 @@
         A.seaPick=null; A.moveFrom=null; A.pickSource=false;
         if(A.build!=='ship'&&A.st.navigation){
           const st=A.st,p=mySeat();
-          const ships=R.legalShips(st,p),moves=R.moves(st,p);
+          const fleet=fleetActions(st,p);
+          if(!fleet.enabled)return render(false);
           const hasShip=R.graph(st).E.some(e=>e.sea&&st.r[e.id]===p);
-          const buildHint=!ships.length?'Necesitas un poblado costero o una ruta con salida libre.':
-            st.presagios?O.label(st,p,'ship')+(!canBuild(st,p,'ship')?' · Faltan materias':''):
-            !R.afford(st.players[p],R.COST.ship)?'Necesitas 1 madera y 1 lana.':'1 madera + 1 lana · Toca una silueta dorada';
-          const moveHint=moves.length?'Gratis · Elige un barco con aro azul y luego un destino dorado.':
+          const buildHint=!fleet.route?'Necesitas un poblado costero o una ruta con salida libre.':
+            st.presagios?O.label(st,p,'ship')+(!fleet.build?' · Faltan materias':''):
+            !fleet.build?'Necesitas 1 madera y 1 lana.':'1 madera + 1 lana · Toca una silueta dorada';
+          const moveHint=fleet.move?'Gratis · Elige un barco con aro azul y luego un destino dorado.':
             !hasShip?'Primero construye un barco.':st.moved===st.turn?'Ya has movido un barco este turno.':
             'Solo barcos de turnos anteriores con un extremo abierto y destino libre fuera del bloqueo.';
           A.modalKind='fleet';
           return modal(`<h2>Tu flota</h2><p>${st.pirate>=0?'Corsario en el '+R.waters[st.pirate].toLowerCase()+'. Las rutas rojas están bloqueadas.':'Los barcos de los puertos comerciales no se pueden mover.'}</p>
-            <div class="allyList"><button data-a="new" ${canBuild(st,p,'ship')&&ships.length?'':'disabled'}><b>Construir barco</b><span>${buildHint}</span></button>
-            <button data-a="move" ${moves.length?'':'disabled'}><b>Mover barco</b><span>${moveHint}</span></button></div>
+            <div class="allyList"><button data-a="new" ${fleet.build?'':'disabled'}><b>Construir barco</b><span>${buildHint}</span></button>
+            <button data-a="move" ${fleet.move?'':'disabled'}><b>Mover barco</b><span>${moveHint}</span></button></div>
             <div class="row end"><button class="btn alt" data-a="back">Volver</button></div>`,a=>{
             closeModal();
             if(a==='back')return;

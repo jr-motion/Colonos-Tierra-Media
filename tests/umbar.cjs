@@ -159,3 +159,61 @@ new T.GLTFLoader().parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+by
   A.seaPick=R.legalShips(st,0)[0];
   assert.match(fleet.fleetPrompt(st,0),/Construir aquí/);
 }
+
+// El botón debe coincidir con las acciones del panel, incluso sin madera.
+{
+  require('../js/augurios.js');
+  require('../js/presagios-partida.js');
+  const src=fs.readFileSync(__dirname+'/../js/app.js','utf8');
+  const part=(from,to)=>src.slice(src.indexOf(from),src.indexOf(to,src.indexOf(from)));
+  const dock=new Function('R','O','st','me',
+    part('  function canBuild(', '  function payForBuild(')+
+    part('  function canDoAnything(', '  function spots(')+
+    part('    const my = st.cur === me && st.phase', "    $('#actions').classList.toggle")+
+    'return acts.find(a=>a[0]==="ship")?.[2];');
+  const enabled=st=>dock(R,PresagioUI,st,0);
+  const lane=g.crossings[0],from=lane.legs[0];
+  const st=start();
+  assert.equal(enabled(st),false,'Sin salida al mar');
+  st.b[lane.a]={k:'s',p:0};
+  assert.equal(enabled(st),true,'Se puede construir');
+  st.r[from]=0;
+  st.newShips=[from];
+  const hand=st.players[0].res;
+  function setHand(wood,sheep){
+    Object.assign(hand,{wood,sheep,brick:1,wheat:4,ore:0});
+    for(const r of R.RES)st.bank[r]=19-hand[r];
+  }
+  setHand(0,1);
+  assert.equal(enabled(st),false,'Barco nuevo y sin madera');
+  st.presagios=Augurios.init();
+  st.presagios.active='orcos';
+  assert.equal(enabled(st),false,'La carta activa no desbloquea el barco');
+  st.turn++;st.newShips=[];
+  assert.equal(enabled(st),false,'Sin otro destino conectado al retirar el barco');
+  st.b[g.crossings[4].a]={k:'s',p:0};
+  assert.equal(enabled(st),true,'Traslado gratuito sin madera');
+  st.pirate=g.E[from].zone;
+  assert.equal(enabled(st),false,'Origen bloqueado');
+  st.pirate=-1;
+  st.moved=st.turn;
+  assert.equal(enabled(st),false,'Traslado ya gastado');
+  st.presagios.active='ents';setHand(0,2);
+  assert.equal(enabled(st),true,'Dos lanas con Ents');
+  st.presagios.used=[0];
+  assert.equal(enabled(st),false,'Ents consumido');
+  st.presagios.used=[];st.presagios.active='umbar';setHand(1,1);
+  for(const r of ['wheat','brick']){hand[r]=0;st.bank[r]=19;}
+  assert.equal(enabled(st),false,'Falta escolta');
+  hand.brick++;st.bank.brick--;
+  assert.equal(enabled(st),true,'Se puede pagar escolta');
+  st.trade={};assert.equal(enabled(st),false);
+  st.trade=null;st.cur=1;assert.equal(enabled(st),false);
+  st.cur=0;st.phase='roll';assert.equal(enabled(st),false);
+  const coast=R.newGame(seats,{lindon:true});
+  coast.phase='main';coast.cur=0;coast.b[R.graph(coast).crossings[0].a]={k:'s',p:0};
+  assert.equal(enabled(coast),false);
+  for(const r of ['wood','sheep']){coast.players[0].res[r]++;coast.bank[r]--;}
+  assert.equal(enabled(coast),true,'Lindon con recursos y salida libre');
+  console.log('Botón Barco · construcción, traslado, bloqueo y presagios OK');
+}

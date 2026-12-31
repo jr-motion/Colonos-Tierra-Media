@@ -6,6 +6,7 @@
 - [x] DLC IV · Fase 4 aprobada. Estrategia de los seis reinos y costes de los 14 presagios. Ajustada la valoración de puertos de los Elfos en ambos mapas marítimos con y sin mazo. [23.040 partidas y 65.755 intervalos de control](equilibrio-presagios.md). Eliminado el cierre artificial de Umbar. Ver estrategia.html en la vista privada.
 - [x] Medir la arcilla por Montaraces anteriores y por los jugados durante Orcos. Mantener la regla aprobada.
 - [x] DLC IV · Fase 5 implementada en la partida local. Configuración opcional, ayuda, cartas, clima, costes, comercio, audio y guardado. [Verificación y límites](tecnico.md#presagios-en-partida--30-12-2026).
+- [x] PR #27 · Corregida la activación de Barco cuando ambas opciones de Tu flota estaban deshabilitadas. Pendiente de comprobación en el iPhone en la misma vista privada.
 - [ ] Antes de fusionar, Juanlu probará la [vista privada](https://colonos-pruebas-jr.generousmarmot128.chatgpt.site) en Safari. Revisar fluidez, latencia, mezcla sonora y lectura del tablero en iPhone e iPad, especialmente al nevar y navegar con niebla. Comprobar el retorno a una partida sin mazo. La publicación en Pages espera su aprobación expresa.
 - [ ] En Safari de iPhone revisar el libro y estrategia.html. Comprobar la duración de las decisiones en el tablero 3D al activar Presagios. Seguir la ventaja del primer asiento a tres, especialmente en Umbar, y comprobar el rendimiento de los Elfos en partidas contra humanos. Ver equilibrio-presagios.md.
 
