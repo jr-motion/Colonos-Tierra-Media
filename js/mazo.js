@@ -1,4 +1,4 @@
-// Presentación manual. No hay orden de robo, rondas ni efectos de partida.
+// Presentación compartida entre el visor y la partida. No hay orden de robo, rondas ni efectos de partida.
 (function(root){
   'use strict';
   const cards=[
@@ -79,6 +79,13 @@
     };
 
     function reveal(card){
+      animateCard(card,onClimate,()=>start.focus({preventScroll:true}));
+    }
+    return {selected:()=>cards[index].id};
+  }
+
+  function animateCard(card,onClimate,done){
+      const dialog=$('#vision'),motes=$('#motes');
       const simple=still.matches, duration=simple?2500:4100;
       const animations=[];
       let frame,applied=false;
@@ -92,7 +99,7 @@
         applied=true;
         if(card.weather&&onClimate)onClimate(card.weather);
       }
-      function finish(){
+      function finish(skipped=true){
         if(!dialog.open)return;
         change();
         cancelAnimationFrame(frame);
@@ -101,7 +108,8 @@
         motes.replaceChildren();
         document.body.classList.remove('revealing');
         dialog.close();
-        start.focus({preventScroll:true});
+        $('#skip').onclick=dialog.oncancel=null;
+        done(skipped);
       }
       function visibility(){
         for(const a of animations)document.hidden?a.pause():a.play();
@@ -112,7 +120,7 @@
         return row;
       }));
       dialog.style.setProperty('--glow',card.color);
-      $('#skip').onclick=finish;
+      $('#skip').onclick=()=>finish();
       dialog.oncancel=e=>{e.preventDefault();finish()};
       dialog.showModal();
       document.body.classList.add('revealing');
@@ -120,6 +128,8 @@
       const clock=animate($('#skip'),[
         {opacity:0},{opacity:1,offset:.10},{opacity:1,offset:.82},{opacity:0}
       ],duration);
+      const text=$('#omenText');
+      if(text&&!simple)animate(text,[{opacity:0},{opacity:1}],330,1200);
       if(!simple){
         // El canto pasa por cámara a los 1.200 ms. El anverso y el ambiente
         // comparten el reloj de la animación, incluso al volver de otra pestaña.
@@ -137,22 +147,20 @@
           pose(duration,5,.82,8,-3,1)
         ],duration);
         const sweep=[{transform:'translateX(-65%)'},{transform:'translateX(65%)'}];
-        animate($('.back i'),sweep,870,270);
-        animate($('.front i'),sweep,1020,1240);
+        animate($('#vision .back i'),sweep,870,270);
+        animate($('#vision .front i'),sweep,1020,1240);
         animate($('#aura'),[{opacity:0},{opacity:.76,offset:.22},{opacity:.33,offset:.6},{opacity:0}],2480,1030);
         particles(motes,card.particle,animate);
       }
       function tick(){
         const t=clock.currentTime||0;
         if(t>=(simple?0:1200))change();
-        if(t>=duration||clock.playState==='finished')finish();
+        if(t>=duration||clock.playState==='finished')finish(false);
         else frame=requestAnimationFrame(tick);
       }
       tick();
+      return finish;
     }
-    return {selected:()=>cards[index].id};
-  }
-
   function particles(host,type,animate){
     const rain=type==='rain',leaf=type==='leaf',snow=type==='snow';
     host.className=type;
@@ -174,5 +182,5 @@
       ],(rain?560:1320)+Math.random()*520,1150+Math.random()*(rain?1540:950));
     }
   }
-  root.Mazo={mount};
+  root.Mazo={mount,animateCard,card:id=>cards.find(c=>c.id===id)};
 })(window);

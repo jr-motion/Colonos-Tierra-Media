@@ -189,6 +189,39 @@ async function test(){
   time(2500);assert(!dialog.open);
   assert.equal(JSON.stringify(state),original);
   assert.equal(board.children.length,before);
+  // Segunda partida, esta vez con entrada, dados, pausa y sesión restaurada.
+  // El mar se comparte entre mapas. Ningún parche de clima puede acumularse.
+  const scene=board;
+  global.requestAnimationFrame=setImmediate;
+  Scene3D.pause(true);
+  Scene3D.releaseClimate();
+  const sea=view.ocean.water.material, sky=view.ocean.sky.material;
+  const baseline=[sea.fragmentShader,sky.fragmentShader,view.sun.color.getHex(),view.hemi.intensity];
+  assert(!scene.children.includes(drops));
+  assert(!sea.uniforms.omen&&!sky.uniforms.omen);
+  assert(!view.ocean.climate);
+  state.presagios={climate:'caradhras'};
+  reduced.matches=false;
+  const climate=v=>create(v,state,'invierno',{name:'invierno',surface:[.42,.15]});
+  await Scene3D.build(state,{intro:true,climate});
+  assert.equal(view.ocean.climate.surface()[0],.42);
+  Scene3D.pause(false);
+  draw();
+  Scene3D.skipIntro();
+  draw();
+  Scene3D.freeze(true);
+  assert.equal(draw,null);
+  Scene3D.freeze(false);
+  draw();
+  assert(view.ocean.climate.surface()[0]>.42);
+  Scene3D.pause(true);
+  Scene3D.releaseClimate();
+  assert.deepEqual([sea.fragmentShader,sky.fragmentShader,view.sun.color.getHex(),view.hemi.intensity],baseline);
+  assert(!scene.children.some(o=>o.geometry?.attributes.seed));
+  delete state.presagios;
+  await Scene3D.build(state,{resume:true});
+  assert(!view.ocean.climate);
+  assert(!sea.uniforms.omen&&!sky.uniforms.omen);
   console.log(mode,view.hexGroups.length,'regiones · siete ambientes, transición, cámara y movimiento reducido y 14 presagios OK');
 }
 setImmediate(test);

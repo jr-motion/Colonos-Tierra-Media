@@ -1,5 +1,9 @@
 # Arte del juego
 
+## El Mazo de Presagios · HUD (30-12-2026)
+
+Se reutilizan los catorce anversos, el reverso, la filigrana y el giro de la fase 2. La miniatura bajo el menú mantiene la proporción 13:20 y un área táctil mínima de 44 × 44 píxeles. La carta de detalle y los costes variables usan el marco y los botones de partida. En el dock se sustituye únicamente la franja de precio afectada. La estrella avisa de un pago alternativo y el +1 indica escolta.
+
 ## El Mazo de Presagios · Cartas (30-12-2026)
 
 Las quince ilustraciones de Juanlu están adaptadas en `assets/cards/presagios/`. Los anversos usan WebP de 780 × 1200 y el reverso de 910 × 1400 conserva el astrolabio y la ornamentación de origen. El brillo en diagonal pasa por el dorado durante la entrada.

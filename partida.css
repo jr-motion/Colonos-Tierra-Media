@@ -266,3 +266,51 @@ body:has(.modal.on .pelicula) :is(#hud,#logp,#fx,#eye,#banner,#toast){visibility
 #hud #status:has([data-x=launch]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px}
 #hud #status [data-x=launch]{min-height:40px}
 .local .dlcControls [data-a=lindon]{font-size:clamp(15px,4.7cqw,18px)}
+
+/* Mazo de Presagios. Mantener el ancho del menú y de la crónica. */
+.omenSlot{position:relative;flex:none}
+#bOmen{
+ position:absolute;top:calc(100% + 3px);left:0;display:grid;place-items:center;
+ width:max(44px,100%);height:clamp(44px,11vw,58px);touch-action:manipulation
+}
+#bOmen img{height:clamp(39px,10vw,54px);width:auto;aspect-ratio:13/20;border-radius:4px;
+ box-shadow:0 0 0 1px #ffe4a0,0 0 0 2px #64461d,0 2px 6px #000b}
+#bOmen.spent img{filter:saturate(.6) brightness(.77)}
+#bOmen b:not(:empty){position:absolute;bottom:-2px;right:2px;min-width:18px;padding:1px;
+ font:600 15px/1 Crimson,serif;color:#ffe1a0;background:#101b22;border:1px solid #c09b61;border-radius:50%}
+.omenFace{display:block;width:min(27vw,16svh,124px);aspect-ratio:13/20;object-fit:cover;margin:0 auto 14px;
+ border-radius:6px;box-shadow:0 0 0 1px #eed595,0 0 0 3px #896532,0 5px 16px #000b}
+.omenSheet{text-align:center}
+.omenGold,.omenSheet .score b{color:#ffda8b}
+.omenSheet .score{font-size:clamp(16px,4.6vw,19px);text-align:left}
+.omenSheet .score b{white-space:nowrap;font-size:.95em}
+.omenSheet .score span{overflow:hidden;text-overflow:ellipsis}
+body.revealing :is(#hud,#toast,#banner,#logp){visibility:hidden}
+#vision #skip{text-align:center}
+#vision #omenText{position:absolute;bottom:max(9%,calc(38px + var(--sa-b)));width:min(88vw,440px);
+ font:600 clamp(16px,4.6vw,20px)/1.13 EBG,serif;color:#fff4dc;text-shadow:0 2px 4px #000;text-wrap:balance}
+#vision #sleeve{width:min(74vw,39dvh,395px);margin-bottom:9dvh}
+#vision .skip-label{bottom:calc(2% + var(--sa-b));color:#f6cb78}
+#actions .act:has(.variableCost){position:relative}
+.variableCost{position:absolute;inset:78% 3% -1%;display:flex;align-items:center;justify-content:center;
+ gap:3%;border-radius:4px;background:#111c21;color:#ffe4a0;box-shadow:0 0 0 1px #a58854;
+ font:600 clamp(11px,3vw,16px)/1 Crimson,Georgia,serif}
+.variableCost .cost{display:flex;flex:1;max-width:90%;justify-content:center;gap:3%;height:100%;align-items:center}
+.variableCost i{height:65%;aspect-ratio:1;border:1px solid #f4d79180;border-radius:1px}
+#actions [data-act=trade] .variableCost{inset:81% 3% -6%}
+.local .dlcControls [data-a=omens]{font-size:clamp(15px,4.7cqw,18px)}
+@media(max-width:385px){
+ #hud:has(#bOmen:not([hidden])) #status{max-width:calc(100vw - 90px)}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #vision #sleeve{width:53dvh;margin:0 44vw 0 0}
+ #vision #omenText{left:54%;width:40vw;bottom:42%}
+ #vision .skip-label{left:54%;width:40vw;bottom:21%}
+ .local:has([data-a=omens]) .torre{display:none}
+}
+.omenCosts{display:grid;grid-template-columns:auto 1fr;gap:12px;font:500 17px/1.12 Crimson,serif;text-align:left}
+.omenCosts dt{color:#ffda8b;font-weight:600}
+.omenCosts dd{margin:0}
+#hud:has(#bOmen:not([hidden])) #status:is(:has(.fleetSteps),:has([data-x=launch]),:has([data-x=raid]),:has([data-x=free]),:has([data-x=robber-ok])){
+ max-width:min(540px,calc(100vw - 94px));flex-wrap:wrap
+}

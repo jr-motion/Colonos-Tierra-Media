@@ -427,7 +427,7 @@
     return mesh;
   }
 
-  function create(view,state,initial='primavera') {
+  function create(view,state,initial='primavera',saved) {
     const {scene,renderer,sun,hemi,rim,eye,tower,ocean,hexGroups,controls,seaWaves,reducedMotion}=view;
     const transition=blend(initial), weights=transition.current;
     const mobile=matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<700;
@@ -451,16 +451,48 @@
     }
     const {samples,level}=rainTargets(hexGroups,state,view.tokens);
     const particles=airborne(u,mobile,samples),rays=shafts(u);
+    // Mar y cielo sobreviven a la partida. Conservar sus uniformes compartidos,
+    // incluido el frente de espuma que instala la secuencia de entrada.
+    const originals=[ocean.sky.material,ocean.water.material].map(m=>{
+      const {fragmentShader,uniforms}=m;
+      m.uniforms={...uniforms};
+      m.needsUpdate=true;
+      return ()=>{ m.fragmentShader=fragmentShader; m.uniforms=uniforms; m.needsUpdate=true; };
+    });
+    const restoreLights=[sun,hemi,rim].map(light=>{
+      const {intensity}=light, color=light.color.clone();
+      return ()=>{ light.intensity=intensity;light.color.copy(color); };
+    });
+    const ground=hemi.groundColor.clone(), fog=scene.fog.clone();
+    const tiles=[];
+    if(saved?.name===initial && saved.surface?.length===2)u.surface.value.fromArray(saved.surface);
     scene.add(particles,rays);
     seascape(ocean,u);
     hexGroups.forEach((g,i)=>{
       const relief=g.userData.relief;
-      if(relief)season(relief.children[0].material,state.hexes[i].t,u);
+      if(!relief)return;
+      const m=relief.children[0].material;
+      const {onBeforeCompile,customProgramCacheKey}=m;
+      tiles.push(()=>{Object.assign(m,{onBeforeCompile,customProgramCacheKey});m.dispose();});
+      season(m,state.hexes[i].t,u);
     });
     const height=seaWaves.map(v=>v.w), capacity=particles.geometry.instanceCount;
     let tide=0;
     const api={
       select:transition.select,
+      surface:()=>u.surface.value.toArray(),
+      dispose(){
+        for(const obj of [particles,rays]){
+          scene.remove(obj);
+          obj.geometry.dispose();
+          obj.material.dispose();
+        }
+        for(const restore of [...originals,...tiles,...restoreLights])restore();
+        hemi.groundColor.copy(ground);
+        scene.fog.color.copy(fog.color);
+        scene.fog.near=fog.near;scene.fog.far=fog.far;
+        seaWaves.forEach((v,i)=>v.w=height[i]);
+      },
       // En un primer plano la cámara debe orbitar a la altura de las piezas.
       focus(){
         const distance=controls.getDistance();
@@ -495,7 +527,10 @@
         if(!still)u.breeze.value+=dt;
         rays.visible=weights[6]>.001;
         particles.visible=!still && weights[1]<.999;
-        particles.geometry.instanceCount=renderer.getPixelRatio()<=1 ? capacity*.625 : capacity;
+        if(particles.visible){
+          const quality=renderer.getPixelRatio()<=1 ? .625 : 1;
+          particles.geometry.instanceCount=Math.floor(capacity*quality);
+        }
         return tide;
       },
       light(){

@@ -1,5 +1,23 @@
 # Técnico
 
+## Presagios en partida · 30-12-2026
+
+En `index.html`, abrir Jugar contra la máquina, activar Mazo de Presagios y elegir el mapa. La colocación inicial queda fuera del calendario. La carta se descubre antes de tirar en las rondas 4, 7, 10 y sucesivas. El reverso bajo el menú abre la información antes del primer robo. El libro y los ensayos de las fases anteriores siguen disponibles por separado.
+
+- `js/presagios-partida.js` traduce las consultas de `Rules.buildQuote`, `Rules.afford` y `Augurios.available` a elecciones. `Rules.apply` valida y resuelve cada acción. Los intercambios muestran `Rules.rate` por materia.
+- `js/app.js` consume el evento presagio que entrega `Scene3D.playEvents`. La secuencia compartida de `js/mazo.js` cambia clima y audio al mostrar el anverso a los 1.200 ms, o inmediatamente al saltar. La presentación nunca extrae cartas ni liquida recompensas. Se precarga una cara en la ronda anterior cuando queda orden conocido.
+- La partida sin mazo omite la descarga dinámica del visor, su CSS y el motor de clima. Con mazo se instala el clima antes del precalentado, incluidos los dados. La tormenta comparte el emisor de rayos costero. Se mantiene la cámara del tablero, el enfoque y la adaptación de la resolución. `releaseClimate` retira partículas y haces, libera materiales de temporada y recupera sombreadores, uniformes, luz, niebla y oleaje antes de reutilizar la escena.
+- `js/sfx.js` usa dos bandas de ruido filtrado con modulaciones independientes y transiciones progresivas. Pausa, pestaña oculta, fin de partida y silencio detienen los canales. No se crean pistas por carta.
+- El campo `st` del guardado conserva mazo, orden, ronda, ambiente, carta, vencimiento, usos, bonificaciones pendientes, negociación y fases obligatorias. El campo opcional `session` guarda la memoria de turno de la IA, nieve y humedad, selección de construcción y navegación, pago, Fiesta y descarte parcial. Los registros antiguos sin sesión o sin mazo siguen siendo válidos. Al continuar, la escena toma el contador de eventos guardado. Una revelación interrumpida vuelve al tablero con el resultado ya aplicado.
+
+### Verificación de fase 5
+
+`node tests/partida-presagios.cjs 100` ejecuta 100 partidas por cada combinación de tres mapas, Aliados y Presagios, mitad a tres y mitad a cuatro. Las 1.200 partidas llegaron a victoria. Hubo 392.318 acciones y 70.305 restauraciones JSON, incluidas ofertas, descartes, robo y mithril. Se verificaron 19 unidades por materia, manos y banco no negativos tras cada acción, las 14 cartas y los siete climas. Hubo 221 Fiestas y 33 traslados de barcos. El simulador falla si el motor rechaza una acción de la IA. La prueba incluye el formato de guardado del controlador.
+
+`node tests/presagios.cjs` prueba Three y los modelos reales con salida gráfica simulada. Incluye la entrada, los siete ambientes, los catorce giros, salto, movimiento reducido, pausa, restauración de la cubierta, liberación y vuelta sin clima en cuatro escenarios. `node tests/sonido.cjs` verifica canales, silencio y pausa con un contexto simulado. Se repitieron también `augurios.cjs`, `ia-presagios.cjs`, `aliados.cjs`, `umbar.cjs`, `lindon.cjs`, `mithril.cjs`, `dados.cjs`, `bruma.cjs`, `velo.cjs`, `despertar.cjs`, `mar.cjs`, `victoria.cjs`, `precarga.cjs`, `caminos.cjs vendor/three.min.js` y `horizonte.cjs vendor/three.min.js` en la carpeta de pruebas desde la raíz.
+
+En Chromium y Playwright se comprobó la configuración y, con la escena sustituida en una prueba temporal, el HUD a 400 × 820 y 768 × 1024, la elección de Erebor, el intercambio de la Fiesta, los costes, la consulta, la revelación y el guardado local. El navegador remoto no pudo crear el contexto WebGL. Quedan por validar la composición completa, la tasa de fotogramas, la memoria y la escucha en dispositivos Apple. La prueba temporal no forma parte del sitio ni de la partida.
+
 ## Presagios · Decisión y pruebas (30-12-2026)
 
 La partida normal sigue sin activar el mazo. Para probarlo por separado, abrir `estrategia.html?carta=umbar` con los mismos identificadores del libro. El selector crea una posición aislada y pide la decisión a `AI.act`. Aplica una acción por ejemplo, sin bucle de partida, reloj, red ni guardados. Para cosechas, Valinor y minas se puede comparar la puntuación de una ubicación mediante `AI.vertexScore`. Es una preferencia interna, no puntos de victoria. La vista carga una ilustración cada vez y no necesita WebGL.

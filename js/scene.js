@@ -826,6 +826,13 @@
       hull.scale.setScalar(Math.max(.001,easeInOut(Math.abs(2*k-1))));
     });
   }
+  function releaseClimate(){
+    if(!ocean?.climate)return;
+    ocean.climate.dispose();
+    ocean.climate=null;
+    stormStep(0,false);
+    setSeaMist(false);
+  }
   async function build(st, opts) {
     if(st.navigation && T.GLTFLoader && !corsairReady){
       loadGlb(new T.GLTFLoader(),'umbar',g=>{defModels.umbar=g.scene},()=>{corsairReady=null});
@@ -850,6 +857,7 @@
     endFinale();
     zoomDistance = 0;
     finishIntro(true);
+    releaseClimate();
     await selectBoard(st);
     setSeaMist(!!st.lindon);
     timers.length = anims.length = 0;
@@ -917,7 +925,7 @@
     if (opts.sequence || opts.intro) updateTerrain(homeCam().distanceTo(new T.Vector3(0,0,.3)));
     const view = {camera, controls, homeCam, ocean, sun:sunL, hemi:hemiL, warmMeshes:[],
       hexGroups, tokens, portGroups, robber, shadowHex, morgul, eye, fxG, flock, coneShape, lowFx};
-    // Solo la página de ensayo instala el motor antes de precalentar la GPU.
+    // Instalar antes de la entrada para precalentar cada programa una vez.
     if (opts.climate) {
       if (!ocean.lights.veilMap.value) ocean.lights.veilMap.value=seaMistTexture();
       if (!tower.lightning) tower.lightning=stormLight();
@@ -1026,7 +1034,7 @@
       try {
         renderer.setViewport(0, 0, 1, 1); renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true);
         renderer.render(scene, camera);
-        if (!ocean.climate) prepareGlass();
+        if (!ocean.climate || st.presagios) prepareGlass();
       } finally {
         renderer.setViewport(vp); renderer.setScissor(sc); renderer.setScissorTest(test);
       }
@@ -2530,7 +2538,8 @@
     const progress=finale?.progress || 0;
     // Cambiar de encuadre en el punto negro del fundido, sin cruzar el tablero.
     const f=progress>.5 ? sstep(.5,.96,progress) : tower.fade*(1-sstep(0,.5,progress));
-    const storm=ocean.climate ? ocean.climate.storm : ocean.lights.lindon.value>.5 && f>.85;
+    const coastal=ocean.lights.lindon.value>.5 && f>.85;
+    const storm=ocean.climate ? ocean.climate.storm || (!!st0.presagios && coastal) : coastal;
     stormStep(dt,storm && !sequence && !finale && !reducedMotion.matches);
     tower.g.visible=f>.01;
     if(!tower.g.visible)return;
@@ -2913,9 +2922,9 @@
       if (aim) eye.radius = eye.r * .96;
     }
     if (!finale) controls.update();
-    if (!sequence && !finale && controls.enabled && !ocean.climate) approach();
+    if (!sequence && !finale && controls.enabled && (!ocean.climate || st0.presagios)) approach();
     else zoomDistance=0;
-    if (ocean.climate) ocean.climate.focus();
+    if (ocean.climate && !sequence && !finale) ocean.climate.focus();
     if(!finale)towerStep(t, dt);
     for (let i=0;i<mistBanks.length;i++) {
       const cover=mistBanks[i].update(dt,reducedMotion.matches);
@@ -2969,5 +2978,5 @@
   function introOn() { return !!intro; }
   function skipIntro() { if (intro) finishIntro(false); }
 
-  root.Scene3D = { warmMs: () => warm.ms, progs: () => renderer.info.programs.length, progList: () => renderer.info.programs.map(p => p.name + ' | ' + p.cacheKey), init, build, sync, startFinale, endFinale, playEvents, showSpots, aimEye, eyeHex: () => (aim ? aim.hex : -2), eyePos: () => eye && eye.pos.clone(), setCustom, recenter, resize, idle, pause, freeze, setQuality, busyUntil, introOn, skipIntro, hexScreen, project, onLand, rolling, diceTop, diceAt: () => dice.map(o => [o.position.x, o.position.y, o.position.z]), cam: () => [camera, controls], FACTIONS, TERRAIN, RES_COLOR, previewPiece, colorOf };
+  root.Scene3D = { releaseClimate, warmMs: () => warm.ms, progs: () => renderer.info.programs.length, progList: () => renderer.info.programs.map(p => p.name + ' | ' + p.cacheKey), init, build, sync, startFinale, endFinale, playEvents, showSpots, aimEye, eyeHex: () => (aim ? aim.hex : -2), eyePos: () => eye && eye.pos.clone(), setCustom, recenter, resize, idle, pause, freeze, setQuality, busyUntil, introOn, skipIntro, hexScreen, project, onLand, rolling, diceTop, diceAt: () => dice.map(o => [o.position.x, o.position.y, o.position.z]), cam: () => [camera, controls], FACTIONS, TERRAIN, RES_COLOR, previewPiece, colorOf };
 })(window);

@@ -54,7 +54,7 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
 #hud #status .fleetSteps button{padding:5px 8px;min-height:40px;font-size:15px}
 #hud #status .fleetSteps [data-x=launch]{background:#e8c67b;color:#211809;text-shadow:none}
 @media(max-height:500px){.fleetSteps small{display:none}.fleetSteps{display:flex;flex-wrap:wrap;justify-content:center}}
-</style><link rel="stylesheet" href="partida.css?v=velo20"></head>
+</style><link rel="stylesheet" href="partida.css?v=presagios5"></head>
 <body>
 
 <style>
@@ -328,10 +328,32 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
 #banner.on{display:block;animation:banner 1.9s cubic-bezier(.2,1,.3,1) both}
 @keyframes banner{0%{opacity:0;transform:translate(-50%,-30px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.04)}25%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px)}}
 </style>
+<template id="omenTemplate">
+<dialog id="vision" aria-labelledby="inscription">
+  <button id="skip" aria-label="Saltar revelación" autofocus>
+    <span id="aura"></span>
+    <span id="motes" aria-hidden="true"></span>
+    <span id="sleeve">
+      <span id="turn">
+        <span class="side back"><img alt="" src="assets/cards/presagios/reverso.webp"><i></i></span>
+        <span class="side front">
+          <img id="painting" alt="">
+          <span id="inscription"></span>
+          <img class="filigree" alt="" src="assets/cards/presagios/marco.svg">
+          <i></i>
+        </span>
+      </span>
+    </span>
+    <span id="omenText"></span>
+    <span class="skip-label">Toca para saltar</span>
+  </button>
+</dialog>
+</template>
 <div id="hud">
   <div>
     <div id="topbar">
-      <button class="ib" id="bMenu" aria-label="Menú"><img src="assets/ui/juego/menu.webp" alt=""></button>
+      <div class="omenSlot"><button class="ib" id="bMenu" aria-label="Menú"><img src="assets/ui/juego/menu.webp" alt=""></button>
+      <button id="bOmen" hidden aria-label="Mazo de Presagios"><img alt=""><b></b></button></div>
       <div id="chips"></div>
       <div class="ibs">
       <button class="ib" id="bLog" aria-label="Crónica"><img src="assets/ui/juego/cronica.webp" alt=""></button>
@@ -514,19 +536,21 @@ claude-share,claude-people{--claude-color:#1d1508;--claude-background:#d4a73a;--
 <script src="vendor/OrbitControls.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
 <script src="vendor/cannon.min.js"></script>
-<script src="js/rules.js?v=umbar21"></script>
+<script src="js/rules.js?v=presagios5"></script>
+<script src="js/augurios.js?v=presagios5"></script>
+<script src="js/presagios-partida.js?v=presagios5"></script>
 <script src="js/ai.js?v=presagios4b"></script>
-<script src="js/sfx.js?v=tormenta1"></script>
+<script src="js/sfx.js?v=presagios5"></script>
 <script src="js/terrenos.js"></script>
 <script src="js/rebano.js?v=bruma4"></script>
 <script src="js/bruma.js?v=bruma4"></script>
-<script src="js/scene.js?v=flota2"></script>
+<script src="js/scene.js?v=presagios5"></script>
 <script src="js/cards.js"></script>
 <script src="js/voces.js?v=mithril1"></script>
 <script src="js/mirada.js"></script>
 <script src="js/despertar.js?v=umbar21"></script>
 <script src="js/victoria.js?v=maqueta1"></script>
 <script src="js/reinos.js"></script>
-<script src="js/app.js?v=flota2"></script>
+<script src="js/app.js?v=presagios5b"></script>
 </body>
 </html>
