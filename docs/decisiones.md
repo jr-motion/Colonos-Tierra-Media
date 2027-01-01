@@ -1,5 +1,15 @@
 # Decisiones
 
+## Niebla con volumen · 01-01-2027
+
+La niebla costera se dibuja en el aire con profundidad propia. Pintarla sobre el agua deja una línea visible al bajar la cámara. El material del terreno debe seguir funcionando aunque falle el efecto. El mar pierde opacidad gradualmente cerca de la tangente de su superficie curva.
+
+La niebla forma una franja continua alrededor del tablero. Lindon y Umbar usan el mismo color y la misma densidad sobre las islas ocultas y en el agua cercana para evitar que el contorno delate la posición de cada isla. Al explorar, se abre un claro gradual en la franja. Tanto el borde interior como el perímetro de cada claro pierden densidad a lo largo de una zona amplia para que la suma de las capas no dibuje un anillo alrededor de los puertos. Clásico usa azul grisáceo oscuro y deja libre el primer plano para ver los puertos y Mordor.
+
+La costa oculta permanece sumergida hasta que se descubre. El avance de la exploración controla su altura, la espuma y el oleaje local. Así el viento puede mover la niebla sin que parezca que las olas atraviesan la isla. En Clásico, el mar lejano y el cielo calculan el mismo azul de horizonte, con algo más de luz en la bruma cercana para distinguir los planos.
+
+Los bancos se dibujan en un lote de cortes de elipsoides que acumulan densidad y respetan la profundidad de las piezas. Cada isla conserva su estado de exploración y Presagios ajusta el color y la densidad. La bruma ambiental lejana y el color del cielo siguen dando profundidad al horizonte. La ubicación opcional de la costa volcánica solo se activa desde la maqueta privada. No cambia la partida ni sus reglas.
+
 ## Barco en el panel de acciones (31-12-2026)
 
 El botón Barco, la ventana Tu flota y la sugerencia de terminar turno consultan las mismas opciones del motor. Para construir se exige una salida legal y un pago disponible, incluida la escolta o la alternativa de los Ents. Un traslado legal en Umbar activa el botón aunque falte madera. Se mantienen las reglas de navegación.

@@ -518,7 +518,7 @@
     // No se descargan el visor ni el motor gráfico de clima en una partida normal.
     if(!artwork)artwork=Promise.all(['mazo.css','js/mazo.js','js/clima.js'].map(path=>new Promise((resolve,reject)=>{
       const css=path.endsWith('.css'), node=document.createElement(css?'link':'script');
-      const url=path+'?v=presagios5';
+      const url=path+(path==='js/clima.js'?'?v=volumen7':'?v=presagios5');
       if(css){node.rel='stylesheet';node.href=url;}else node.src=url;
       const timeout=setTimeout(()=>node.onerror(),15000);
       node.onload=()=>{clearTimeout(timeout);resolve();};
