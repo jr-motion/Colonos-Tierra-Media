@@ -625,6 +625,8 @@
           vec3 center=bankCenter.xyz, radius=bankSize.xyz;
           float amount=bankSize.w;
           if(bankCenter.w<.5){
+            // Acercar la corona interior al agua sin añadir bancos ni cortes.
+            if(lindon>.5 && length(center.xz)<11.)center.xz*=.935;
             amount*=.88+.12*lindon+.45*weather;
             radius.y*=1.+.32*weather;
           }else{
@@ -657,8 +659,8 @@
           vec3 c=mask<0.?(p.y<0.?tileFog[0]:tileFog[1]):vec3(mask);
           vec2 q=vec2(p.x,abs(p.y)-6.9282);
           vec3 d=vec3(length(q+vec2(1.5,0.)),length(q-vec2(1.5,0.)),length(q-vec2(0.,.866)));
-          vec3 openWater=(1.-smoothstep(vec3(.98),vec3(2.6),d))*(1.-smoothstep(vec3(0.),vec3(.46),c));
-          float passage=(1.-smoothstep(.65,2.1,abs(q.x)))*(1.-smoothstep(.0,1.3,q.y));
+          vec3 openWater=(1.-smoothstep(vec3(.98),vec3(3.35),d))*(1.-smoothstep(vec3(0.),vec3(.46),c));
+          float passage=(1.-smoothstep(.65,2.75,abs(q.x)))*(1.-smoothstep(.0,1.3,q.y));
           return clamp(max(passage*(1.-smoothstep(.0,.45,c.z)),max(openWater.x,max(openWater.y,openWater.z))),0.,1.);
         }
         varying vec3 airCoord,airLocal;
@@ -669,15 +671,21 @@
           vec2 sea=airCoord.xz;
           float r=length(sea);
           // La franja central reserva los puertos y las rutas de salida.
-          if(r<5.12 || density<.002) discard;
+          if(r<mix(5.12,4.64,lindon) || density<.002) discard;
           vec3 p=airCoord*vec3(.097,.21,.103);
           vec2 wind=vec2(.006,-.002)*veilTime;
           float swirl=texture2D(veilMap,p.xz+p.y*vec2(.53,-.42)+wind).r;
           float edge=r+(swirl-.5)*1.13+.13*sin(sea.x*2.+sea.y);
-          density*=smoothstep(5.12,6.2,r)*smoothstep(5.25,7.23,edge);
-          if(density<.002) discard;
-          if(lindon>.5 && abs(sea.x)<4.5 && abs(sea.y)<10.8)
-            density*=pow(1.-clearing(sea),1.64);
+          if(lindon>.5){
+            // Transición única y ancha. La acumulación de capas ya acentúa la pendiente.
+            float feather=smoothstep(4.65,9.25,mix(r,edge,.57));
+            density*=feather;
+            if(density<.002) discard;
+            if(abs(sea.x)<4.9 && abs(sea.y)<11.2)
+              density*=pow(1.-clearing(sea),1.52);
+          }else{
+            density*=smoothstep(5.12,6.2,r)*smoothstep(5.25,7.23,edge);
+          }
           // A ras del agua, abrir el lado próximo a la cámara y conservar el horizonte opuesto.
           float facing=dot(sea,cameraPosition.xz)/max(.01,r*length(cameraPosition.xz));
           float foreground=smoothstep(.15,.83,facing)*(1.-smoothstep(3.,11.,cameraPosition.y));
