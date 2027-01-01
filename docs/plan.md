@@ -33,6 +33,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
+| 01-01-2027 | Codex | DLC VII, fase 1. Ejércitos de Mordor y Guardianes en revisión privada. |
 | 01-01-2027 | Codex | Bruma volumétrica en el mar y en las islas. Revisión privada en curso. |
 | 31-12-2026 | Codex | PR #27 · DLC IV aprobado para publicación. Barco solo se activa si se puede construir o mover. Verificados los costes de Presagios y los traslados sin madera. |
 | 30-12-2026 | Codex | DLC IV · Fase 5. Mazo opcional integrado en partida local con clima, revelación, costes, sonido y guardado. 1.200 partidas simuladas. |

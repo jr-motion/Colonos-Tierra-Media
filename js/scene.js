@@ -979,7 +979,14 @@
       hull.scale.setScalar(Math.max(.001,easeInOut(Math.abs(2*k-1))));
     });
   }
+  let warScene;
   function releaseClimate(){
+    if(warScene){
+      warScene.dispose();warScene=null;
+      EYE_O.z=-10.2;tower.g.position.copy(EYE_O);
+      ocean.water.material.uniforms.towerXZ.value.set(EYE_O.x,EYE_O.z);
+      ocean.volume.offsetZ.value=-1;
+    }
     if(!ocean?.climate)return;
     ocean.climate.dispose();
     ocean.climate=null;
@@ -1083,6 +1090,12 @@
     const view = {camera, controls, homeCam, ocean, sun:sunL, hemi:hemiL, warmMeshes:[],
       hexGroups, tokens, portGroups, robber, shadowHex, morgul, eye, fxG, flock, coneShape, lowFx};
     // Instalar antes de la entrada para precalentar cada programa una vez.
+    if(st.war){
+      try{
+        warScene=await root.WarScene({...view,scene,renderer,tower,reducedMotion},st);
+        EYE_O.z=tower.g.position.z;
+      }catch(error){console.warn('Camino de Mordor no disponible',error);}
+    }
     if (opts.climate) {
       if (!ocean.lights.veilMap.value) ocean.lights.veilMap.value=seaMistTexture();
       if (!tower.lightning) tower.lightning=stormLight();
@@ -3035,6 +3048,7 @@
     /* los estandartes se orientan hacia la cámara para que siempre se vean de frente */
     const yaw = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
     pieceG.children.forEach(o => { const b = o.userData.banner; if (b) b.rotation.y = yaw - o.rotation.y; });
+    warScene?.advance(dt);
     seaTime.value = ocean.climate ? ocean.climate.advance(dt) : simTime;
     ocean.lights.veilTime.value=reducedMotion.matches ? 0 : simTime;
     pulses.forEach(p => {
@@ -3141,5 +3155,5 @@
   function introOn() { return !!intro; }
   function skipIntro() { if (intro) finishIntro(false); }
 
-  root.Scene3D = { releaseClimate, warmMs: () => warm.ms, progs: () => renderer.info.programs.length, progList: () => renderer.info.programs.map(p => p.name + ' | ' + p.cacheKey), init, build, sync, startFinale, endFinale, playEvents, showSpots, aimEye, eyeHex: () => (aim ? aim.hex : -2), eyePos: () => eye && eye.pos.clone(), setCustom, recenter, resize, idle, pause, freeze, setQuality, busyUntil, introOn, skipIntro, hexScreen, project, onLand, rolling, diceTop, diceAt: () => dice.map(o => [o.position.x, o.position.y, o.position.z]), cam: () => [camera, controls], FACTIONS, TERRAIN, RES_COLOR, previewPiece, colorOf };
+  root.Scene3D = { warFocus:()=>warScene?.focus(), warSync:w=>warScene?.sync(w), releaseClimate, warmMs: () => warm.ms, progs: () => renderer.info.programs.length, progList: () => renderer.info.programs.map(p => p.name + ' | ' + p.cacheKey), init, build, sync, startFinale, endFinale, playEvents, showSpots, aimEye, eyeHex: () => (aim ? aim.hex : -2), eyePos: () => eye && eye.pos.clone(), setCustom, recenter, resize, idle, pause, freeze, setQuality, busyUntil, introOn, skipIntro, hexScreen, project, onLand, rolling, diceTop, diceAt: () => dice.map(o => [o.position.x, o.position.y, o.position.z]), cam: () => [camera, controls], FACTIONS, TERRAIN, RES_COLOR, previewPiece, colorOf };
 })(window);

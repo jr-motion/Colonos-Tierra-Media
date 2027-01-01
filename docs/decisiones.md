@@ -1,5 +1,15 @@
 # Decisiones
 
+## La Guerra del Anillo · Fase 1 · 01-01-2027
+
+Variante local opcional. Se conservan las cartas de desarrollo y los objetivos actuales (10 o 14 PV). La partida empieza con los poblados habituales. Introducir además una ciudad de inicio o subir a 13 en esta fase alteraría la economía antes de incorporar las mercancías.
+
+- Con cada tirada normal se lanza un dado independiente. 1–3 avanza una etapa, 4–6 espera. En la séptima se resuelve antes de producir o descartar. La fuerza de Mordor es el total de ciudades existentes, incluidas las islas.
+- Cada reino dispone de dos Guardianes sin ocupar cruces. Reclutar en I o mejorar un nivel hasta III cuesta una lana y un mineral. Cada unidad entrena una sola vez por turno, contando el reclutamiento. Activar cuesta un trigo y puede hacerse ese mismo turno. Mejorar conserva la activación. Solo se dan órdenes en la fase principal propia y fuera de un trato.
+- La defensa suma los niveles activos. Igualar basta. El mayor aporte único obtiene Defensor de la Tierra Media (+1 PV permanente y acumulable). El empate en cabeza queda sin premio para evitar multiplicar puntos. Sin ciudades no hay premio ni pérdidas. Se conserva la victoria en turno propio.
+- Derrota. Cada reino con ciudades empatado en el mínimo entre sus propietarios baja una a poblado, incluso si ya tiene cinco poblados. No podrá construir otro hasta volver bajo el límite. Se puede designar la ciudad en el panel o se usa el menor índice de vértice. La IA elige la de menor producción nominal.
+- En todos los casos se vuelve a cero y se desactiva la guarnición sin perder niveles. No se gasta el escudo de Aliados. Las cartas de Presagios no cambian estos costes.
+
 ## Niebla con volumen · 01-01-2027
 
 La niebla costera se dibuja en el aire con profundidad propia. Pintarla sobre el agua deja una línea visible al bajar la cámara. El material del terreno debe seguir funcionando aunque falle el efecto. El mar pierde opacidad gradualmente cerca de la tangente de su superficie curva.

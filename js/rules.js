@@ -196,6 +196,7 @@
       lr: { p: -1, len: 0 }, la: { p: -1, n: 0 }, trade: null, log: [], ev: [], winner: -1,
       balanced: !!(opts && opts.balanced)
     };
+    if(opts?.war)st.war={step:0,battles:0,die:null,realms:players.map(()=>({points:0,units:[]}))};
     if (opts?.lindon) {
       st.lindon = true;
       st.mithril = true;
@@ -246,6 +247,7 @@
     if (st.lindon) v += colonies(st,p).size;
     if (st.lr.p === p) v += 2;
     if (st.la.p === p) v += 2;
+    if(st.war)v+=st.war.realms[p].points;
     if (hidden) v += st.players[p].dev.filter(d => d.k === 'vp').length;
     return v;
   }
@@ -616,6 +618,7 @@
         st.dice = d;
         ev(st, { k: 'roll', d, p });
         log(st, `${pl.name} saca ${s}.`);
+        if(st.war)march(st);
         if (s === 7) {
           st.disc = {};
           const amounts=st.presagios?root.Augurios.seven(st):st.players.map(q=>cards(q)>7?Math.floor(cards(q)/2):0);
@@ -704,9 +707,86 @@
     const base=kind==='road'?roadCost(st.players[p]):COST[kind];
     return st.presagios?root.Augurios.quote(st,p,kind,base,option):{cost:base};
   }
+  // Guerra del Anillo. La guarnición pertenece al reino, no ocupa vértices.
+  function defense(st) {
+    const cities=st.players.map((_,p)=>Object.keys(st.b).filter(v=>st.b[v].p===p && st.b[v].k==='c'));
+    const forces=st.war.realms.map(r=>r.units.reduce((n,u)=>n+(u.active?u.level:0),0));
+    const sum=values=>values.reduce((a,b)=>a+b,0);
+    return {cities,forces,attack:sum(cities.map(c=>c.length)),strength:sum(forces)};
+  }
+
+  function guardOptions(st,p) {
+    if(!st.war || st.cur!==p || st.phase!=='main' || st.trade)return [];
+    const units=st.war.realms[p].units, options=[];
+    function add(op,i,cost){
+      options.push({op,i,cost,enabled:afford(st.players[p],cost)});
+    }
+    const price={sheep:1,ore:1};
+    units.forEach((unit,i)=>{
+      if(!unit.active)add('activate',i,{wheat:1});
+      if(unit.level<3 && unit.trained!==st.turn)add('promote',i,price);
+    });
+    if(units.length<2)add('recruit',units.length,price);
+    return options;
+  }
+
+  function guard(st,p,a){
+    const option=guardOptions(st,p).find(o=>o.op===a.op && o.i===a.i && o.enabled);
+    if(!option)return 'Guardián o coste no disponible.';
+    pay(st,p,option.cost);
+    const units=st.war.realms[p].units;
+    if(a.op==='recruit')units.push({level:1,active:false,trained:st.turn});
+    else if(a.op==='activate')units[a.i].active=true;
+    else {units[a.i].level++;units[a.i].trained=st.turn;}
+    const verb={recruit:'recluta',activate:'activa',promote:'mejora'}[a.op];
+    log(st,pname(st,p)+' '+verb+' un Guardián de nivel '+units[a.i].level+'.');
+    return null;
+  }
+
+  function march(st){
+    const w=st.war;
+    w.die=1+Math.floor(Math.random()*6);
+    if(w.die>3)return;
+    w.step++;
+    log(st,'Mordor avanza · '+w.step+'/7');
+    if(w.step<7)return;
+    const {cities,forces,attack,strength}=defense(st);
+    const owners=cities.map((_,i)=>i).filter(i=>cities[i].length);
+    let result='Sin ciudades. Mordor se retira.';
+    if(attack && strength>=attack){
+      const best=forces.indexOf(Math.max(...forces));
+      if(best===forces.lastIndexOf(forces[best])){
+        w.realms[best].points++;
+        result=pname(st,best)+' · Defensor de la Tierra Media (+1 PV)';
+      }else result='Defensa compartida · Sin recompensa';
+    }else if(attack){
+      const least=Math.min(...owners.map(i=>forces[i]));
+      const lost=owners.filter(i=>forces[i]===least);
+      for(const i of lost){
+        // Una sola ciudad por reino. El índice de vértice desempata de forma estable.
+        const v=cities[i].includes(w.realms[i].risk)?w.realms[i].risk:cities[i][0];
+        st.b[v].k='s';
+        delete w.realms[i].risk;
+      }
+      result='Pierden una ciudad · '+lost.map(i=>pname(st,i)).join(', ');
+    }
+    w.last='Defensa '+strength+' contra '+attack+' · '+result;
+    log(st,w.last);
+    w.battles++;w.assaultSeq=st.seq+1;
+    w.step=0;
+    for(const realm of w.realms)for(const u of realm.units)u.active=false;
+    ev(st,{k:'assault',result:w.last});
+  }
+
   function mainAction(st, p, a) {
     const pl = st.players[p];
     switch (a.t) {
+      case 'guard': return guard(st,p,a);
+      case 'risk': {
+        if(!st.war || st.trade || !defense(st).cities[p].includes(a.v))return 'Ciudad no disponible.';
+        st.war.realms[p].risk=a.v;
+        return null;
+      }
       case 'fiesta': {
         if(!st.presagios || st.trade)return 'Fiesta no disponible.';
         const err=root.Augurios.trade(st,p,a.get);
@@ -902,7 +982,7 @@
   }
 
   root.Rules = {
-    produce, buildQuote, moves, victims, waters, target, graph, island, exploration, hidden, colonies, legalShips, canAlly, roadCost, RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
+    defense, guardOptions, produce, buildQuote, moves, victims, waters, target, graph, island, exploration, hidden, colonies, legalShips, canAlly, roadCost, RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
     relation, legalSettlements, legalRoads, legalCities, stealTargets, longest, waiting, count, roadsOf, freeVertex
   };
 })(typeof window !== 'undefined' ? window : globalThis);

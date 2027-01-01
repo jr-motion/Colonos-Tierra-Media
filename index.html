@@ -54,7 +54,7 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
 #hud #status .fleetSteps button{padding:5px 8px;min-height:40px;font-size:15px}
 #hud #status .fleetSteps [data-x=launch]{background:#e8c67b;color:#211809;text-shadow:none}
 @media(max-height:500px){.fleetSteps small{display:none}.fleetSteps{display:flex;flex-wrap:wrap;justify-content:center}}
-</style><link rel="stylesheet" href="partida.css?v=presagios5"></head>
+</style><link rel="stylesheet" href="partida.css?v=guerra1"></head>
 <body>
 
 <style>
@@ -353,6 +353,8 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,25
   <div>
     <div id="topbar">
       <div class="omenSlot"><button class="ib" id="bMenu" aria-label="Menú"><img src="assets/ui/juego/menu.webp" alt=""></button>
+      <button id="bWar" hidden><small></small><b></b></button>
+      <button id="backWar" hidden>Volver al tablero</button>
       <button id="bOmen" hidden aria-label="Mazo de Presagios"><img alt=""><b></b></button></div>
       <div id="chips"></div>
       <div class="ibs">
@@ -536,21 +538,22 @@ claude-share,claude-people{--claude-color:#1d1508;--claude-background:#d4a73a;--
 <script src="vendor/OrbitControls.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
 <script src="vendor/cannon.min.js"></script>
-<script src="js/rules.js?v=presagios5"></script>
+<script src="js/rules.js?v=guerra1"></script>
 <script src="js/augurios.js?v=presagios5"></script>
 <script src="js/presagios-partida.js?v=presagios5"></script>
-<script src="js/ai.js?v=presagios4b"></script>
+<script src="js/ai.js?v=guerra1"></script>
 <script src="js/sfx.js?v=presagios5"></script>
 <script src="js/terrenos.js"></script>
 <script src="js/rebano.js?v=bruma4"></script>
 <script src="js/bruma.js?v=bruma4"></script>
-<script src="js/scene.js?v=volumen10"></script>
+<script src="js/war-scene.js?v=guerra1"></script>
+<script src="js/scene.js?v=guerra1"></script>
 <script src="js/cards.js"></script>
 <script src="js/voces.js?v=mithril1"></script>
 <script src="js/mirada.js"></script>
 <script src="js/despertar.js?v=umbar21"></script>
 <script src="js/victoria.js?v=maqueta1"></script>
 <script src="js/reinos.js"></script>
-<script src="js/app.js?v=volumen7"></script>
+<script src="js/app.js?v=guerra1"></script>
 </body>
 </html>

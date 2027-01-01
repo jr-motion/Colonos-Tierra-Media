@@ -1,5 +1,9 @@
 # Arte del juego
 
+## Camino de Mordor · 01-01-2027
+
+El módulo js/war-scene.js adapta el estudio volcánico privado de Sites. Se conservan sus cinco GLB de Tripo (4, 5, 6, 8 y 10) y sus cinco variantes lejanas en assets/marcha, sin reconversión. Solo se cargan al activar la guerra. El relieve se separa de la costa según puertos y rutas del mapa. El desplazamiento se comparte con la niebla volumétrica. La base de las antorchas se agrupa en tres lotes de instancias y el detalle se selecciona según el tamaño proyectado.
+
 ## El Mazo de Presagios · HUD (30-12-2026)
 
 Se reutilizan los catorce anversos, el reverso, la filigrana y el giro de la fase 2. La miniatura bajo el menú mantiene la proporción 13:20 y un área táctil mínima de 44 × 44 píxeles. La carta de detalle y los costes variables usan el marco y los botones de partida. En el dock se sustituye únicamente la franja de precio afectada. La estrella avisa de un pago alternativo y el +1 indica escolta.

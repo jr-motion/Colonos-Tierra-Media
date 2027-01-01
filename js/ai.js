@@ -344,6 +344,33 @@
     return null;
   }
 
+  function garrison(st,p,city,town){
+    const w=st.war, realm=w.realms[p], units=realm.units;
+    const {attack,strength,cities,forces}=R.defense(st);
+    if(cities[p].length>1 && !cities[p].includes(realm.risk)){
+      const yieldOf=v=>R.graph(st).V[v].hexes.reduce((s,h)=>s+(R.PIPS(st.hexes[h].n)||0),0);
+      return {t:'risk',v:cities[p].sort((a,b)=>yieldOf(a)-yieldOf(b))[0]};
+    }
+    const owns=cities[p].length>0;
+    if(!attack || (!owns && (city || town || R.vp(st,p)<4)))return;
+    const faction=st.players[p].faction;
+    const ready={gondor:2,rohan:2,enanos:2,elfos:3,isengard:3,mordor:4}[faction];
+    if(w.step<ready && (!owns || city || town || units.length))return;
+    const lead=Math.max(...forces.filter((_,i)=>i!==p));
+    const contest=(faction!=="enanos" || !city) && forces[p]<=lead && lead<3 && (owns || w.step>=5);
+    if(strength>=attack && !contest)return;
+    const legal=R.guardOptions(st,p).filter(o=>o.enabled);
+    const activate=legal.filter(o=>o.op==='activate').sort((a,b)=>units[b.i].level-units[a.i].level)[0];
+    if(owns && w.step>=5 && units.some(u=>!u.active) && !activate && st.bank.wheat){
+      const give=RES.find(r=>r!=='wheat' && st.players[p].res[r]>=R.rate(st,p,r));
+      if(give)return {t:'bank',give,get:'wheat'};
+    }
+    const train=legal.find(o=>o.op==='promote') ||
+      legal.find(o=>o.op==='recruit' && (!units.length || (attack>3 && strength<attack && units[0].level===3)));
+    const o=activate || (w.step>=5 || (owns && (!city || !units.length)) ? train : null);
+    if(o)return {t:'guard',op:o.op,i:o.i};
+  }
+
   function mainMove(st, p, mem) {
     const pl = st.players[p];
     if (st.trade) return null;
@@ -413,6 +440,10 @@
     if (idNow && st.lr.p!==p && points>=R.target(st)-2 && !road && pl.res.brick &&
         R.canAlly(st,p,0) && (idNow!=='umbar' || st.lindon || size>=2) && badgeRoad(st,p)!=null)
       return {t:'ally',k:0};
+    if(st.war){
+      const order=garrison(st,p,city,town);
+      if(order)return order;
+    }
     if (idNow==='orcos' && usable('knight') && st.bank.brick) return {t:'playDev',card:'knight'};
     if (idNow==='fiesta' && !city && !town) {
       const action=feast(st,p,payment(st,p,goal(st,p)).cost);
