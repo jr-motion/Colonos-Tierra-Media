@@ -1,5 +1,15 @@
 # Técnico
 
+## Guerra del Anillo · 01-01-2027
+
+Activar en Jugar contra la máquina. El escudo bajo el menú muestra el dado y la marcha. Abre Guardianes, permite dar órdenes tras la tirada y ofrece Ver marcha. La vista vuelve al tablero con el botón homónimo. El dado se presenta en el escudo al aterrizar los dos dados físicos. El motor conserva en st.war la etapa, el último dado, las batallas, el resultado y las unidades, puntos y ciudad elegida de cada reino. Los guardados sin ese campo siguen en la variante anterior.
+
+Pruebas con Node desde la raíz. Ejecutar node tests/asalto.cjs, node tests/guerra.cjs 1200 y node tests/guerra.cjs 600 control. Semilla 7101, tres y cuatro jugadores, mapas equilibrados alternando Clásico, Lindon y Umbar, con y sin Aliados y Presagios. Se serializa cada 53 acciones y se comprueba la conservación de 19 materias por tipo y los saldos no negativos tras cada jugada.
+
+Con guerra, 1.200 finales, 105.348 turnos, 7.074 asaltos, 2.572 premios y 4.468 ciudades degradadas. Victorias sobre participaciones de Gondor 194/700, Rohan 195/667, Mordor 214/705, Elfos 188/709, Enanos 201/714 e Isengard 208/705. El control terminó 600 partidas en 42.302 turnos. La duración media sube de 70,5 a 87,8 turnos. Son muestras descriptivas con sorteos de tablero y asientos, no parejas idénticas.
+
+El navegador sin WebGL permitió verificar a 400 × 820 el panel, reclutar y activar con renderizador simulado. Se comprobó por separado la construcción de geometrías, etapas y liberación en los tres mapas. Falta prueba de GPU y tacto en iPhone.
+
 ## Presagios en partida · 30-12-2026
 
 En `index.html`, abrir Jugar contra la máquina, activar Mazo de Presagios y elegir el mapa. La colocación inicial queda fuera del calendario. La carta se descubre antes de tirar en las rondas 4, 7, 10 y sucesivas. El reverso bajo el menú abre la información antes del primer robo. El libro y los ensayos de las fases anteriores siguen disponibles por separado.

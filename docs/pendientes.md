@@ -2,6 +2,9 @@
 
 ## Ahora
 
+- [x] DLC VII · Fase 1 en revisión privada. Marcha de siete etapas, Guardianes, IA, guardado y asaltos.
+- [ ] Validar en iPhone con Umbar, Aliados y Presagios el cambio de cámara, la niebla, la fluidez y el asalto. Valorar si la duración adicional encaja antes de cambiar los objetivos.
+
 - [x] Dibujar bancos de niebla con volumen en el motor común, sincronizados con la exploración y Presagios.
 - [ ] Validar en iPhone el horizonte a ras del mar, el descubrimiento de las islas y la fluidez al mover la cámara. Comprobar también el suelo y las rocas del boceto privado del DLC VII.
 

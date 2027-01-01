@@ -314,3 +314,23 @@ body.revealing :is(#hud,#toast,#banner,#logp){visibility:hidden}
 #hud:has(#bOmen:not([hidden])) #status:is(:has(.fleetSteps),:has([data-x=launch]),:has([data-x=raid]),:has([data-x=free]),:has([data-x=robber-ok])){
  max-width:min(540px,calc(100vw - 94px));flex-wrap:wrap
 }
+
+.local .dlcControls [data-a=war]{font-size:clamp(15px,4.7cqw,18px)}
+#bWar,#backWar{position:absolute;top:calc(100% + 6px);left:0;min-width:44px;min-height:48px;color:#ffe4a8;background:linear-gradient(#41342a,#101820);border:1px solid #b3945b;box-shadow:0 2px 6px #000b;border-radius:7px;touch-action:manipulation}
+#bWar{display:grid;place-items:center;line-height:1;font:600 16px/1 EBG,Georgia,serif;border-radius:6px 6px 48% 48% / 5px 5px 13px 13px}
+#bWar small{font:23px/1 Georgia,serif}
+#bWar.danger{background:linear-gradient(#803122,#2a100a)}
+#bWar.ready{box-shadow:0 0 9px #ffbd52}
+#backWar{left:52px;width:144px;font:18px Crimson,Georgia,serif;z-index:5}
+.omenSlot:has(#bOmen:not([hidden])) :is(#bWar,#backWar){top:calc(100% + clamp(53px,11vw + 9px,67px))}
+#bWar[hidden],#backWar[hidden]{display:none}
+.warPanel{text-align:center}
+.warPanel .score b{white-space:nowrap;font-size:15px}
+.warPanel .row{justify-content:center;margin:10px 0}
+.warTrack{display:flex;gap:5px;margin:9px auto;width:85%}
+.warTrack i{flex:1;background:#272325;height:7px;box-shadow:inset 0 0 0 1px #816846}
+.warTrack .lit{background:#ff9940;box-shadow:0 0 6px #e1572e}
+.guardRow{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:10px 0}
+.guardRow b{width:100%;color:#eac383}
+.guardRow button{font:600 16px/1 Crimson,Georgia,serif;color:#24190e;background:#e8c986;border-radius:5px;padding:5px 9px;min-height:44px}
+.guardRow button:disabled{opacity:.42}

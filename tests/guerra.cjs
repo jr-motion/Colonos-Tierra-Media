@@ -1,0 +1,40 @@
+const assert=require('node:assert/strict');
+require('../js/rules.js');
+require('../js/augurios.js');
+require('../js/ai.js');
+const R=Rules, names=['gondor','rohan','mordor','elfos','enanos','isengard'];
+let seed=7101;
+Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+function run(n){
+  const stats=Object.fromEntries(names.map(k=>[k,[0,0,0]]));
+  let battles=0,points=0,losses=0,turns=0,guards=0;
+  for(let i=0;i<n;i++){
+    const seats=names.slice();
+    for(let j=5;j;j--){const k=Math.floor(Math.random()*(j+1));[seats[j],seats[k]]=[seats[k],seats[j]];}
+    const players=seats.slice(0,3+(i%2)).map(faction=>({faction,name:faction,ai:true}));
+    const mem=players.map(()=>({}));
+    let st=R.newGame(players,{war:process.argv[3]!=="control",lindon:i%3!==0,navigation:i%3===2,allies:!!(i&4),presagios:!!(i&8),balanced:true});
+    for(let j=0;st.phase!=='over';j++){
+      assert(j<6000,'bloqueo '+i);
+      const p=R.waiting(st)[0],a=AI.act(st,p,mem[p]);
+      const prev=(st.war?.battles||0), cities=a.t==="roll"&&st.war?R.defense(st).attack:0;
+      const err=R.apply(st,p,a);
+      assert(!err,[i,j,st.phase,JSON.stringify(a),err].join(' '));
+      if(a.t==='guard')guards++;
+      if((st.war?.battles||0)!==prev)losses+=cities-R.defense(st).attack;
+      if(j%53===0)st=JSON.parse(JSON.stringify(st));
+      for(const r of R.RES){
+        assert.equal(st.bank[r]+st.players.reduce((s,q)=>s+q.res[r],0),19);
+        assert(st.bank[r]>=0 && st.players.every(q=>q.res[r]>=0));
+      }
+    }
+    battles+=(st.war?.battles||0);turns+=st.turn;
+    players.forEach(({name},p)=>{
+      stats[name][0]++;stats[name][1]+=+(p===st.winner);
+      stats[name][2]+=(st.war?.realms[p].points||0);
+      points+=(st.war?.realms[p].points||0);
+    });
+  }
+  console.log({n,stats,battles,points,losses,guards,turns});
+}
+run(+(process.argv[2]||300));
