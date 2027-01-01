@@ -562,26 +562,25 @@
       }
     }
     const tau=Math.PI*2;
-    // Bancos de mar abierto, separados de los puertos.
+    // Dos coronas solapadas comparten densidad, ruido y luz con las islas.
+    // La exploración abre claros en el volumen continuo.
     for(let i=0;i<18;i++){
-      const a=i*tau/18, r=13.7+1.1*Math.sin(i*7.9);
-      bank(r*Math.cos(a),.28+.18*Math.sin(i*4),r*Math.sin(a),5.4,1.3+.38*Math.cos(3*i),5.4,.22,0,6);
+      const a=i*tau/18, r=9.35+.19*Math.sin(i*7.9);
+      bank(r*Math.cos(a),.55+.10*Math.sin(i*4),r*Math.sin(a),5.24,
+        1.86+.25*Math.cos(3*i),5.24,2.18,0,7);
     }
-    for(const sign of [-1,1]){
-      for(let j=0;j<3;j++){
-        const x=[-1.5,1.5,0][j],z=sign*(j===2?7.794:6.928);
-        bank(x,.43,z,2.1,1.16,1.94,3.8,sign*(j+1),10);
-        bank(x*.95,.79,z+.21,1.48,.89,1.28,1.15,sign*(j+1),7);
-      }
+    for(let i=0;i<14;i++){
+      const a=(i+.5)*tau/14,r=14.55+.45*Math.sin(i*4.1);
+      bank(r*Math.cos(a),.5+.24*Math.cos(i),r*Math.sin(a),6.2,
+        2.45+.53*Math.sin(i*2),6.2,.72,0,6);
     }
-    // El sendero queda libre por el centro. Los dos últimos bancos
-    // enlazan la costa con el archipiélago mientras sigue sin explorar.
+    // Bruma baja que trepa por la roca del escenario opcional.
     for(let i=0;i<25;i++){
       const a=i*tau/25;
       bank(3.42*Math.cos(a)-.08,.21+.08*Math.cos(i*3),-10.16+4.89*Math.sin(a),
         1.52,.68+.23*Math.cos(i*4),1.66,1.15,4,7);
     }
-    for(const side of [-1,1])bank(1.38*side,.36,-4.32,2.1,1.04,2.28,1.42,5,8);
+
     for(const [name,data,size] of [['bankCenter',centers,4],['bankSize',radii,4],['sliceInfo',layers,3]])
       geom.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(data),size));
     geom.instanceCount=layers.length/3;
@@ -593,26 +592,16 @@
       vertexShader:`
         attribute vec4 bankCenter,bankSize;
         attribute vec3 sliceInfo;
-        uniform vec3 tileFog[2];
-        uniform vec2 cover;
         uniform float offsetZ,veilTime,lindon,weather,cinema;
         varying vec3 airCoord,airLocal;
         varying float airWeight;
         void main(){
-          float kind=bankCenter.w, id=abs(kind);
           vec3 center=bankCenter.xyz, radius=bankSize.xyz;
           float amount=bankSize.w;
-          if(id<.5){
-            amount*=.36+.72*lindon+weather;
-            radius.y*=1.+.42*weather;
-          }else if(id<3.5 || kind>4.5){
-            vec3 coast=kind>0. && kind<3.5 ? tileFog[1]:tileFog[0];
-            float visibility=kind>0. && kind<3.5 ? cover.y:cover.x;
-            if(visibility<0.)visibility=id<1.5?coast.x:(id<2.5?coast.y:coast.z);
-            amount*=lindon*smoothstep(.0,.54,visibility);
-            center.y+=.36*(1.-visibility);
-          }
-          if(kind>3.5){
+          if(bankCenter.w<.5){
+            amount*=.88+.12*lindon+.45*weather;
+            radius.y*=1.+.32*weather;
+          }else{
             if(offsetZ<0.)amount=0.;
             center.z-=offsetZ;
           }
@@ -634,29 +623,59 @@
       fragmentShader:`
         uniform sampler2D veilMap;
         uniform float veilTime,lindon,offsetZ,weatherOn;
-        uniform vec3 weatherTint;
+        uniform vec3 weatherTint, tileFog[2];
+        uniform vec2 cover;
+        // En Umbar cada hexágono se despeja por separado.
+        float clearing(vec2 p){
+          float mask=p.y<0.?cover.x:cover.y;
+          vec3 c=mask<0.?(p.y<0.?tileFog[0]:tileFog[1]):vec3(mask);
+          vec2 q=vec2(p.x,abs(p.y)-6.9282);
+          vec3 d=vec3(length(q+vec2(1.5,0.)),length(q-vec2(1.5,0.)),length(q-vec2(0.,.866)));
+          vec3 openWater=(1.-smoothstep(vec3(.98),vec3(2.6),d))*(1.-smoothstep(vec3(0.),vec3(.46),c));
+          float passage=(1.-smoothstep(.65,2.1,abs(q.x)))*(1.-smoothstep(.0,1.3,q.y));
+          return clamp(max(passage*(1.-smoothstep(.0,.45,c.z)),max(openWater.x,max(openWater.y,openWater.z))),0.,1.);
+        }
         varying vec3 airCoord,airLocal;
         varying float airWeight;
         void main(){
           float falloff=max(0.,1.-dot(airLocal,airLocal));
           float density=airWeight*falloff*falloff*smoothstep(-.26,.14,airCoord.y);
+          vec2 sea=airCoord.xz;
+          float r=length(sea);
+          // La franja central reserva los puertos y las rutas de salida.
+          if(r<5.12 || density<.002) discard;
+          vec3 p=airCoord*vec3(.097,.21,.103);
+          vec2 wind=vec2(.006,-.002)*veilTime;
+          float swirl=texture2D(veilMap,p.xz+p.y*vec2(.53,-.42)+wind).r;
+          float edge=r+(swirl-.5)*1.62+.13*sin(sea.x*2.+sea.y);
+          density*=smoothstep(5.12,6.2,r)*smoothstep(5.25,7.23,edge);
+          if(density<.002) discard;
+          if(lindon>.5 && abs(sea.x)<4.5 && abs(sea.y)<10.8)
+            density*=pow(1.-clearing(sea+vec2(.34,-.53)*(swirl-.5)),1.64);
+          // A ras del agua, abrir el lado próximo a la cámara y conservar el horizonte opuesto.
+          float facing=dot(sea,cameraPosition.xz)/max(.01,r*length(cameraPosition.xz));
+          float foreground=smoothstep(.15,.83,facing)*(1.-smoothstep(3.,11.,cameraPosition.y));
+          density*=1.-foreground;
+          if(offsetZ>=0. && sea.y< -5.){
+            float height=smoothstep(.08,.98,airCoord.y);
+            float nearRoad=1.-smoothstep(1.3,4.2,abs(sea.x));
+            float entrance=smoothstep(5.+3.4*lindon,7.5+3.1*lindon,-sea.y);
+            density*=1.-entrance*nearRoad*(.32+.68*height);
+          }
           if(offsetZ>=0. && abs(airCoord.x)<2.7 && abs(airCoord.z+offsetZ+8.)<4.){
             float z=airCoord.z+offsetZ;
             float a=(z+7.86)*1.12;
             float d=abs(airCoord.x+.12-.87*sin(a))/length(vec2(1.,.9744*cos(a)));
             float lane=smoothstep(-12.,-10.8,z)*(1.-smoothstep(-5.3,-4.75,z));
-            density*=1.-lane*(1.-smoothstep(.38,1.04,d));
+            density*=1.-lane*(1.-smoothstep(.38,1.37,d));
           }
           if(density<.002) discard;
-          vec3 p=airCoord*vec3(.097,.21,.103);
-          vec2 wind=vec2(.006,-.002)*veilTime;
-          float swirl=texture2D(veilMap,p.xz+p.y*vec2(.53,-.42)+wind).r;
           float detail=texture2D(veilMap,vec2(p.z+p.x,p.y-.57*p.x)*1.97+wind.yx).r;
           float cloud=smoothstep(.14,.81,.65*swirl+.35*detail);
-          float opacity=1.-exp(-density*(.43+cloud*1.21));
-          vec3 tint=mix(vec3(.021,.038,.058),vec3(.31,.405,.48),lindon);
+          float opacity=1.-exp(-density*(.71+cloud*.77));
+          vec3 tint=mix(vec3(.047,.063,.078),vec3(.355,.445,.507),lindon);
           tint=mix(tint,weatherTint,weatherOn);
-          tint*=.67+.34*cloud+.23*smoothstep(.0,1.32,airCoord.y);
+          tint*=.83+.18*cloud+.11*smoothstep(.0,1.6,airCoord.y);
           gl_FragColor=vec4(tint,opacity);
           #include <encodings_fragment>
         }`

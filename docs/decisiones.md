@@ -4,6 +4,8 @@
 
 La niebla costera se dibuja en el aire con profundidad propia. Pintarla sobre el agua deja una línea visible al bajar la cámara. El material del terreno debe seguir funcionando aunque falle el efecto. El mar pierde opacidad gradualmente cerca de la tangente de su superficie curva.
 
+La niebla forma una franja continua alrededor del tablero. Lindon y Umbar usan el mismo color y la misma densidad sobre las islas ocultas y en el agua cercana para evitar que el contorno delate la posición de cada isla. Al explorar, se abre un claro gradual en la franja. Clásico usa gris oscuro y deja libre el primer plano para ver los puertos y Mordor.
+
 Los bancos se dibujan en un lote de cortes de elipsoides que acumulan densidad y respetan la profundidad de las piezas. Cada isla conserva su estado de exploración y Presagios ajusta el color y la densidad. La bruma ambiental lejana y el color del cielo siguen dando profundidad al horizonte. La ubicación opcional de la costa volcánica solo se activa desde la maqueta privada. No cambia la partida ni sus reglas.
 
 ## Barco en el panel de acciones (31-12-2026)
