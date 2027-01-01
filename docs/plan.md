@@ -33,6 +33,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
+| 01-01-2027 | Codex | Bruma volumétrica en el mar y en las islas. Revisión privada en curso. |
 | 31-12-2026 | Codex | PR #27 · DLC IV aprobado para publicación. Barco solo se activa si se puede construir o mover. Verificados los costes de Presagios y los traslados sin madera. |
 | 30-12-2026 | Codex | DLC IV · Fase 5. Mazo opcional integrado en partida local con clima, revelación, costes, sonido y guardado. 1.200 partidas simuladas. |
 | 30-12-2026 | Codex | DLC IV · Fase 4 aprobada. IA para los 14 presagios, escolta explícita y ajuste de puertos de los Elfos en Lindon y Umbar. 23.040 partidas y 7.680 de contraste marítimo. [Resultados](equilibrio-presagios.md) y ensayo en estrategia.html. |

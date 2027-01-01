@@ -244,10 +244,6 @@
       .replace('foam += exposed*whitecap', 'foam += exposed*omen.x*whitecap*.84; foam += exposed*whitecap')
       .replace('if (flash[0].z > 0. && radius > 5.) {',`
         vec2 screen=projected.xy/projected.w*.5+.5;
-        float cloudWisp=seaWisp(p);
-        float reachW=radius+3.1*(cloudWisp-.5);
-        float veil=airData.y*smoothstep(3.9,10.,reachW)*(.09+.45*cloudWisp);
-        sea=mix(sea,horizonColor,veil);
         if(radius>7.)sea=mix(sea,firmament(screen,aspect),smoothstep(7.,19.,radius));
         if (flash[0].z > 0. && radius > 5.) {`);
   }

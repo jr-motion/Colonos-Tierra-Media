@@ -2,6 +2,9 @@
 
 ## Ahora
 
+- [x] Dibujar bancos de niebla con volumen en el motor común, sincronizados con la exploración y Presagios.
+- [ ] Validar en iPhone el horizonte a ras del mar, el descubrimiento de las islas y la fluidez al mover la cámara. Comprobar también el suelo y las rocas del boceto privado del DLC VII.
+
 - [x] DLC IV · Fase 3 aprobada. Reglas opcionales, visor en `augurios.html`, sustitución de trigo por lana en Rohan y cambio 3:1 en Valle.
 - [x] DLC IV · Fase 4 aprobada. Estrategia de los seis reinos y costes de los 14 presagios. Ajustada la valoración de puertos de los Elfos en ambos mapas marítimos con y sin mazo. [23.040 partidas y 65.755 intervalos de control](equilibrio-presagios.md). Eliminado el cierre artificial de Umbar. Ver estrategia.html en la vista privada.
 - [x] Medir la arcilla por Montaraces anteriores y por los jugados durante Orcos. Mantener la regla aprobada.

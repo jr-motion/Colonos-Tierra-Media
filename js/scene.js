@@ -333,7 +333,7 @@
     return geometry;
   }
 
-  // Ruido periódico para el velo exterior. Solo se crea al abrir Lindon.
+  // Ruido periódico compartido por los bancos de niebla.
   function seaMistTexture() {
     const n=128, pixels=new Uint8Array(n*n*4);
     let seed=1209;
@@ -454,12 +454,7 @@
       float swept=smoothstep(lag,lag+.64,1.-min(1.,2.*c));
       return first*(1.-swept);
     }
-    vec3 silverMist(float wisp) {
-      return vec3(.73,.84,.89)*(.79+.4*wisp);
-    }
-    vec3 pearlMist(float wisp) {
-      return silverMist(wisp)*(.12+.26*wisp*wisp);
-    }`;
+`;
 
   async function makeBed(onCoast) {
     const main = makeSdf(islandOutline(0,19));
@@ -511,31 +506,6 @@
     const { sand, coast } = await bedTexture(shoreS,onCoast,size,north ? roughen(main) : null);
     const bedM = new T.Mesh(bed, new T.MeshStandardMaterial({ map: sand, roughness: 0.95 }));
     const cover = bedM.userData.cover = new T.Vector2();
-    if (north) {
-      bed.setAttribute('ridge',new T.BufferAttribute(silhouette,1));
-      bedM.material.onBeforeCompile = shader => {
-        shader.uniforms.tileFog=tileFog;
-        shader.uniforms.cover = {value:cover};
-        shader.uniforms.veilTime = ocean.lights.veilTime;
-        shader.uniforms.veilMap = ocean.lights.veilMap;
-        shader.vertexShader = 'attribute float ridge; varying vec4 vShore;\n'+shader.vertexShader.replace(
-          '#include <begin_vertex>', '#include <begin_vertex>\n vShore=vec4(position.xz,ridge,dot(normal.xz,vec2(-.83,.54)));');
-        shader.fragmentShader = 'varying vec4 vShore; uniform sampler2D veilMap; uniform float veilTime;\n'+
-          shoreMaskGLSL+shader.fragmentShader.replace('#include <fog_fragment>', `
-          #include <fog_fragment>
-          if(abs(vShore.y)>5.4) {
-            float wisp=seaWisp(vShore.xy);
-            float fogAmount=shoreMask(vShore.xy,wisp);
-            float hills=smoothstep(.02,.85,vShore.z);
-            // El mar ya está en color de pantalla. Evitar que ACES y la
-            // niebla de escena vuelvan a teñir únicamente el velo de tierra.
-            float relief=.81-.38*hills+.14*vShore.w;
-            vec3 distant=linearToOutputTexel(vec4(pearlMist(wisp)*relief,1.)).rgb;
-            gl_FragColor.rgb=mix(gl_FragColor.rgb,distant,fogAmount);
-          }
-          `);
-      };
-    }
     bedM.receiveShadow = true;
     return {bedM, coast, size};
   }
@@ -575,6 +545,130 @@
     const a=seaWaves[0], b=seaWaves[1];
     return a.w*Math.sin(a.x*x+a.y*z-a.z*t) + b.w*Math.sin(b.x*x+b.y*z-b.z*t);
   }
+  // Integración del volumen de cada elipsoide en cortes de atrás hacia delante.
+  // El búfer de profundidad corta cada muestra contra las fichas y las rocas.
+  function makeMistVolume(lights) {
+    const geom=new T.InstancedBufferGeometry();
+    const quad=new T.PlaneGeometry(2,2);
+    geom.setIndex(quad.index);
+    geom.setAttribute('position',quad.attributes.position);
+    const centers=[],radii=[],layers=[];
+    function bank(x,y,z,rx,ry,rz,density,kind,n){
+      const phase=centers.length*.227;
+      for(let i=0;i<n;i++){
+        centers.push(x,y,z,kind);
+        radii.push(rx,ry,rz,density);
+        layers.push((i+.5)*2/n-1,2/n,phase);
+      }
+    }
+    const tau=Math.PI*2;
+    // Bancos de mar abierto, separados de los puertos.
+    for(let i=0;i<18;i++){
+      const a=i*tau/18, r=13.7+1.1*Math.sin(i*7.9);
+      bank(r*Math.cos(a),.28+.18*Math.sin(i*4),r*Math.sin(a),5.4,1.3+.38*Math.cos(3*i),5.4,.22,0,6);
+    }
+    for(const sign of [-1,1]){
+      for(let j=0;j<3;j++){
+        const x=[-1.5,1.5,0][j],z=sign*(j===2?7.794:6.928);
+        bank(x,.43,z,2.1,1.16,1.94,3.8,sign*(j+1),10);
+        bank(x*.95,.79,z+.21,1.48,.89,1.28,1.15,sign*(j+1),7);
+      }
+    }
+    // El sendero queda libre por el centro. Los dos últimos bancos
+    // enlazan la costa con el archipiélago mientras sigue sin explorar.
+    for(let i=0;i<25;i++){
+      const a=i*tau/25;
+      bank(3.42*Math.cos(a)-.08,.21+.08*Math.cos(i*3),-10.16+4.89*Math.sin(a),
+        1.52,.68+.23*Math.cos(i*4),1.66,1.15,4,7);
+    }
+    for(const side of [-1,1])bank(1.38*side,.36,-4.32,2.1,1.04,2.28,1.42,5,8);
+    for(const [name,data,size] of [['bankCenter',centers,4],['bankSize',radii,4],['sliceInfo',layers,3]])
+      geom.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(data),size));
+    geom.instanceCount=layers.length/3;
+    const uniforms={veilMap:lights.veilMap,veilTime:lights.veilTime,lindon:lights.lindon,
+      tileFog,cover:{value:new T.Vector2()},offsetZ:{value:-1},weather:{value:0},
+      weatherTint:{value:new T.Color()},weatherOn:{value:0},cinema:lights.cinema};
+    const material=new T.ShaderMaterial({
+      uniforms,transparent:true,depthWrite:false,depthTest:true,toneMapped:false,
+      vertexShader:`
+        attribute vec4 bankCenter,bankSize;
+        attribute vec3 sliceInfo;
+        uniform vec3 tileFog[2];
+        uniform vec2 cover;
+        uniform float offsetZ,veilTime,lindon,weather,cinema;
+        varying vec3 airCoord,airLocal;
+        varying float airWeight;
+        void main(){
+          float kind=bankCenter.w, id=abs(kind);
+          vec3 center=bankCenter.xyz, radius=bankSize.xyz;
+          float amount=bankSize.w;
+          if(id<.5){
+            amount*=.36+.72*lindon+weather;
+            radius.y*=1.+.42*weather;
+          }else if(id<3.5 || kind>4.5){
+            vec3 coast=kind>0. && kind<3.5 ? tileFog[1]:tileFog[0];
+            float visibility=kind>0. && kind<3.5 ? cover.y:cover.x;
+            if(visibility<0.)visibility=id<1.5?coast.x:(id<2.5?coast.y:coast.z);
+            amount*=lindon*smoothstep(.0,.54,visibility);
+            center.y+=.36*(1.-visibility);
+          }
+          if(kind>3.5){
+            if(offsetZ<0.)amount=0.;
+            center.z-=offsetZ;
+          }
+          if(amount<.001){gl_Position=vec4(2.,2.,2.,1.);return;}
+          float a=sliceInfo.z+veilTime*.19;
+          center+=vec3(.17*sin(a),.07*cos(a*1.35),.12*cos(a));
+          // La esfera unidad se deforma a escala del banco en espacio mundo.
+          vec3 v=(cameraPosition-center)/radius;
+          vec3 n=normalize(v+vec3(.00001));
+          vec3 axis=abs(n.y)>.96?vec3(1.,0.,0.):vec3(0.,1.,0.);
+          vec3 u=normalize(cross(axis,n)),w=cross(n,u);
+          float h=sliceInfo.x;
+          airLocal=h*n+sqrt(1.-h*h)*(u*position.x+w*position.y);
+          airCoord=center+radius*airLocal;
+          float stepLength=sliceInfo.y*length(radius*n);
+          airWeight=amount*stepLength*(1.-.75*cinema);
+          gl_Position=projectionMatrix*viewMatrix*vec4(airCoord,1.);
+        }`,
+      fragmentShader:`
+        uniform sampler2D veilMap;
+        uniform float veilTime,lindon,offsetZ,weatherOn;
+        uniform vec3 weatherTint;
+        varying vec3 airCoord,airLocal;
+        varying float airWeight;
+        void main(){
+          float falloff=max(0.,1.-dot(airLocal,airLocal));
+          float density=airWeight*falloff*falloff*smoothstep(-.26,.14,airCoord.y);
+          if(offsetZ>=0. && abs(airCoord.x)<2.7 && abs(airCoord.z+offsetZ+8.)<4.){
+            float z=airCoord.z+offsetZ;
+            float a=(z+7.86)*1.12;
+            float d=abs(airCoord.x+.12-.87*sin(a))/length(vec2(1.,.9744*cos(a)));
+            float lane=smoothstep(-12.,-10.8,z)*(1.-smoothstep(-5.3,-4.75,z));
+            density*=1.-lane*(1.-smoothstep(.38,1.04,d));
+          }
+          if(density<.002) discard;
+          vec3 p=airCoord*vec3(.097,.21,.103);
+          vec2 wind=vec2(.006,-.002)*veilTime;
+          float swirl=texture2D(veilMap,p.xz+p.y*vec2(.53,-.42)+wind).r;
+          float detail=texture2D(veilMap,vec2(p.z+p.x,p.y-.57*p.x)*1.97+wind.yx).r;
+          float cloud=smoothstep(.14,.81,.65*swirl+.35*detail);
+          float opacity=1.-exp(-density*(.43+cloud*1.21));
+          vec3 tint=mix(vec3(.021,.038,.058),vec3(.31,.405,.48),lindon);
+          tint=mix(tint,weatherTint,weatherOn);
+          tint*=.67+.34*cloud+.23*smoothstep(.0,1.32,airCoord.y);
+          gl_FragColor=vec4(tint,opacity);
+          #include <encodings_fragment>
+        }`
+    });
+    const volume=new T.Mesh(geom,material);
+    volume.name='Bruma volumétrica';
+    volume.frustumCulled=false;
+    volume.renderOrder=2;
+    scene.add(volume);
+    return uniforms;
+  }
+
   async function makeWater(onCoast) {
     const {bedM, coast, size} = await makeBed(onCoast);
     scene.add(bedM);
@@ -582,7 +676,7 @@
     // Una sola superficie para costa y mar abierto. Las dos corrientes comparten textura.
     envTex = skyEnv();
     const lights = {
-      lindon:{value:0}, veilMap:{value:null}, veilTime:{value:0},
+      lindon:{value:0}, veilMap:{value:seaMistTexture()}, veilTime:{value:0},
       skyline:{value:0}, cinema:{value:0}, aspect:{value:1}, tint:{value:new T.Color()},
       flash:{value:[new T.Vector4(0,0,0,0), new T.Vector4(0,0,0,0)]}
     };
@@ -590,7 +684,7 @@
     const material = new T.ShaderMaterial({
       transparent: true, depthWrite: false, toneMapped: false,
       uniforms: {
-        ...lights, tileFog, uGaze:gaze, bedSize:{value:size}, cover:{value:bedM.userData.cover}, detail:{value:lowFx ? 0 : 1},
+        ...lights, seaCurve:{value:1}, tileFog, uGaze:gaze, bedSize:{value:size}, cover:{value:bedM.userData.cover}, detail:{value:lowFx ? 0 : 1},
         swellA:{value:seaWaves[0]}, swellB:{value:seaWaves[1]},
         tide: seaTime, waves: { value: await waterNormalMap() }, coast: { value: coast },
         haze: { value: scene.fog.color }, lightDir: { value: sunL.position.clone().normalize() },
@@ -624,7 +718,7 @@
         varying vec3 world, wave;
         uniform sampler2D waves, coast;
         uniform vec3 haze, lightDir;
-        uniform float tide, beach;
+        uniform float tide, beach, seaCurve;
         uniform vec2 towerXZ, bedSize;
         ${shoreMaskGLSL}
         uniform float detail;
@@ -713,16 +807,8 @@
           offshore += cinema*vec3(.003,.014,.021)*(.82+swell);
           sea = mix(offshore, sea, air*air);
           if (lindon>.5) {
-            // Evitar un anillo de radio fijo. El viento deshace el borde y
-            // la poca profundidad protege las playas, los barcos y sus puntos.
-            float reach=radius+3.3*(wisp-.5);
-            float fringe=smoothstep(4.35,9.65,reach)*smoothstep(.15,1.9,d);
-            vec3 silver=silverMist(wisp);
-            float density=fringe*(.095+.37*wisp*wisp)*(1.-.47*cinema);
-            sea=mix(sea,silver,density);
-            sea=mix(sea,pearlMist(wisp),coastVeil*.82);
             vec2 screenUV=projected.xy/projected.w*.5+.5;
-            sea=mix(sea,pearlSky(screenUV,aspect,cinema),smoothstep(8.7,21.,reach));
+            sea=mix(sea,pearlSky(screenUV,aspect,cinema),smoothstep(9.,19.,radius));
           }
           if (flash[0].z > 0. && radius > 5.) {
             vec2 uv = projected.xy/projected.w*.5+.5;
@@ -733,7 +819,11 @@
           if(uGaze.w>0.) sea+=vec3(.58,.235,.047)*amber(p);
           // Fundir la última parte del disco con el cielo real, también en la victoria.
           float alpha = min(1., .48+.52*smoothstep(.0,.79,d)+foam*.38);
-          gl_FragColor = vec4(sea, alpha*(1.-smoothstep(23.,46.,radius)));
+          // Transparencia progresiva en la tangente de la superficie curva.
+          float bend=.012*max(0.,radius-6.4)*seaCurve;
+          float angle=view.y+bend*dot(view.xz,p/max(.01,radius));
+          alpha*=mix(1.,smoothstep(.0,.105,angle),smoothstep(7.,10.,radius));
+          gl_FragColor = vec4(sea, alpha*(1.-smoothstep(19.,40.,radius)));
           #include <encodings_fragment>
         }`
     });
@@ -741,7 +831,7 @@
     water.rotation.x = -Math.PI / 2;
     water.renderOrder = 1;
     scene.add(water);
-    return {water, sky, bed:bedM, lights};
+    return {water, sky, bed:bedM, lights, volume:makeMistVolume(lights)};
   }
 
   function skyEnv() {
@@ -860,6 +950,8 @@
     releaseClimate();
     await selectBoard(st);
     setSeaMist(!!st.lindon);
+    ocean.volume.cover.value=ocean.bed.userData.cover;
+    ocean.volume.offsetZ.value=-1;
     timers.length = anims.length = 0;
     scene.remove(robber); robber = makeRobber(); scene.add(robber);
     st0 = st;
@@ -2837,6 +2929,7 @@
     const close=(1-sstep(4.5,9.5,v.length()))*(1-sstep(.55,1,camera.aspect));
     const scale=wideScale*(1+.86*close);
     ocean.water.scale.z=scale;
+    ocean.water.material.uniforms.seaCurve.value=scale;
     const pitch=Math.atan2(v.y,Math.hypot(v.x,v.z));
     const distance=Math.hypot(camera.position.x,camera.position.z);
     light.skyline.value=clamp(horizonHeight(distance,Math.max(0,camera.position.y),pitch,camera.fov,CURVE*scale),0,1);
@@ -2933,6 +3026,10 @@
     }
     { const cd = camera.position.distanceTo(controls.target); updateTerrain(cd); scene.fog.near = Math.max(25, cd + 8); scene.fog.far = Math.max(44, cd + 26); }
     if (ocean.climate) ocean.climate.light();
+    const air=ocean.water.material.uniforms;
+    ocean.volume.weatherOn.value=air.airData ? .78 : 0;
+    ocean.volume.weather.value=air.airData ? air.airData.value.y : 0;
+    if(air.horizonColor)ocean.volume.weatherTint.value.copy(air.horizonColor.value);
     if (sequence) sequence(dt,fine,t);
     seaView();
     if(finale)towerStep(t, dt);
