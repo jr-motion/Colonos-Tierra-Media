@@ -2,7 +2,7 @@
 
 ## La Guerra del Anillo · Fase 3 · 02-01-2027
 
-Los GLB originales, la escala, los soportes, la bandera y la bruma se conservan. En js/fortalezas.js se combinan las piezas con color por vértice. Gondor usa piedra clara, Rohan empalizada y tejados verdes, Lothlórien agujas turquesa, Erebor bastiones angulares en cobre e Isengard puntas negras. Comercio lleva balanza y cúpulas rojas, Consejo una estrella azul y Saber un cristal verde. La galería galeria.html se conserva solo en el Site privado. Usa Scene3D.galleryCity y el mismo decorador que el tablero. Permite cambiar reino, rama y muralla, girar y acercar.
+Los GLB originales, la escala, los soportes, la bandera y la bruma se conservan. En js/fortalezas.js se combinan las piezas con color por vértice. Gondor usa troneras y almenas cilíndricas de piedra clara, Rohan empalizada de troncos y garitas a dos aguas, Lothlórien arcos apuntados y agujas turquesa, Erebor contrafuertes facetados con relieves de cobre e Isengard tres anillos de basalto escalonados con nervios radiales. Cada entrada tiene puerta, herrajes y escalinata. Comercio lleva balanza y cúpulas rojas, Consejo una estrella azul y Saber un cristal verde. La galería galeria.html se conserva solo en el Site privado. Usa Scene3D.galleryCity y el mismo decorador que el tablero. Abre con Orthanc y permite cambiar reino, rama y muralla, girar, acercar y alternar entre perspectiva y vista superior. Las sombras adicionales solo se activan en la galería.
 
 ## Mercancías · 02-01-2027
 

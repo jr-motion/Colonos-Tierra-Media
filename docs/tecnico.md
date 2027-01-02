@@ -4,6 +4,8 @@
 
 Los campos opcionales wall y metro de st.b[v] viajan en la instantánea JSON. Su ausencia en partidas anteriores equivale a ciudad normal. No se duplica el propietario ni se acumulan PV en el guardado. cityOptions decide coste, titular, rango, destinos y permiso tanto para el panel como para la IA y apply. wallSites limita la compra y handLimit se consulta después de march. Al cambiar una insignia, sync reemplaza solo el grupo añadido. Se comparte geometría por radio, facción y complemento, con un material de colores por vértice, una llamada adicional por muralla y otra por título, sin luces ni bucles nuevos en el tablero.
 
+La prueba node tests/murallas.cjs verifica las cinco siluetas y la reutilización de geometrías con las tres ramas. Cada muralla añade entre 1636 y 4710 triángulos.
+
 Ejecutar node tests/fortalezas.cjs y node tests/guerra.cjs 900 --paired. Para la referencia, copiar este último test a 06fd247 y ejecutarlo allí. Para la tercera columna cambiar solo 14 y 10 por 15 y 11 en target en una copia de la fase 3. Semillas 7101 + 7919 × índice, mismas configuraciones iniciales y secuencias divergentes tras las decisiones. Tres y cuatro jugadores, tablero base, Lindon y Umbar con combinaciones de Aliados y Presagios. Comprobación de 19 cartas por tipo tras cada acción y serialización cada 53. Ningún bloqueo. También 300 de control sin Guerra.
 
 | Medida en 900 partidas por columna | #30 | III 10/14 | III 11/15 |

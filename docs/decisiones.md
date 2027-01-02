@@ -2,6 +2,8 @@
 
 ## La Guerra del Anillo · Fase 3 · 02-01-2027
 
+Las tres líneas concéntricas de Isengard representan una única muralla. Las diferencias arquitectónicas no cambian los costes ni el límite de mano.
+
 Solo con Guerra activa. Dos arcillas levantan una muralla en una ciudad propia, incluso metrópolis. Una por ciudad y tres por jugador. El límite al salir siete es 7, 9, 11 o 13 contando mercancías. Por encima se pierde la mitad redondeada hacia abajo. La sombra de Mordor quita una carta una vez por presagio justo al alcanzar el límite personal. El asalto se resuelve primero, así que una muralla perdida ya no protege en esa tirada.
 
 Cada rama cuesta 1, 2, 2, 2 y 3 mercancías. El primer IV elige ciudad libre y obtiene dos PV adicionales. Igualar IV no desplaza al titular. Quien ya empató puede pagar dos en vez de tres para alcanzar V y tomar el título en otra ciudad libre. El titular paga tres para consolidar. V cierra la disputa y los demás pueden desarrollar la rama hasta III para conservar sus beneficios. Una ciudad solo admite un título. Transferirlo conserva la ciudad, su muralla y las mejoras, pero traslada los dos PV y la inmunidad. No da renta adicional.

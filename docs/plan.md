@@ -33,7 +33,7 @@ Juego: https://jr-motion.github.io/Colonos-Tierra-Media/ (repo jr-motion/Colonos
 ## Versiones
 | Fecha | Agente | Cambio |
 |---|---|---|
-| 02-01-2027 | Codex | DLC VII, fase 3. Murallas, metrópolis, panel, IA y galería en revisión privada. |
+| 02-01-2027 | Codex | DLC VII, fase 3. Murallas propias de cada reino, tres anillos en Isengard, metrópolis, panel, IA y galería en revisión privada. |
 | 02-01-2027 | Codex | DLC VII, fase 2. Mercancías, Mejoras, guía y cinco reinos jugables frente a Mordor en #30. |
 | 01-01-2027 | Codex | DLC VII, fase 1. Ejércitos de Mordor y Guardianes publicados en #29. |
 | 01-01-2027 | Codex | Bruma volumétrica en el mar y en las islas. Revisión privada en curso. |
