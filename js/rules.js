@@ -1,6 +1,36 @@
 /* Motor de reglas — Catan base (3-4 jugadores) con temática de la Tierra Media */
 (function (root) {
   const RES = ['wood', 'brick', 'sheep', 'wheat', 'ore'];
+  // Solo para repartir asientos nuevos. Las partidas guardadas mantienen su reparto.
+  const playableFaction=(id,war)=>!war || id!=='mordor';
+  const GOODS=['cloth','coin','paper'];
+  const ALL=RES.concat(GOODS);
+  const handTypes=st=>st.war?ALL:RES;
+  const goodsByResource={wood:'paper',sheep:'cloth',ore:'coin'};
+  const branches={cloth:'Comercio',coin:'Consejo Blanco',paper:'Saber de Rivendel'};
+  function restoreCities(st){
+    if(!st.war)return;
+    for(const g of GOODS){
+      st.bank[g]??=19;
+      for(const pl of st.players)pl.res[g]??=0;
+    }
+    for(const realm of st.war.realms)realm.levels??={cloth:0,coin:0,paper:0};
+  }
+  function cityOptions(st,p){
+    if(!st.war)return [];
+    const realm=st.war.realms[p], res=st.players[p].res;
+    const active=st.cur===p && st.phase==='main' && !st.trade && defense(st).cities[p].length>0;
+    return GOODS.map(g=>{
+      const level=realm.levels[g], cost=level+1;
+      return {g,name:branches[g],level,cost,enabled:active && level<3 && res[g]>=cost};
+    });
+  }
+  function studyChoices(st,p){
+    if(!st.war || st.phase!=='main' || st.cur!==p || st.trade)return [];
+    const realm=st.war.realms[p];
+    if(realm.studied===st.turn || !st.players[p].res.paper || !defense(st).cities[p].length)return [];
+    return RES.slice(0,[0,2,4,5][realm.levels.paper]).filter(r=>st.bank[r]>0);
+  }
   const TRES = { forest: 'wood', hills: 'brick', pasture: 'sheep', fields: 'wheat', mountains: 'ore', desert: null };
   const COST = {
     ship: { wood: 1, sheep: 1 },
@@ -12,7 +42,7 @@
   const LIMIT = { road: 15, settlement: 5, city: 4 };
   const NUMS = [2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 9, 9, 10, 10, 11, 11, 12];
   const PIPS = n => (n ? 6 - Math.abs(7 - n) : 0);
-  const RES_NAME = { wood: 'Madera', brick: 'Arcilla', sheep: 'Lana', wheat: 'Trigo', ore: 'Mineral' };
+  const RES_NAME = { paper:'Pergamino', cloth:'Tela', coin:'Monedas', wood: 'Madera', brick: 'Arcilla', sheep: 'Lana', wheat: 'Trigo', ore: 'Mineral' };
   const DEV_NAME = { knight: 'Montaraz del Norte', road: 'Caminos de la Tierra Media', plenty: 'Banquete en Rivendel', monopoly: 'Tesoro de Erebor', vp: 'Minas Tirith' };
   const S3 = Math.sqrt(3);
 
@@ -197,6 +227,7 @@
       balanced: !!(opts && opts.balanced)
     };
     if(opts?.war)st.war={step:0,battles:0,die:null,realms:players.map(()=>({points:0,units:[]}))};
+    restoreCities(st);
     if (opts?.lindon) {
       st.lindon = true;
       st.mithril = true;
@@ -233,7 +264,7 @@
   /* ---------- utilidades ---------- */
   function log(st, msg) { st.log.push(msg); if (st.log.length > 40) st.log.shift(); }
   function ev(st, e) { e.n = ++st.evn; st.ev.push(e); if (st.ev.length > 12) st.ev.shift(); }
-  const cards = pl => RES.reduce((s, r) => s + pl.res[r], 0);
+  const cards = pl => Object.values(pl.res).reduce((s,n)=>s+n,0);
   const afford = (pl, c) => Object.keys(c).every(r => pl.res[r] >= c[r]);
   function pay(st, p, c) { for (const r in c) { st.players[p].res[r] -= c[r]; st.bank[r] += c[r]; } }
   const pname = (st, p) => st.players[p].name;
@@ -260,7 +291,12 @@
     });
     return s;
   }
-  function portRate(st, p, r) { const s = portsOf(st, p); return s.has(r) ? 2 : s.has('any') ? 3 : 4; }
+  function portRate(st, p, r) { if(st.war && GOODS.includes(r) && defense(st).cities[p].length){
+      const lvl=st.war.realms[p].levels.cloth;
+      if(lvl===3 || (lvl===2 && r==='cloth'))return 2;
+      if(lvl)return 3;
+    }
+    const s = portsOf(st, p); return s.has(r) ? 2 : s.has('any') ? 3 : 4; }
 
   function rate(st,p,r){
     const base=portRate(st,p,r);
@@ -403,34 +439,45 @@
   /* ---------- producción ---------- */
   function produce(st, roll) {
     const claims = st.players.map(()=>0);
-    const want = {}; RES.forEach(r => (want[r] = {}));
+    const want = {}; handTypes(st).forEach(r => (want[r] = {}));
     const items = [];
     st.hexes.forEach((h, hi) => {
       if (h.n !== roll || hi === st.robber || hidden(st,hi)) return;
       const r = TRES[h.t]; if (!r && h.t !== 'mithril') return;
       graph(st).H[hi].v.forEach(v => {
         const b = st.b[v]; if (!b) return;
-        const q = b.k === 'c' ? 2 : 1;
+        let q = b.k === 'c' ? 2 : 1;
         if (!r) { claims[b.p] += q; return; }
+        const g=st.war && q===2 && goodsByResource[r];
+        if(g){
+          q=1;
+          want[g][b.p]=(want[g][b.p]||0)+1;
+          items.push({h:hi,p:b.p,r:g,q});
+        }
         want[r][b.p] = (want[r][b.p] || 0) + q;
-        items.push({ h: hi, p: b.p, r, q });
+        items.push({ h: hi, p: b.p, r, q, city:b.k==='c' });
       });
     });
     const got = [];
-    RES.forEach(r => {
+    handTypes(st).forEach(r => {
       const ps = Object.keys(want[r]); if (!ps.length) return;
       const tot = ps.reduce((s, p) => s + want[r][p], 0);
-      if (tot > st.bank[r] && ps.length > 1) { log(st, `El banco no tiene suficiente ${RES_NAME[r]}: nadie lo recibe.`); return; }
+      if (tot > st.bank[r] && ps.length > 1) { for(const it of items)if(it.r===r)it.q=0; log(st, `El banco no tiene suficiente ${RES_NAME[r]}: nadie lo recibe.`); return; }
       const paid=[];
       ps.forEach(p => {
         let q = Math.min(want[r][p], st.bank[r]);
         if(r==='ore' && q===want[r][p] && st.presagios && root.Augurios.available(st,+p,'caradhras')){
-          const city=items.find(i=>i.r===r && i.p===+p && i.q===2);
+          const city=items.find(i=>i.r===r && i.p===+p && i.city);
           if(city){
             city.q--; q--; root.Augurios.spend(st,+p);
             log(st,pname(st,+p)+' pierde una producción de mineral por el invierno.');
           }
         }
+        let remaining=q;
+        for(const it of items)if(it.r===r && it.p===+p){
+          it.q=Math.min(it.q,remaining);remaining-=it.q;
+        }
+        if(!q)return;
         st.players[p].res[r] += q; st.bank[r] -= q;
         if(q>0)paid.push(+p);
         got.push(`${pname(st, +p)} +${q} ${RES_NAME[r]}`);
@@ -467,7 +514,7 @@
   }
   function benefit(pl, give, get) {
     const net = r => (get[r] || 0) - (give[r] || 0);
-    if (RES.reduce((n,r) => n + net(r), 0) > 0) return true;
+    if (Object.keys(pl.res).reduce((n,r) => n + net(r), 0) > 0) return true;
     // Acerca al menos una compra sin contar cambios de la misma carta.
     return Object.values(COST).some(cost => RES.reduce((sum,r) => {
       const missing = (cost[r] || 0) - pl.res[r];
@@ -476,7 +523,7 @@
   }
 
   function stealFrom(st, p, from) {
-    const pool = []; RES.forEach(r => { for (let i = 0; i < st.players[from].res[r]; i++) pool.push(r); });
+    const pool = []; handTypes(st).forEach(r => { for (let i = 0; i < st.players[from].res[r]; i++) pool.push(r); });
     if (!pool.length) return;
     const guard=st.players[from].ally;
     if(guard?.shield){
@@ -544,10 +591,11 @@
     }
     if (a.t === 'discard') {
       const need = st.disc[p]; if (!need) return 'No tienes que descartar.';
-      const n = RES.reduce((s, r) => s + (a.res[r] || 0), 0);
+      if(!a.res || Object.values(a.res).some(n=>!Number.isInteger(n)))return "Descarte inválido.";
+      const n = handTypes(st).reduce((s, r) => s + (a.res[r] || 0), 0);
       if (n !== need) return `Debes descartar exactamente ${need}.`;
-      if (!RES.every(r => (a.res[r] || 0) >= 0 && (a.res[r] || 0) <= pl.res[r])) return 'No tienes esas cartas.';
-      RES.forEach(r => { pl.res[r] -= a.res[r] || 0; st.bank[r] += a.res[r] || 0; });
+      if (!handTypes(st).every(r => (a.res[r] || 0) >= 0 && (a.res[r] || 0) <= pl.res[r])) return 'No tienes esas cartas.';
+      handTypes(st).forEach(r => { pl.res[r] -= a.res[r] || 0; st.bank[r] += a.res[r] || 0; });
       delete st.disc[p];
       log(st, `${pl.name} descarta ${need} cartas.`);
       if (!Object.keys(st.disc).length) st.phase = 'robber';
@@ -567,7 +615,7 @@
       if (!afford(from, tr.give)) { st.trade = null; log(st, 'El trato se cancela: el oferente ya no tiene esas cartas.'); return null; }
       if (benefit(from, tr.give, tr.get)) remember(st, tr.from, p, .45);
       if (benefit(pl, tr.get, tr.give)) remember(st, p, tr.from, .45);
-      RES.forEach(r => {
+      handTypes(st).forEach(r => {
         from.res[r] += (tr.get[r] || 0) - (tr.give[r] || 0);
         pl.res[r] += (tr.give[r] || 0) - (tr.get[r] || 0);
       });
@@ -723,7 +771,10 @@
     }
     const price={sheep:1,ore:1};
     units.forEach((unit,i)=>{
-      if(!unit.active)add('activate',i,{wheat:1});
+      if(!unit.active){
+        add('activate',i,{wheat:1});
+        if(st.war.realms[p].levels.coin>=unit.level && defense(st).cities[p].length)add('fund',i,{coin:1});
+      }
       if(unit.level<3 && unit.trained!==st.turn)add('promote',i,price);
     });
     if(units.length<2)add('recruit',units.length,price);
@@ -736,9 +787,9 @@
     pay(st,p,option.cost);
     const units=st.war.realms[p].units;
     if(a.op==='recruit')units.push({level:1,active:false,trained:st.turn});
-    else if(a.op==='activate')units[a.i].active=true;
+    else if(a.op==='activate'||a.op==='fund')units[a.i].active=true;
     else {units[a.i].level++;units[a.i].trained=st.turn;}
-    const verb={recruit:'recluta',activate:'activa',promote:'mejora'}[a.op];
+    const verb={fund:'financia',recruit:'recluta',activate:'activa',promote:'mejora'}[a.op];
     log(st,pname(st,p)+' '+verb+' un Guardián de nivel '+units[a.i].level+'.');
     return null;
   }
@@ -781,6 +832,22 @@
   function mainAction(st, p, a) {
     const pl = st.players[p];
     switch (a.t) {
+      case 'upgrade': {
+        const option=cityOptions(st,p).find(o=>o.g===a.g && o.enabled);
+        if(!option)return 'Mejora no disponible.';
+        pay(st,p,{[a.g]:option.cost});
+        st.war.realms[p].levels[a.g]++;
+        log(st,pl.name+' mejora '+option.name+' a nivel '+option.cost+'.');
+        return null;
+      }
+      case 'study': {
+        if(!studyChoices(st,p).includes(a.r))return 'Estudio no disponible.';
+        pay(st,p,{paper:1});
+        st.bank[a.r]--;pl.res[a.r]++;
+        st.war.realms[p].studied=st.turn;
+        log(st,pl.name+' cambia un pergamino por '+RES_NAME[a.r]+'.');
+        return null;
+      }
       case 'guard': return guard(st,p,a);
       case 'risk': {
         if(!st.war || st.trade || !defense(st).cities[p].includes(a.v))return 'Ciudad no disponible.';
@@ -877,7 +944,7 @@
       }
       case 'bank': {
         const rt = rate(st, p, a.give);
-        if (!RES.includes(a.give) || !RES.includes(a.get) || a.give === a.get) return 'Intercambio no válido.';
+        if (!handTypes(st).includes(a.give) || !handTypes(st).includes(a.get) || a.give === a.get) return 'Intercambio no válido.';
         if (pl.res[a.give] < rt) return `Necesitas ${rt} de ${RES_NAME[a.give]}.`;
         if (st.bank[a.get] < 1) return 'El banco no tiene esa carta.';
         if(st.presagios && rt!==portRate(st,p,a.give))root.Augurios.spend(st,p);
@@ -886,7 +953,7 @@
         return null;
       }
       case 'offer': {
-        const g = clean(a.give), w = clean(a.get);
+        const g = clean(st,a.give), w = clean(st,a.get);
         if (!g || !w) return 'Oferta vacía.';
         if (!afford(pl, g)) return 'No tienes esas cartas.';
         st.trade = { from: p, give: g, get: w, resp: {} };
@@ -923,9 +990,9 @@
     return 'Acción no válida.';
   }
 
-  function clean(o) {
+  function clean(st,o) {
     const r = {}; let n = 0;
-    RES.forEach(k => { const v = Math.max(0, Math.floor(+((o || {})[k]) || 0)); if (v) { r[k] = v; n += v; } });
+    handTypes(st).forEach(k => { const v = Math.max(0, Math.floor(+((o || {})[k]) || 0)); if (v) { r[k] = v; n += v; } });
     return n ? r : null;
   }
 
@@ -982,7 +1049,7 @@
   }
 
   root.Rules = {
-    defense, guardOptions, produce, buildQuote, moves, victims, waters, target, graph, island, exploration, hidden, colonies, legalShips, canAlly, roadCost, RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
+    playableFaction, handTypes, GOODS, cityOptions, studyChoices, restoreCities, defense, guardOptions, produce, buildQuote, moves, victims, waters, target, graph, island, exploration, hidden, colonies, legalShips, canAlly, roadCost, RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
     relation, legalSettlements, legalRoads, legalCities, stealTargets, longest, waiting, count, roadsOf, freeVertex
   };
 })(typeof window !== 'undefined' ? window : globalThis);

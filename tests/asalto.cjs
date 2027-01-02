@@ -30,7 +30,7 @@ assert(order('promote'));
 s.turn+=3;
 assert.equal(order('promote'),null);
 assert(order('promote'));
-assert.deepEqual(s.players[0].res,{wood:5,brick:5,ore:2,sheep:2,wheat:4});
+assert.deepEqual(s.players[0].res,{cloth:0,paper:0,coin:0,wood:5,brick:5,ore:2,sheep:2,wheat:4});
 assert.equal(R.defense(s).strength,3);
 assert.equal(order('recruit',1),null);
 assert(order('recruit',2));

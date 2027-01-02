@@ -273,7 +273,7 @@
       const protect=effect(st,p) || st.presagios?.active==='mordor';
       const keep = protect ? payment(st,p,goal(st,p)).cost : needs(st,p,goal(st,p));
       while (k > 0) {
-        const r = best(RES.filter(x => left[x] > 0), x => protect
+        const r = best(R.handTypes(st).filter(x => left[x] > 0), x => protect
           ? left[x]-value(st,p,x)-(left[x]<=(keep[x]||0)?20:0)
           : left[x] - (keep[x] ? 2 : 0));
         left[r]--; res[r] = (res[r] || 0) + 1; k--;
@@ -360,15 +360,36 @@
     const contest=(faction!=="enanos" || !city) && forces[p]<=lead && lead<3 && (owns || w.step>=5);
     if(strength>=attack && !contest)return;
     const legal=R.guardOptions(st,p).filter(o=>o.enabled);
-    const activate=legal.filter(o=>o.op==='activate').sort((a,b)=>units[b.i].level-units[a.i].level)[0];
+    const activate=legal.filter(o=>o.op==='fund'||o.op==='activate').sort((a,b)=>units[b.i].level-units[a.i].level || +(b.op==="fund")-+(a.op==="fund"))[0];
     if(owns && w.step>=5 && units.some(u=>!u.active) && !activate && st.bank.wheat){
-      const give=RES.find(r=>r!=='wheat' && st.players[p].res[r]>=R.rate(st,p,r));
+      const give=R.handTypes(st).find(r=>r!=='wheat' && st.players[p].res[r]>=R.rate(st,p,r));
       if(give)return {t:'bank',give,get:'wheat'};
     }
     const train=legal.find(o=>o.op==='promote') ||
       legal.find(o=>o.op==='recruit' && (!units.length || (attack>3 && strength<attack && units[0].level===3)));
     const o=activate || (w.step>=5 || (owns && (!city || !units.length)) ? train : null);
     if(o)return {t:'guard',op:o.op,i:o.i};
+  }
+
+  const preference={
+    gondor:['coin','paper','cloth'], rohan:['coin','cloth','paper'],
+    elfos:['cloth','paper','coin'], enanos:['paper','coin','cloth'],
+    mordor:['paper','cloth','coin'], isengard:['cloth','coin','paper']
+  };
+  function invest(st,p){
+    const pl=st.players[p], realm=st.war.realms[p];
+    const plan=goal(st,p), need=needs(st,p,plan);
+    const study=best(R.studyChoices(st,p).filter(r=>need[r]),r=>value(st,p,r));
+    if(study)return {t:'study',r:study};
+    const options=R.cityOptions(st,p);
+    for(const g of preference[pl.faction]||R.GOODS){
+      const o=options.find(x=>x.g===g);
+      if(!o.enabled)continue;
+      if(g==='coin' && o.level && !realm.units.some(u=>u.level>o.level))continue;
+      if(g==='cloth' && o.level && Object.keys(need).some(r=>st.bank[r]) &&
+        pl.res[g]>=R.rate(st,p,g))continue;
+      return {t:'upgrade',g};
+    }
   }
 
   function mainMove(st, p, mem) {
@@ -441,7 +462,7 @@
         R.canAlly(st,p,0) && (idNow!=='umbar' || st.lindon || size>=2) && badgeRoad(st,p)!=null)
       return {t:'ally',k:0};
     if(st.war){
-      const order=garrison(st,p,city,town);
+      const order=garrison(st,p,city,town) || invest(st,p);
       if(order)return order;
     }
     if (idNow==='orcos' && usable('knight') && st.bank.brick) return {t:'playDev',card:'knight'};
@@ -525,7 +546,7 @@
       const missing = RES.filter(r => n[r] && st.bank[r]);
       if (missing.length) {
         const cost=effect(st,p)?payment(st,p,g).cost:R.COST[g];
-        const spare = RES.filter(r => {
+        const spare = R.handTypes(st).filter(r => {
           const keepN = (cost[r] || 0);
           return pl.res[r] - keepN >= R.rate(st, p, r);
         });
@@ -561,7 +582,7 @@
     const missing = RES.filter(r => n[r]);
     if (!missing.length || (!style.port && Object.values(n).reduce((a,b)=>a+b,0)>1)) return null;
     if (style.army && g !== 'dev' && st.turn - past.last < 3 * size) return null;
-    const spare = RES.filter(r => pl.res[r] > (cost[r] || 0) && (!style[r] || pl.res[r] >= 2) && !(effect(st,p)==='caradhras' && r==='ore' && pl.res.ore<=3));
+    const spare = R.handTypes(st).filter(r => pl.res[r] > (cost[r] || 0) && (!style[r] || pl.res[r] >= 2) && !(effect(st,p)==='caradhras' && r==='ore' && pl.res.ore<=3));
     if (!spare.length) return null;
     // Solo producción y marcadores públicos. El motor filtra manos incompatibles.
     const partners = st.players.flatMap((other,q) => {
@@ -612,11 +633,12 @@
     const n = needs(st, p, plan);
     const cost=effect(st,p)?payment(st,p,plan).cost:R.COST[plan];
     // No cambiar una carta imprescindible por otra si el plan no avanza.
-    if (tr.queue && RES.some(r => tr.get[r] && pl.res[r] <= (cost[r] || 0))) return false;
+    if (tr.queue && R.handTypes(st).some(r => tr.get[r] && pl.res[r] <= (cost[r] || 0))) return false;
     let gain = 0, loss = 0;
-    RES.forEach(r => {
+    R.handTypes(st).forEach(r => {
       const g = tr.give[r] || 0, l = tr.get[r] || 0;
-      gain += g * (n[r] ? 2 : 0.8);
+      const preferred=st.war && preference[pl.faction]?.[0]===r && R.defense(st).cities[p].length;
+      gain += g * (n[r] ? 2 : preferred ? 1.3 : 0.8);
       loss += l * (n[r] ? 2.5 : (pl.res[r] - l >= 2 ? 0.6 : 1.1));
     });
     const style = profile(st,p);

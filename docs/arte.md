@@ -1,5 +1,9 @@
 # Arte del juego
 
+## Mercancías · 02-01-2027
+
+Tres ilustraciones originales en assets/cards (paper, cloth y coin en WebP). Pergamino con lacre sobre verde, tela bordada sobre granate y monedas con martillo sobre azul. Se comparten entre el panel del escudo, el comercio, los vuelos y los descartes. Sin cambios en los modelos, la marcha ni la niebla.
+
 ## Camino de Mordor · 01-01-2027
 
 El módulo js/war-scene.js adapta el estudio volcánico privado de Sites. Se conservan sus cinco GLB de Tripo (4, 5, 6, 8 y 10) y sus cinco variantes lejanas en assets/marcha, sin reconversión. Solo se cargan al activar la guerra. El relieve se separa de la costa según puertos y rutas del mapa. El desplazamiento se comparte con la niebla volumétrica. La base de las antorchas se agrupa en tres lotes de instancias y el detalle se selecciona según el tamaño proyectado.

@@ -1,5 +1,21 @@
 # Decisiones
 
+## La Guerra del Anillo · Fase 2 · 02-01-2027
+
+Mordor es el atacante común. En nuevas partidas de La Guerra del Anillo se desactiva su placa y se excluye del sorteo de IA. Isengard sigue disponible. Quedan cinco reinos para tres o cuatro jugadores, sin duplicados. Si ya estaba elegido Mordor se pide otro reino en vez de asignarlo automáticamente. Los guardados anteriores se respetan y los demás modos conservan las seis facciones.
+
+El panel se consulta desde el inicio mediante Mejoras bajo el martillo, desde Guardianes o desde la pausa. El acceso anterior quedaba oculto tras el escudo. La guía enseña la primera ciudad, las mercancías, una inversión y un asalto. Se vuelve a mostrar al activar la expansión aunque se hubiera leído la versión anterior.
+
+En esta variante una ciudad recibe madera y pergamino en Lothlórien, lana y tela en La Comarca, mineral y monedas en Erebor. Sustituir la segunda materia evita multiplicar la renta. El invierno puede retirar ese mineral, conservando la moneda. Los demás terrenos y los poblados mantienen su producción. Hay 19 cartas de cada tipo. Las mercancías entran en la mano, los tratos, el banco, el descarte y los robos. Mithril, Aliados y desarrollo conservan sus opciones de materias básicas.
+
+Tras la tirada, tener una ciudad permite pagar 1, 2 y 3 cartas de la rama para los niveles sucesivos del reino. Perder la última suspende el uso, sin borrar la inversión. Las mejoras no conceden PV.
+
+- Comercio (tela) ofrece 3 por 1 en mercancías, después 2 por 1 en tela y finalmente 2 por 1 en todas. Los Presagios se aplican sobre esa tarifa.
+- Consejo Blanco (monedas) permite sustituir un trigo por una moneda para activar a un Guardián de nivel igual o inferior al de la rama. Se mantienen los costes de entrenamiento y el descanso tras el asalto.
+- Saber de Rivendel (pergamino) permite cambiar un pergamino por una materia durante el turno propio, una sola vez. Empieza con madera o arcilla, añade lana y trigo en II y mineral en III. El límite impide convertir toda la mano de golpe.
+
+Se mantienen 10 y 14 PV. En 1.500 partidas por versión la media ya aumenta de 87,5 a 94,3 turnos (+7,7 %).
+
 ## La Guerra del Anillo · Fase 1 · 01-01-2027
 
 Variante local opcional. Se conservan las cartas de desarrollo y los objetivos actuales (10 o 14 PV). La partida empieza con los poblados habituales. Introducir además una ciudad de inicio o subir a 13 en esta fase alteraría la economía antes de incorporar las mercancías.
