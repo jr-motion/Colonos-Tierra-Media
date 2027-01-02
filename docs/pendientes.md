@@ -3,7 +3,7 @@
 ## Ahora
 
 - [x] DLC VII · Fase 2 en revisión privada. Mercancías, tres ramas de mejoras, IA, guardado y simulaciones.
-- [ ] Revisar en iPhone el escudo, el panel con Saber activo, el comercio y los descartes de ocho tipos. Valorar el aumento de 6,7 turnos y vigilar la ventaja previa de Mordor. Quedan fuera murallas, metrópolis y cartas de progreso.
+- [ ] Verificar en Safari de iPhone el botón Mejoras bajo el martillo desde la colocación inicial, la guía al activar el DLC, el panel con Saber activo, el comercio y los descartes de ocho tipos. Valorar el aumento de 6,7 turnos y vigilar la ventaja previa de Mordor. Quedan fuera murallas, metrópolis y cartas de progreso.
 
 - [x] DLC VII · Fase 1 aprobada y publicada en #29. Marcha de siete etapas, Guardianes, IA, guardado y asaltos.
 - [ ] Validar en iPhone con Umbar, Aliados y Presagios el cambio de cámara, la niebla, la fluidez y el asalto. Valorar si la duración adicional encaja antes de cambiar los objetivos.

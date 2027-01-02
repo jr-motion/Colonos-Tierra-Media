@@ -2,7 +2,7 @@
 
 ## Mercancías · 02-01-2027
 
-El motor distingue RES (materias) y handTypes(st) (mano negociable). restoreCities inicializa las partidas de guerra de la fase 1 al continuar. Cada reino guarda levels y el turno studied. Las transacciones pasan por apply. La IA reserva la victoria inmediata, atiende la guarnición y después invierte según su plan y facción. El escudo abre las mejoras para evitar otras tres cartas permanentes en el móvil.
+El motor distingue RES (materias) y handTypes(st) (mano negociable). restoreCities inicializa las partidas de guerra de la fase 1 al continuar. Cada reino guarda levels y el turno studied. Las transacciones pasan por apply. La IA reserva la victoria inmediata, atiende la guarnición y después invierte según su plan y facción. El botón bCities abre el panel sin exigir ciudad. La compra se valida con cityOptions. La guía guarda tm-war-guide-3 al pulsar Entendido y se puede consultar desde configuración, pausa, Guardianes y Mejoras.
 
 Ejecutar node tests/mercancias.cjs y node tests/asalto.cjs. Para comparar, ejecutar node tests/guerra.cjs 1500 --paired aquí y copiar ese mismo test a una copia de 6ae7420 para ejecutarlo allí. Misma semilla inicial por índice, asientos y mapas, tiradas posteriores divergentes. Tres y cuatro jugadores, base, Lindon y Umbar con combinaciones de Aliados y Presagios. Control de 19 cartas por tipo, recarga cada 53 acciones y límite de 6.000 acciones.
 

@@ -2,6 +2,8 @@
 
 ## La Guerra del Anillo · Fase 2 · 02-01-2027
 
+El panel se consulta desde el inicio mediante Mejoras bajo el martillo, desde Guardianes o desde la pausa. El acceso anterior quedaba oculto tras el escudo. La guía enseña la primera ciudad, las mercancías, una inversión y un asalto. Se vuelve a mostrar al activar la expansión aunque se hubiera leído la versión anterior.
+
 En esta variante una ciudad recibe madera y pergamino en Lothlórien, lana y tela en La Comarca, mineral y monedas en Erebor. Sustituir la segunda materia evita multiplicar la renta. El invierno puede retirar ese mineral, conservando la moneda. Los demás terrenos y los poblados mantienen su producción. Hay 19 cartas de cada tipo. Las mercancías entran en la mano, los tratos, el banco, el descarte y los robos. Mithril, Aliados y desarrollo conservan sus opciones de materias básicas.
 
 Tras la tirada, tener una ciudad permite pagar 1, 2 y 3 cartas de la rama para los niveles sucesivos del reino. Perder la última suspende el uso, sin borrar la inversión. Las mejoras no conceden PV.

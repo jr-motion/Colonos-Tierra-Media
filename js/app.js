@@ -528,19 +528,44 @@
     return artwork;
   }
   function warGuide(){
-    const {dlg,dismiss}=allyDialog('guideLayer','La Guerra del Anillo');
-    dlg.innerHTML=`<section class="ventana">
-      <h2>La Guerra del Anillo</h2>
-      <p class="guideIntro">Toca el escudo para gestionar Guardianes y mejoras de ciudad.</p>
-      <div class="guidePowers">
-      <p><b>Mercancías</b>En Lothlórien, La Comarca y Erebor, la segunda materia de cada ciudad se sustituye por pergamino, tela y monedas respectivamente. Se comercian, se roban y cuentan para el siete. El mithril y las cartas de desarrollo siguen dando materias básicas.</p>
-      <p><b>Mejoras del reino</b>Tras tirar, invierte 1, 2 y 3 mercancías del mismo tipo para alcanzar los niveles I, II y III. Si pierdes tu última ciudad conservas los niveles, pero sus beneficios esperan a que la reconstruyas.</p>
-      <p><b>La marcha de Mordor</b>Con cada tirada, un dado extra de 1 a 3 hace avanzar al ejército. De 4 a 6 espera. En el séptimo paso ataca antes del reparto. Cada ciudad suma uno a su fuerza.</p>
-      <p><b>Dos Guardianes por reino</b>Tras tirar, paga una lana y un mineral para reclutar o subir un nivel, hasta III. Cada Guardián entrena una vez por turno. Actívalo con un trigo. Su nivel cuenta como fuerza hasta el asalto.</p>
-      <p><b>Defensor de la Tierra Media</b>Igualar el ataque basta. El mayor aporte gana 1 PV permanente. Si empatan los mejores o no hay ciudades, nadie puntúa.</p>
-      <p><b>Si vence Mordor</b>Entre los reinos con ciudades, todos los que menos aporten pierden una ciudad, que vuelve a poblado. Puedes elegir cuál arriesgar. Tras cada asalto, la marcha vuelve a cero y todos descansan.</p>
-      </div><button class="btn" autofocus>Entendido</button></section>`;
-    dlg.querySelector('button').onclick=()=>{ls.set('tm-war-guide-2',true);dismiss()};
+    const {dlg,dismiss}=allyDialog('guideLayer warGuide','La Guerra del Anillo');
+    const pages=[
+      ['Tu primera ciudad',`<p>Ganas al llegar a 10 puntos, o a 14 si navegas. Ahora tus ciudades te dan mercancías, pero también hacen más fuerte a Mordor.</p>
+        <p><b>1 · Elige dónde crecer</b>Funda un poblado junto a un bosque, un pasto o una montaña. Cuando tengas 2 de trigo y 3 de mineral, conviértelo en ciudad.</p>
+        <p><b>2 · Abre Mejoras</b>Toca la torre bajo el martillo, a la derecha. Puedes consultar el panel desde el inicio. Para invertir necesitas una ciudad y haber tirado los dados en tu turno.</p>
+        <p><b>3 · Vigila el escudo</b>A la izquierda verás el avance de Mordor. Tócalo para reclutar y activar Guardianes antes del asalto.</p>`],
+      ['Qué produce tu ciudad',`<p>Si sale el número de la loseta y el Nazgûl no la bloquea, tu poblado recibe una materia. Tu ciudad recibe dos cartas.</p>
+        ${[['paper','Lothlórien','Madera + pergamino','Saber de Rivendel'],['cloth','La Comarca','Lana + tela','Comercio'],['coin','Erebor','Mineral + monedas','Consejo Blanco']].map(([g,region,pair,name])=>`<p class="warPair"><img src="${cardArt(g)}" alt=""><span><b>${region}</b>${pair}<br>Mejora · ${name}</span></p>`).join('')}
+        <p>Trigo y arcilla siguen dando dos materias. También puedes negociar mercancías con otros reinos o con el banco. Cuentan para el descarte del siete y pueden robarse.</p>`],
+      ['Cómo invertir',`<p><b>Ejemplo · Sale un 8</b>Tu ciudad toca un 8 de La Comarca. Cobras una lana y una tela. Tras tirar en tu turno, abre Mejoras y gasta la tela en Comercio I.</p>
+        <p><b>Comercio</b>Ahora puedes dar 3 mercancías iguales al banco por 1 carta. El nivel II baja la tarifa de la tela a 2 por 1 y el III la de todas las mercancías.</p>
+        <p><b>Consejo Blanco</b>Una moneda sustituye al trigo para activar un Guardián de nivel igual o inferior al del Consejo.</p>
+        <p><b>Saber de Rivendel</b>Cambia un pergamino por madera o arcilla una vez por turno. El nivel II añade lana y trigo. El III añade mineral.</p>
+        <p>Cada rama cuesta 1, luego 2 y por último 3 mercancías de su tipo. Las mejoras son de todo tu reino y no dan puntos directos.</p>`],
+      ['El asalto de Mordor',`<p>En cada tirada, el dado adicional avanza la marcha con 1, 2 o 3. Con 4, 5 o 6 se detiene. Al llegar a 7 ataca antes del reparto.</p>
+        <p><b>Antes del ataque</b>En el escudo, paga 1 lana y 1 mineral para reclutar o subir de nivel. Puedes tener dos Guardianes. Cada uno entrena una vez por turno, hasta III. Actívalo con 1 trigo para que aporte su nivel en fuerza.</p>
+        <p><b>Ejemplo · 3 ciudades en el tablero</b>Mordor tiene fuerza 3. Tu Guardián II y el I de un rival, ambos activos, suman 3. Basta para vencer. Tú ganas 1 punto por aportar más. Si empatáis en cabeza, nadie puntúa.</p>
+        <p><b>Si falta defensa</b>Entre los reinos con ciudades, quienes menos aporten pierden una ciudad cada uno. Vuelve a poblado. Si era la última, tus mejoras esperan hasta que reconstruyas.</p>
+        <p>Después, la marcha vuelve a cero y todos los Guardianes descansan. Recuerda activarlos otra vez.</p>`]
+    ];
+    function draw(i){
+      dlg.innerHTML=`<section class="ventana">
+        <small>La Guerra del Anillo · ${i+1} / ${pages.length}</small>
+        <h2 tabindex="-1">${pages[i][0]}</h2>
+        <div class="guidePowers">${pages[i][1]}</div>
+        <div class="row">${i?'<button class="btn alt" data-step="-1">Atrás</button>':''}
+        <button class="btn" data-step="1">${i===pages.length-1?'Entendido':'Siguiente'}</button></div>
+        <button class="guideExit" data-exit>Cerrar guía</button></section>`;
+      dlg.scrollTop=0;
+      dlg.querySelector('h2').focus({preventScroll:true});
+      dlg.querySelector('[data-exit]').onclick=dismiss;
+      dlg.querySelectorAll('[data-step]').forEach(button=>button.onclick=()=>{
+        const next=i+Number(button.dataset.step);
+        if(next===pages.length){ls.set('tm-war-guide-3',true);dismiss();}
+        else draw(next);
+      });
+    }
+    draw(0);
     dlg.showModal();
   }
   const stages=['Barad-dûr','La Puerta Negra','Paso de ceniza','Desfiladero','Valle de lava','Última curva','A las puertas','Asalto'];
@@ -556,6 +581,9 @@
     };
     const source={paper:'Lothlórien',cloth:'La Comarca',coin:'Erebor'};
     const choices=R.studyChoices(st,p);
+    const hint=!R.defense(st).cities[p].length?'Convierte un poblado en ciudad con 2 de trigo y 3 de mineral para usar las mejoras.':
+      st.cur!==p?'Podrás invertir en tu turno.':st.phase!=='main'?'Primero tira y termina las acciones pendientes.':
+      st.trade?'Termina el intercambio para invertir.':'Cada nivel se paga con la mercancía de su rama.';
     const rows=R.cityOptions(st,p).map(({g,name,level,cost,enabled})=>
       `<article><div><img src="${cardArt(g)}" alt=""><b>${R.RES_NAME[g]} ×${res[g]}</b></div>
       <div><h3>${name}</h3><small>${source[g]} · Banco ${st.bank[g]}</small>
@@ -563,11 +591,12 @@
       ${level<3?`<button data-a="upgrade-${g}" ${enabled?'':'disabled'}>Mejorar · ${cost} ${({coin:'moneda',cloth:'tela',paper:'pergamino'})[g]+(cost>1?'s':'')}</button>`:'<b>Nivel máximo</b>'}</div></article>`
     ).join('');
     pauseGame();A.modalKind='war';
-    modal(`<div class="cityPanel"><h2>Mejoras de ciudad</h2>
-      <p>${!R.defense(st).cities[p].length?'Necesitas una ciudad para invertir y usar mejoras.':'Tras tirar, paga con la mercancía de cada rama.'}</p>
+    modal(`<div class="cityPanel"><h2>Mejoras de ciudad</h2><button class="cityHelp" data-a="help">Cómo jugar a esta expansión</button>
+      <p>${hint}</p>
       ${rows}<p>Un pergamino por una materia, una vez por turno.</p>
       ${choices.map(r=>`<button data-a="study-${r}">${R.RES_NAME[r]}</button>`).join(' ')}
       <div class="row"><button class="btn alt" data-a="back">Guardianes</button><button class="btn" data-a="close">Tablero</button></div></div>`,a=>{
+        if(a==='help')return warGuide();
         if(a==='back'){closeModal();return warPanel();}
         closeModal();
         if(a==='close')return;
@@ -578,7 +607,16 @@
   }
   function warHud(st,p){
     const button=$('#bWar'), w=st.war;
-    button.hidden=!w;
+    const cities=$('#bCities');
+    cities.hidden=button.hidden=!w;
+    if(w){
+      cities.classList.toggle('ready',cityReady(st,p));
+      cities.onclick=()=>{
+        if(A.intro || A.revealing || A.holding || A.dealing)return toast('Espera a que termine el reparto.');
+        if(A.paused || A.modalKind || mySeat()<0)return;
+        cityPanel();
+      };
+    }
     if(!w)return;
     const d=R.defense(st);
     button.classList.toggle('danger',w.step>=5 && d.attack>d.strength);
@@ -1682,7 +1720,7 @@
       <button type="button" class="dlcSwitch" aria-pressed="false" data-a="omens">Mazo de Presagios · Desactivado</button>
       <button type="button" class="guideLink" data-a="omenGuide">Cómo funciona el mazo</button>
       <button type="button" class="dlcSwitch" aria-pressed="false" data-a="war">La Guerra del Anillo · Desactivada</button>
-      <button type="button" class="guideLink" data-a="warGuide">Defensa y mejoras de ciudad</button></p></header>
+      <button type="button" class="guideLink" data-a="warGuide">Cómo jugar a La Guerra del Anillo</button></p></header>
       <div class="options">
         <input id="iname" value="${esc(A.name)}" placeholder="Tu nombre" maxlength="16" aria-label="Tu nombre" enterkeyhint="done" autocomplete="off">
         ${factionGrid()}
@@ -1700,7 +1738,7 @@
         const enabled=button.getAttribute('aria-pressed')!=='true';
         button.setAttribute('aria-pressed',String(enabled));
         button.textContent='La Guerra del Anillo · '+(enabled?'Activada':'Desactivada');
-        if(enabled&&!ls.get('tm-war-guide-2'))warGuide();
+        if(enabled&&!ls.get('tm-war-guide-3'))warGuide();
         return;
       }
       if(a==='omenGuide')return omenGuide();
@@ -1838,7 +1876,7 @@
     A.revealing=false;
     A.stopCard?.();A.stopCard=null;
     $('#vision')?.remove();
-    $('#backWar').hidden=$('#bWar').hidden=true;
+    $('#bCities').hidden=$('#backWar').hidden=$('#bWar').hidden=true;
     $('#bOmen').hidden=true;
     $('#bOmen img').removeAttribute('src');
     S.releaseClimate();
@@ -1881,6 +1919,7 @@
     A.modalKind = 'pause';
     modal(`<h2>${local ? 'Partida en pausa' : 'Menú'}</h2>
       <div class="cz-list" style="margin-top:12px">
+      ${A.st.war?'<button class="btn alt" data-a="cities">Mejoras de ciudad</button><button class="btn alt" data-a="warHelp">La Guerra del Anillo · Guía</button>':''}
       <button class="btn alt" data-a="cam">Centrar la cámara</button>
       <button class="btn alt" data-a="rules">Reglas</button>
       <button class="btn alt" data-a="settings">Ajustes</button>
@@ -1888,6 +1927,8 @@
       ${A.mode !== 'local' && Net.code ? `<p class="mut">Sala: <b class="cz" style="color:var(--gold)">${esc(Net.code)}</b></p>` : ''}
       <button class="btn alt" data-a="quit">Salir al menú principal</button>
       </div><div class="row end"><button class="btn" data-a="close">Seguir jugando</button></div>`, a => {
+      if(a==='warHelp')return warGuide();
+      if(a==='cities')return cityPanel();
       if (a === 'cam') { S.recenter(); closeModal(); }
       else if (a === 'rules') { A.modalKind = 'rules'; showRules(); }
       else if (a === 'settings') { A.modalKind = 'settings'; showSettings(); }

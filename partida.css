@@ -350,3 +350,15 @@ body.revealing :is(#hud,#toast,#banner,#logp){visibility:hidden}
 .cityPanel button:not(.btn){min-height:44px;background:linear-gradient(#fbe3ab,#c19450);padding:5px 10px;border-radius:6px;color:#271c0b;font:600 16px EBG,Georgia,serif;margin:3px 0}
 .cityPanel button:disabled{opacity:.55}
 .cityPanel .row{justify-content:center;margin-top:8px}
+
+#bCities:not([hidden]){position:absolute;right:3px;top:calc(200% + 9px);display:grid;place-items:center;min-height:49px;min-width:57px;padding:3px 5px;color:#ffe1a3;background:linear-gradient(#41342a,#101820);border:1px solid #b3945b;border-radius:7px;box-shadow:0 2px 6px #000b;font:600 14px/1 EBG,Georgia,serif;touch-action:manipulation}
+#bCities span{font:23px/1 Georgia,serif}
+#bCities.ready{border-color:#ffdc89;box-shadow:0 0 10px #ffbd52}
+.warGuide .ventana{padding:26px 7% 15px;text-align:center}
+.warGuide h2{margin:8px 0 15px;outline:none}
+.warGuide small{color:#d9bd87}
+.warGuide .warPair{display:flex;align-items:center;gap:12px}
+.warPair img{width:48px;border-radius:4px}
+.warGuide .row{justify-content:center;margin-top:12px}
+.warGuide .row .btn{min-width:0;flex:1;padding-inline:5px}
+.warGuide .guideExit,#sheet .cityPanel .cityHelp{font:17px EBG,Georgia,serif;min-height:44px;background:transparent;color:#ffda8b;text-decoration:underline;text-underline-offset:3px}
