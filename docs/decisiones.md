@@ -2,6 +2,8 @@
 
 ## La Guerra del Anillo · Fase 2 · 02-01-2027
 
+Mordor es el atacante común. En nuevas partidas de La Guerra del Anillo se desactiva su placa y se excluye del sorteo de IA. Isengard sigue disponible. Quedan cinco reinos para tres o cuatro jugadores, sin duplicados. Si ya estaba elegido Mordor se pide otro reino en vez de asignarlo automáticamente. Los guardados anteriores se respetan y los demás modos conservan las seis facciones.
+
 El panel se consulta desde el inicio mediante Mejoras bajo el martillo, desde Guardianes o desde la pausa. El acceso anterior quedaba oculto tras el escudo. La guía enseña la primera ciudad, las mercancías, una inversión y un asalto. Se vuelve a mostrar al activar la expansión aunque se hubiera leído la versión anterior.
 
 En esta variante una ciudad recibe madera y pergamino en Lothlórien, lana y tela en La Comarca, mineral y monedas en Erebor. Sustituir la segunda materia evita multiplicar la renta. El invierno puede retirar ese mineral, conservando la moneda. Los demás terrenos y los poblados mantienen su producción. Hay 19 cartas de cada tipo. Las mercancías entran en la mano, los tratos, el banco, el descarte y los robos. Mithril, Aliados y desarrollo conservan sus opciones de materias básicas.

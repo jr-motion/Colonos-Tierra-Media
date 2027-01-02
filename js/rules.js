@@ -1,6 +1,8 @@
 /* Motor de reglas — Catan base (3-4 jugadores) con temática de la Tierra Media */
 (function (root) {
   const RES = ['wood', 'brick', 'sheep', 'wheat', 'ore'];
+  // Solo para repartir asientos nuevos. Las partidas guardadas mantienen su reparto.
+  const playableFaction=(id,war)=>!war || id!=='mordor';
   const GOODS=['cloth','coin','paper'];
   const ALL=RES.concat(GOODS);
   const handTypes=st=>st.war?ALL:RES;
@@ -1047,7 +1049,7 @@
   }
 
   root.Rules = {
-    handTypes, GOODS, cityOptions, studyChoices, restoreCities, defense, guardOptions, produce, buildQuote, moves, victims, waters, target, graph, island, exploration, hidden, colonies, legalShips, canAlly, roadCost, RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
+    playableFaction, handTypes, GOODS, cityOptions, studyChoices, restoreCities, defense, guardOptions, produce, buildQuote, moves, victims, waters, target, graph, island, exploration, hidden, colonies, legalShips, canAlly, roadCost, RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
     relation, legalSettlements, legalRoads, legalCities, stealTargets, longest, waiting, count, roadsOf, freeVertex
   };
 })(typeof window !== 'undefined' ? window : globalThis);

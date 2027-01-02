@@ -2,9 +2,11 @@
 
 ## Mercancías · 02-01-2027
 
+En 300 partidas con el reparto actual, Mordor ocupó cero asientos y hubo 1.878 asaltos. Las 300 terminaron, con 93,36 turnos de media.
+
 El motor distingue RES (materias) y handTypes(st) (mano negociable). restoreCities inicializa las partidas de guerra de la fase 1 al continuar. Cada reino guarda levels y el turno studied. Las transacciones pasan por apply. La IA reserva la victoria inmediata, atiende la guarnición y después invierte según su plan y facción. El botón bCities abre el panel sin exigir ciudad. La compra se valida con cityOptions. La guía guarda tm-war-guide-3 al pulsar Entendido y se puede consultar desde configuración, pausa, Guardianes y Mejoras.
 
-Ejecutar node tests/mercancias.cjs y node tests/asalto.cjs. Para comparar, ejecutar node tests/guerra.cjs 1500 --paired aquí y copiar ese mismo test a una copia de 6ae7420 para ejecutarlo allí. Misma semilla inicial por índice, asientos y mapas, tiradas posteriores divergentes. Tres y cuatro jugadores, base, Lindon y Umbar con combinaciones de Aliados y Presagios. Control de 19 cartas por tipo, recarga cada 53 acciones y límite de 6.000 acciones.
+Ejecutar node tests/mercancias.cjs y node tests/asalto.cjs. La tabla corresponde al reparto histórico con seis reinos. Para reproducirla, ejecutar node tests/guerra.cjs 1500 --paired --historical aquí y copiar ese mismo test a una copia de 6ae7420 para ejecutarlo allí con ambos parámetros. El reparto actual se prueba con node tests/guerra.cjs 300 --paired. Misma semilla inicial por índice, asientos y mapas, tiradas posteriores divergentes. Tres y cuatro jugadores, base, Lindon y Umbar con combinaciones de Aliados y Presagios. Control de 19 cartas por tipo, recarga cada 53 acciones y límite de 6.000 acciones.
 
 | Métrica | #29 | Fase 2 |
 |---|---:|---:|

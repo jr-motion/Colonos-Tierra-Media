@@ -530,7 +530,7 @@
   function warGuide(){
     const {dlg,dismiss}=allyDialog('guideLayer warGuide','La Guerra del Anillo');
     const pages=[
-      ['Tu primera ciudad',`<p>Ganas al llegar a 10 puntos, o a 14 si navegas. Ahora tus ciudades te dan mercancías, pero también hacen más fuerte a Mordor.</p>
+      ['Tu primera ciudad',`<p>Ganas al llegar a 10 puntos, o a 14 si navegas. Mordor es el enemigo común y queda fuera del reparto. Cada ciudad te da más cartas, pero también refuerza su ejército.</p>
         <p><b>1 · Elige dónde crecer</b>Funda un poblado junto a un bosque, un pasto o una montaña. Cuando tengas 2 de trigo y 3 de mineral, conviértelo en ciudad.</p>
         <p><b>2 · Abre Mejoras</b>Toca la torre bajo el martillo, a la derecha. Puedes consultar el panel desde el inicio. Para invertir necesitas una ciudad y haber tirado los dados en tu turno.</p>
         <p><b>3 · Vigila el escudo</b>A la izquierda verás el avance de Mordor. Tócalo para reclutar y activar Guardianes antes del asalto.</p>`],
@@ -1712,6 +1712,16 @@
     try { await Promise.race([prepareKingdoms(), new Promise(ok => setTimeout(ok, 800))]); }
     finally { opening = false; origin.inert = false; }
     if (A.st || origin.hidden || $('#modal').classList.contains('on')) return;
+    function updateWarSeats(war){
+      const available=R.playableFaction(A.faction,war);
+      const mordor=$('#sheet [data-a="f-mordor"]');
+      mordor.disabled=!R.playableFaction('mordor',war);
+      mordor.setAttribute('aria-pressed',String(available && A.faction==='mordor'));
+      $('#sheet [data-a="go"]').disabled=!available;
+      const note=$('#warSeats');
+      note.hidden=!war;
+      note.textContent=available?'Mordor lidera el ataque y no participa como reino.':'Mordor lidera el ataque. Elige otro reino para empezar.';
+    }
     modal(`<section class="local">
       <header><div class="torre"></div><h2>Partida contra la<br> máquina</h2>
       <p class="dlcControls"><button type="button" class="dlcSwitch" aria-pressed="false" data-a="dlc">Aliados · Desactivado</button><a data-gallery style="color:#ffda8b" href="aliados.html#${({gondor:"aragorn",rohan:"theoden",elfos:"elrond",enanos:"thorin",mordor:"sauron",isengard:"saruman"})[A.faction]}">Ver galería</a><button type="button" class="guideLink" data-a="guide">Cómo jugar</button>
@@ -1724,6 +1734,7 @@
       <div class="options">
         <input id="iname" value="${esc(A.name)}" placeholder="Tu nombre" maxlength="16" aria-label="Tu nombre" enterkeyhint="done" autocomplete="off">
         ${factionGrid()}
+        <small id="warSeats" role="status" hidden></small>
         <div class="rivals" role="group" aria-label="Rivales IA">Rivales IA
           ${[2,3].map(n => `<button data-a="r${n}" aria-pressed="${A.rivals === n}">${n}</button>`).join('')}
         </div>
@@ -1738,6 +1749,7 @@
         const enabled=button.getAttribute('aria-pressed')!=='true';
         button.setAttribute('aria-pressed',String(enabled));
         button.textContent='La Guerra del Anillo · '+(enabled?'Activada':'Desactivada');
+        updateWarSeats(enabled);
         if(enabled&&!ls.get('tm-war-guide-3'))warGuide();
         return;
       }
@@ -1767,11 +1779,12 @@
       if (a === 'close') return closeModal();
       if (a === 'go') {
         const war=$('[data-a="war"]').getAttribute('aria-pressed')==='true';
+        if(!R.playableFaction(A.faction,war))return;
         const presagios=$('[data-a="omens"]').getAttribute('aria-pressed')==='true';
         const lindon=$('[data-a="lindon"]').getAttribute('aria-pressed')==='true';
         const allies=$('[data-a="dlc"]').getAttribute('aria-pressed')==='true';
         if(designOnly&&allies){
-          const sample=R.newGame([{name:'Tú',faction:A.faction},...aiSeats(2,[A.faction])],{allies:true});
+          const sample=R.newGame([{name:'Tú',faction:A.faction},...aiSeats(2,[A.faction],war)],{allies:true});
           sample.phase='main';sample.players[0].res.wood=1;sample.bank.wood--;
           return allyPanel(sample,0,true);
         }
@@ -1792,7 +1805,10 @@
         return startLocal(allies,lindon,false,presagios,war);
       }
       if (a.startsWith('f-')) {
+        const war=$('[data-a="war"]').getAttribute('aria-pressed')==='true';
+        if(!R.playableFaction(a.slice(2),war))return;
         A.faction = a.slice(2);
+        updateWarSeats(war);
         $('#sheet .local a').hash = ({gondor:'aragorn',rohan:'theoden',elfos:'elrond',enanos:'thorin',mordor:'sauron',isengard:'saruman'})[A.faction];
       }
       else A.rivals = Number(a.slice(1));
@@ -1803,13 +1819,13 @@
     $('#iname').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); };
   }
   const AI_NAMES = { gondor: 'Denethor', rohan: 'Théoden', mordor: 'Boca de Sauron', elfos: 'Galadriel', isengard: 'Saruman', enanos: 'Dáin' };
-  function aiSeats(n, used) {
-    const free = S.FACTIONS.map(f => f.id).filter(f => !used.includes(f)).sort(() => Math.random() - 0.5);
+  function aiSeats(n, used, war=false) {
+    const free = S.FACTIONS.map(f => f.id).filter(f => !used.includes(f) && R.playableFaction(f,war)).sort(() => Math.random() - 0.5);
     return free.slice(0, n).map(f => ({ name: AI_NAMES[f], faction: f, ai: true }));
   }
   function startLocal(allies=false,lindon=false,navigation=false,presagios=false,war=false) {
     const me = { name: A.name || 'Tú', faction: A.faction, owner: 'local' };
-    const seats = [me].concat(aiSeats(A.rivals, [A.faction]));
+    const seats = [me].concat(aiSeats(A.rivals, [A.faction], war));
     A.mode = 'local'; A.me = 'local'; A.mems = {};
     begin(R.newGame(seats, { balanced: A.set.balanced, allies, lindon, navigation, presagios, war }));
   }
