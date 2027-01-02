@@ -7,7 +7,7 @@
     ['lothlorien','Otoño en Lothlórien',3,'La primera vez que tus bosques produzcan madera, recibes una madera más.','Con dos arcillas en la mano puedes encadenar dos caminos.'],
     ['caradhras','El invierno de Caradhras',3,'La primera vez que tus ciudades produzcan mineral, recibes uno menos en total.','Los poblados siguen trabajando. Si tienes dos ciudades en la misma mina, solo pierdes un mineral.'],
     ['belegaer','Tempestad en el Belegaer',3,'Tu primer cambio en un puerto cuesta una carta más del mismo tipo. El banco mantiene el 4 por 1.','Puedes negociar con otro reino o recurrir a un aliado sin gastar el primer uso del puerto.'],
-    ['mordor','La sombra de Mordor',3,'Si sale un 7 y tienes justo siete materias, descarta una a tu elección. Solo te afecta una vez. Con ocho o más descartas la mitad como siempre.','Con siete cartas, construye o comercia antes de arriesgarte. Ocho cartas siguen costando cuatro.'],
+    ['mordor','La sombra de Mordor',3,'Si sale un 7 y tienes justo tu límite de cartas (7 + 2 por muralla), descarta una a tu elección. Solo te afecta una vez. Por encima del límite descartas la mitad como siempre.','Construye o comercia antes de alcanzar el límite. Sin murallas, ocho cartas cuestan cuatro.'],
     ['valinor','La luz de Valinor',0,'El Nazgûl regresa a Minas Morgul sin robar. Si ya estaba allí, reina la calma.','La región liberada vuelve a producir desde la próxima tirada. El corsario conserva su posición.'],
     ['fiesta','La fiesta de la Comarca',2,'Entrega una lana y un trigo a cambio de dos materias distintas entre madera, arcilla y mineral.','Madera y arcilla te permiten abrir un camino. Elige mineral si prefieres preparar una ciudad.'],
     ['erebor','Las forjas de Erebor',2,'Al levantar una ciudad, puedes sustituir un mineral por una arcilla.','Sigues pagando cinco materias. Guarda el tercer mineral para desarrollo o para otra ciudad.'],
@@ -81,9 +81,9 @@
   }
   function seven(st){
     return st.players.map((pl,p)=>{
-      const n=root.Rules.cards(pl);
-      if(n===7 && available(st,p,'mordor')){spend(st,p);return 1;}
-      return n>7 ? Math.floor(n/2) : 0;
+      const n=root.Rules.cards(pl),limit=root.Rules.handLimit(st,p);
+      if(n===limit && available(st,p,'mordor')){spend(st,p);return 1;}
+      return n>limit ? Math.floor(n/2) : 0;
     });
   }
   function quote(st,p,kind,base,option){

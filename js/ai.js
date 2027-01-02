@@ -308,7 +308,7 @@
           const hurt = R.graph(st).H[st.robber].v.some(v => st.b[v] && st.b[v].p === p);
           const reward=effect(st,p)==='orcos' && st.bank.brick>0;
           const wins=effect(st,p) && st.la.p!==p && pl.knights>=Math.max(2,st.la.n) && R.vp(st,p,true)>=R.target(st)-2;
-          const risky=R.cards(pl)>=6 && (reward || effect(st,p)==='mordor');
+          const risky=R.cards(pl)>=R.handLimit(st,p)-1 && (reward || effect(st,p)==='mordor');
           if (wins || (!risky && (reward || hurt || profile(st,p).army || st.la.p !== p))) return { t: 'playDev', card: 'knight' };
         }
         return { t: 'roll' };
@@ -347,6 +347,7 @@
   function garrison(st,p,city,town){
     const w=st.war, realm=w.realms[p], units=realm.units;
     const {attack,strength,cities,forces}=R.defense(st);
+    cities[p]=cities[p].filter(v=>!st.b[v].metro);
     if(cities[p].length>1 && !cities[p].includes(realm.risk)){
       const yieldOf=v=>R.graph(st).V[v].hexes.reduce((s,h)=>s+(R.PIPS(st.hexes[h].n)||0),0);
       return {t:'risk',v:cities[p].sort((a,b)=>yieldOf(a)-yieldOf(b))[0]};
@@ -376,15 +377,37 @@
     elfos:['cloth','paper','coin'], enanos:['paper','coin','cloth'],
     mordor:['paper','cloth','coin'], isengard:['cloth','coin','paper']
   };
-  function invest(st,p){
+  function stronghold(st,p,sites){
+    return best(sites,v=>vertexScore(st,p,+v,false)+(st.b[v].wall?1:0));
+  }
+  function crown(st,p,options){
+    const prefs=preference[st.players[p].faction]||R.GOODS;
+    const o=best(options.filter(o=>o.enabled && o.claim),o=>
+      (o.owner==null?0:R.vp(st,o.owner))+3-prefs.indexOf(o.g));
+    if(o)return {t:'upgrade',g:o.g,v:stronghold(st,p,o.sites)};
+  }
+  function invest(st,p,building){
     const pl=st.players[p], realm=st.war.realms[p];
     const plan=goal(st,p), need=needs(st,p,plan);
-    const study=best(R.studyChoices(st,p).filter(r=>need[r]),r=>value(st,p,r));
-    if(study)return {t:'study',r:study};
     const options=R.cityOptions(st,p);
+    const take=crown(st,p,options);
+    if(take)return take;
+    const walls=R.wallSites(st,p), limit=R.handLimit(st,p);
+    if(walls.length && !building && R.cards(pl)>=limit-1 &&
+      (pl.res.brick>=3 || !need.brick || R.cards(pl)>limit))
+      return {t:'wall',v:stronghold(st,p,walls)};
     for(const g of preference[pl.faction]||R.GOODS){
       const o=options.find(x=>x.g===g);
-      if(!o.enabled)continue;
+      if(!o.enabled || o.rank===5)continue;
+      if((o.level===2 || o.level===3) && o.sites.length ||
+         o.owner===p && st.war.realms.some((r,i)=>i!==p && r.levels[g]>=2))
+        return {t:'upgrade',g};
+    }
+    const study=best(R.studyChoices(st,p).filter(r=>need[r]),r=>value(st,p,r));
+    if(study)return {t:'study',r:study};
+    for(const g of preference[pl.faction]||R.GOODS){
+      const o=options.find(x=>x.g===g);
+      if(!o.enabled || o.level>=3)continue;
       if(g==='coin' && o.level && !realm.units.some(u=>u.level>o.level))continue;
       if(g==='cloth' && o.level && Object.keys(need).some(r=>st.bank[r]) &&
         pl.res[g]>=R.rate(st,p,g))continue;
@@ -408,6 +431,10 @@
     const town = spots.length && R.afford(pl,townPay.cost);
     const road = !roadPay.wait && R.afford(pl,roadPay.cost);
     const ship = !shipPay.wait && R.afford(pl,shipPay.cost);
+    if(st.war && points>=R.target(st)-2){
+      const win=crown(st,p,R.cityOptions(st,p));
+      if(win)return win;
+    }
     if (st.lindon && town) {
       const landing = spots.find(v => R.island(v) && !R.colonies(st,p).has(R.island(v)));
       if (landing !== undefined) return build('settlement',landing,townPay);
@@ -462,7 +489,7 @@
         R.canAlly(st,p,0) && (idNow!=='umbar' || st.lindon || size>=2) && badgeRoad(st,p)!=null)
       return {t:'ally',k:0};
     if(st.war){
-      const order=garrison(st,p,city,town) || invest(st,p);
+      const order=garrison(st,p,city,town) || invest(st,p,city || town);
       if(order)return order;
     }
     if (idNow==='orcos' && usable('knight') && st.bank.brick) return {t:'playDev',card:'knight'};
@@ -487,7 +514,7 @@
       const r = best(RES, r => st.players.reduce((s, q, i) => s + (i === p ? 0 : q.res[r]), 0));
       if (st.players.reduce((s, q, i) => s + (i === p ? 0 : q.res[r]), 0) >= 4) return { t: 'playDev', card: 'monopoly', res: r };
     }
-    if (usable('plenty') && !(idNow==='mordor' && size>=5 && (city || town || road || ship && st.lindon))) {
+    if (usable('plenty') && !(idNow==='mordor' && size>=R.handLimit(st,p)-2 && (city || town || road || ship && st.lindon))) {
       const n = needs(st, p, goal(st, p)), want = [];
       RES.forEach(r => { for (let i = 0; i < (n[r] || 0); i++) want.push(r); });
       if (idNow) want.sort((a,b)=>value(st,p,b)-value(st,p,a));
@@ -528,7 +555,7 @@
       const id = shipTarget(st,p);
       if (id !== null && worthEscort(st,p,shipPay,id)) return build('ship',id,shipPay);
     }
-    const atRisk=idNow==='mordor' && size>=7;
+    const atRisk=idNow==='mordor' && size>=R.handLimit(st,p);
     if (road && (g === 'road' || (!spots.length && size > 5) || atRisk)) {
       const e = roadTarget(st, p);
       if (e !== null && R.legalRoads(st,p).includes(e) && worthEscort(st,p,roadPay,e))
@@ -558,7 +585,7 @@
             if (idNow==='valle') return -10*rate+Number(port)*3-value(st,p,r);
             return pl.res[r]-rate-(idNow?value(st,p,r):0);
           });
-          const wait=idNow==='belegaer' && remaining(st,p)===1 && size<7 &&
+          const wait=idNow==='belegaer' && remaining(st,p)===1 && size<R.handLimit(st,p) &&
             (ports.has(give)||ports.has('any')) && deficit(pl.res,cost)>1;
           if (!wait) {
             mem.trades++;
@@ -645,7 +672,7 @@
     if (style.city && tr.get.ore) loss += .8 * tr.get.ore;
     if (effect(st,p)==='caradhras' && tr.get.ore) loss+=.75*tr.get.ore;
     const quantity=o=>Object.values(o).reduce((a,b)=>a+b,0);
-    if (effect(st,p)==='mordor' && R.cards(pl)+quantity(tr.give)-quantity(tr.get)===7) loss+=.35;
+    if (effect(st,p)==='mordor' && R.cards(pl)+quantity(tr.give)-quantity(tr.get)===R.handLimit(st,p)) loss+=.35;
     const margin = gain - loss * (style.price || 1);
     // Solo inclina decisiones ajustadas. No ceder una construcción ganadora.
     if (R.vp(st,p,true) >= R.target(st)-2) {

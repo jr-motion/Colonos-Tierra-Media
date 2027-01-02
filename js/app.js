@@ -541,11 +541,17 @@
         <p><b>Comercio</b>Ahora puedes dar 3 mercancías iguales al banco por 1 carta. El nivel II baja la tarifa de la tela a 2 por 1 y el III la de todas las mercancías.</p>
         <p><b>Consejo Blanco</b>Una moneda sustituye al trigo para activar un Guardián de nivel igual o inferior al del Consejo.</p>
         <p><b>Saber de Rivendel</b>Cambia un pergamino por madera o arcilla una vez por turno. El nivel II añade lana y trigo. El III añade mineral.</p>
-        <p>Cada rama cuesta 1, luego 2 y por último 3 mercancías de su tipo. Las mejoras son de todo tu reino y no dan puntos directos.</p>`],
+        <p>Paga con la mercancía de tu rama. Los tres primeros niveles cuestan 1, 2 y 2 cartas. Conservas estas mejoras aunque pierdas una ciudad.</p>`],
+      ['Protege tu mano',`<p class="warPair"><img src="${cardArt('brick')}" alt=""><span><b>2 arcillas → 1 muralla</b>En Mejoras, elige una ciudad por los números de sus losetas. Una muralla por ciudad, hasta tres por reino.</span></p>
+        <p><b>Sin murallas → 7 cartas<br>♜ → 9 · ♜♜ → 11 · ♜♜♜ → 13</b>Con una muralla y 9 cartas, si sale un 7 las conservas. Con 10 descartas 5. Con La sombra de Mordor, al tener justo 9 descartarías una, una vez por presagio.</p>
+        <p>La muralla no frena al ejército. Si tu ciudad vuelve a poblado, pierdes la muralla y el límite baja antes de resolver el siete.</p>`],
+      ['La carrera por la metrópolis',`<p class="warPair"><img src="${cardArt('cloth')}" alt=""><span><b>Comercio III → IV</b>Paga 2 telas y elige una ciudad libre. Si eres el primero, vale 4 PV en total. Hay una metrópolis por rama y solo cabe una en cada ciudad.</span></p>
+        <p><b>Gondor IV · Rohan IV</b>Si Gondor llegó primero, el empate no cambia nada. Rohan puede pagar 2 telas para llegar a V y arrebatarle los 2 PV extra. Gondor conserva su ciudad y su muralla.</p>
+        <p><b>El nivel V es definitivo</b>Gondor puede asegurar su título antes por 3 telas. La metrópolis cuenta para la fuerza de Mordor, pero nunca vuelve a poblado.</p>`],
       ['El asalto de Mordor',`<p>En cada tirada, el dado adicional avanza la marcha con 1, 2 o 3. Con 4, 5 o 6 se detiene. Al llegar a 7 ataca antes del reparto.</p>
         <p><b>Antes del ataque</b>En el escudo, paga 1 lana y 1 mineral para reclutar o subir de nivel. Puedes tener dos Guardianes. Cada uno entrena una vez por turno, hasta III. Actívalo con 1 trigo para que aporte su nivel en fuerza.</p>
         <p><b>Ejemplo · 3 ciudades en el tablero</b>Mordor tiene fuerza 3. Tu Guardián II y el I de un rival, ambos activos, suman 3. Basta para vencer. Tú ganas 1 punto por aportar más. Si empatáis en cabeza, nadie puntúa.</p>
-        <p><b>Si falta defensa</b>Entre los reinos con ciudades, quienes menos aporten pierden una ciudad cada uno. Vuelve a poblado. Si era la última, tus mejoras esperan hasta que reconstruyas.</p>
+        <p><b>Si falta defensa</b>Entre los reinos con ciudades sin metrópolis, quienes menos aporten pierden una ciudad cada uno. Vuelve a poblado. Si era la última, tus mejoras esperan hasta que reconstruyas.</p>
         <p>Después, la marcha vuelve a cero y todos los Guardianes descansan. Recuerda activarlos otra vez.</p>`]
     ];
     function draw(i){
@@ -561,7 +567,7 @@
       dlg.querySelector('[data-exit]').onclick=dismiss;
       dlg.querySelectorAll('[data-step]').forEach(button=>button.onclick=()=>{
         const next=i+Number(button.dataset.step);
-        if(next===pages.length){ls.set('tm-war-guide-3',true);dismiss();}
+        if(next===pages.length){ls.set('tm-war-guide-4',true);dismiss();}
         else draw(next);
       });
     }
@@ -570,7 +576,7 @@
   }
   const stages=['Barad-dûr','La Puerta Negra','Paso de ceniza','Desfiladero','Valle de lava','Última curva','A las puertas','Asalto'];
   function cityReady(st,p){
-    return p>=0 && (R.cityOptions(st,p).some(o=>o.enabled) || R.studyChoices(st,p).length>0);
+    return p>=0 && (R.wallSites(st,p).length>0 || R.cityOptions(st,p).some(o=>o.enabled) || R.studyChoices(st,p).length>0);
   }
   function cityPanel(){
     const st=A.st,p=mySeat(),res=st.players[p].res;
@@ -584,25 +590,56 @@
     const hint=!R.defense(st).cities[p].length?'Convierte un poblado en ciudad con 2 de trigo y 3 de mineral para usar las mejoras.':
       st.cur!==p?'Podrás invertir en tu turno.':st.phase!=='main'?'Primero tira y termina las acciones pendientes.':
       st.trade?'Termina el intercambio para invertir.':'Cada nivel se paga con la mercancía de su rama.';
-    const rows=R.cityOptions(st,p).map(({g,name,level,cost,enabled})=>
-      `<article><div><img src="${cardArt(g)}" alt=""><b>${R.RES_NAME[g]} ×${res[g]}</b></div>
+    const cities=R.defense(st).cities[p], walls=R.wallSites(st,p);
+    const label=v=>R.graph(st).V[v].hexes.map(h=>st.hexes[h].n||'–').join(' · ');
+    const options=R.cityOptions(st,p);
+    const destination=(v,action)=>`<button data-a="${action}-${v}">N.º ${cities.indexOf(v)+1} · ${label(v)}${st.b[v].wall?' ♜':''}</button>`;
+    const rows=options.map(({g,name,level,cost,enabled,owner,rank,claim,sites})=>{
+      const control=owner==null?'Libre · Llega a IV':(owner===p?'Tu reino':esc(st.players[owner].name))+
+        (rank===5?' · V protegida':owner===p?' · Asegura en V':' · Supera IV con V');
+      const price=cost+' '+({coin:'moneda',cloth:'tela',paper:'pergamino'})[g]+(cost>1?'s':'');
+      const locked=rank===5 && owner!==p && level>=3;
+      return `<article><div><img src="${cardArt(g)}" alt=""><b>${R.RES_NAME[g]} ×${res[g]}</b></div>
       <div><h3>${name}</h3><small>${source[g]} · Banco ${st.bank[g]}</small>
       ${benefits[g].map((line,i)=>`<p class="${level>i?'lit':''}">${['I','II','III'][i]} · ${line}</p>`).join('')}
-      ${level<3?`<button data-a="upgrade-${g}" ${enabled?'':'disabled'}>Mejorar · ${cost} ${({coin:'moneda',cloth:'tela',paper:'pergamino'})[g]+(cost>1?'s':'')}</button>`:'<b>Nivel máximo</b>'}</div></article>`
-    ).join('');
+      <p class="metroTrack">${['I','II','III','IV','V'].map((l,i)=>`<span class="${level>i?'owned':''}">${l}</span>`).join('')}</p>
+      <b>+2 PV · ${control}</b>
+      ${level===5?'<p>Nivel máximo</p>':locked?'<p>Título cerrado</p>':claim && !sites.length?'<p>Necesitas una ciudad libre.</p>':
+        `<button data-a="upgrade-${g}" ${enabled?'':'disabled'}>${claim?'Conquistar':level===4?'Asegurar':'Mejorar'} · ${price}</button>`}</div></article>`;
+    }).join('');
+    const count=R.wallCount(st,p);
+    const fort=`<section class="fort"><b>Murallas ${count}/3 · Mano ${R.cards(st.players[p])}/${R.handLimit(st,p)}</b>
+      <p>2 arcillas · +2 al límite por muralla</p>
+      ${cities.map((v,i)=>`<p>N.º ${i+1} · ${label(v)} · ${options.find(o=>o.seat===v)?.name||'Ciudad'}${st.b[v].wall?' · ♜ Amurallada':''}</p>`).join('')}
+      ${count<3 && cities.length>count?`<button data-a="wall" ${walls.length?'':'disabled'}>Amurallar · ${res.brick}/2 arcillas</button>`:''}</section>`;
+    function choose(action,sites,title){
+      modal(`<div class="cityPanel"><h2>${title}</h2><p>Elige una ciudad por los números de sus losetas.</p>
+        ${sites.map(v=>destination(v,action)).join(' ')}
+        <p><button class="btn alt" data-a="cancel">Volver</button></p></div>`,key=>{
+        if(key==='cancel')return cityPanel();
+        const [type,g,v]=key.split('-');
+        commit(type==='wall'?{t:type,v:g}:{t:type,g,v});
+      });
+    }
+    function commit(action){
+      closeModal();
+      dispatch(action);
+      if(st.phase==='main' && A.mode!=='guest')cityPanel();
+    }
     pauseGame();A.modalKind='war';
-    modal(`<div class="cityPanel"><h2>Mejoras de ciudad</h2><button class="cityHelp" data-a="help">Cómo jugar a esta expansión</button>
-      <p>${hint}</p>
+    modal(`<div class="cityPanel"><h2>Mejoras de ciudad</h2><button class="cityHelp" data-a="close">Volver al tablero</button> · <button class="cityHelp" data-a="help">Cómo jugar</button>
+      <p>${hint}</p>${fort}<p>IV · Metrópolis inmune a Mordor<br>V · Nadie puede arrebatártela</p>
       ${rows}<p>Un pergamino por una materia, una vez por turno.</p>
       ${choices.map(r=>`<button data-a="study-${r}">${R.RES_NAME[r]}</button>`).join(' ')}
       <div class="row"><button class="btn alt" data-a="back">Guardianes</button><button class="btn" data-a="close">Tablero</button></div></div>`,a=>{
         if(a==='help')return warGuide();
         if(a==='back'){closeModal();return warPanel();}
-        closeModal();
-        if(a==='close')return;
+        if(a==='close')return closeModal();
+        if(a==='wall')return choose(a,walls,'Construir muralla');
         const [t,k]=a.split('-');
-        dispatch(t==='upgrade'?{t,g:k}:{t,r:k});
-        if(st.phase==='main')cityPanel();
+        const option=options.find(o=>o.g===k);
+        if(t==='upgrade' && option.claim)return choose(a,option.sites,option.name);
+        commit(t==='upgrade'?{t,g:k}:{t,r:k});
       });
   }
   function warHud(st,p){
@@ -640,9 +677,10 @@
       ${opts.map((o,k)=>o.i!==i?'':`<button data-a="order-${k}" ${o.enabled?'':'disabled'}>${o.op==='fund'?'Activar · 1 moneda':o.op==='activate'?'Activar · 1 trigo':(o.op==='recruit'?'Reclutar':'Mejorar')+' · 1 lana + 1 mineral'}</button>`).join('')}</div>`;
     }).join('');
     const risk=st.phase==='main'&&st.cur===p&&!st.trade;
-    const choice=risk && d.cities[p].length>1 ? 'Ciudad en riesgo '+d.cities[p].map(v=>{
+    const exposed=d.cities[p].filter(v=>!st.b[v].metro);
+    const choice=risk && exposed.length ? 'Ciudad en riesgo '+exposed.map(v=>{
       const nums=R.graph(st).V[v].hexes.map(h=>st.hexes[h].n||'–').join(' · ');
-      return `<button class="btn alt" data-a="risk-${v}">${(realm.risk||d.cities[p][0])===v?'✓ ':''}${nums}</button>`;
+      return `<button class="btn alt" data-a="risk-${v}">${(realm.risk||exposed[0])===v?'✓ ':''}${nums}</button>`;
     }).join(' '):'';
     pauseGame();A.modalKind='war';
     modal(`<div class="warPanel"><h2>Guardianes</h2>
@@ -1294,7 +1332,7 @@
     const st = A.st, me = mySeat(), need = st.disc[me], pl = st.players[me], vals = A.discard||{};
     if(st.presagios||st.war)A.discard=vals;
     const sum = () => R.handTypes(st).reduce((s, r) => s + (vals[r] || 0), 0);
-    modal(`<h2>El Nazgûl acecha</h2><p class="mut">${need===1&&st.presagios?.active==='mordor'?'La sombra de Mordor · Tienes siete cartas. Elige una para descartar.':'Tienes demasiadas cartas: descarta '+need+'.'}</p>${stepper('d', pl.res, vals)}
+    modal(`<h2>El Nazgûl acecha</h2><p class="mut">${need===1&&st.presagios?.active==='mordor'?'La sombra de Mordor · Has alcanzado tu límite. Elige una para descartar.':'Tienes demasiadas cartas: descarta '+need+'.'}</p>${stepper('d', pl.res, vals)}
       <div class="row end"><span id="dsum" class="mut">${sum()} / ${need}</span><button class="btn" data-a="ok" ${sum()===need?"":"disabled"}>Descartar</button></div>`, a => {
       if (a.startsWith('d+') && sum() >= need) return; // no pasar del total
       if (stepHandler('d', vals, pl.res)(a)) {
@@ -1750,7 +1788,7 @@
         button.setAttribute('aria-pressed',String(enabled));
         button.textContent='La Guerra del Anillo · '+(enabled?'Activada':'Desactivada');
         updateWarSeats(enabled);
-        if(enabled&&!ls.get('tm-war-guide-3'))warGuide();
+        if(enabled&&!ls.get('tm-war-guide-4'))warGuide();
         return;
       }
       if(a==='omenGuide')return omenGuide();
@@ -2016,7 +2054,7 @@
       <h3>Preparación</h3><p>En orden y luego en orden inverso, cada jugador coloca un poblado y un camino. El segundo poblado da un recurso de cada región vecina.</p>
       <h3>Tu turno</h3><ul><li>Tira los dados: cada región con ese número produce para los poblados (1) y ciudades (2) que la tocan.</li><li>Construye: camino (madera + arcilla), poblado (madera + arcilla + lana + trigo), ciudad (2 trigo + 3 mineral), carta de desarrollo (lana + trigo + mineral).</li><li>Comercia con el banco a 4:1, en puertos 3:1 o 2:1, o con otros jugadores.</li></ul>
       <h3>Regla de distancia</h3><p>Ningún poblado puede estar junto a otro: siempre una intersección libre entre medias. Los poblados nuevos deben tocar un camino tuyo.</p>
-      <h3>El 7 y el Nazgûl</h3><p>Con un 7 nadie produce; quien tenga más de 7 cartas descarta la mitad. Mueves al Nazgûl a otra región (deja de producir) y robas una carta a un jugador que tenga allí construcciones.</p>
+      <h3>El 7 y el Nazgûl</h3><p>Con un 7 nadie produce; quien supere el límite descarta la mitad (7 cartas de límite más 2 por muralla). Mueves al Nazgûl a otra región (deja de producir) y robas una carta a un jugador que tenga allí construcciones.</p>
       <h3>Cartas de desarrollo</h3><ul><li>Caballero · Montaraz del Norte (14): mueve al Nazgûl y roba.</li><li>Construcción de carreteras · Caminos de la Tierra Media (2): 2 caminos gratis.</li><li>Año de abundancia · Banquete en Rivendel (2): 2 materias primas del banco.</li><li>Monopolio · Tesoro de Erebor (2): todos te dan una materia prima.</li><li>Punto de victoria · Minas Tirith (5): 1 punto oculto.</li></ul><p>Solo una por turno y no la que acabas de comprar.</p>
       <h3>Bonificaciones</h3><p>La Gran Ruta Comercial (camino continuo de 5 o más, el más largo) y el Gran Ejército de Caballería (3 o más caballeros jugados, el mayor) valen 2 puntos cada una. Cambian de manos si alguien te supera.</p>
       <h3>Límites</h3><p>15 caminos, 5 poblados y 4 ciudades por jugador.</p></div>
