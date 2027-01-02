@@ -334,3 +334,19 @@ body.revealing :is(#hud,#toast,#banner,#logp){visibility:hidden}
 .guardRow b{width:100%;color:#eac383}
 .guardRow button{font:600 16px/1 Crimson,Georgia,serif;color:#24190e;background:#e8c986;border-radius:5px;padding:5px 9px;min-height:44px}
 .guardRow button:disabled{opacity:.42}
+
+/* El inventario ampliado solo ocupa espacio dentro de las ventanas. */
+#sheet :is(.pick,.stp):has(>:nth-child(8)){grid-template-columns:repeat(4,minmax(0,1fr))}
+#sheet .stp:has(>:nth-child(8)) .cp{width:34px}
+#sheet .stp:has(>:nth-child(8)) small{white-space:normal}
+.cityPanel{text-align:center;font:16px/1.15 EBG,Georgia,serif;color:#f6e8ca}
+.cityPanel article{display:grid;grid-template-columns:29% 1fr;gap:12px;align-items:center;text-align:left;border-top:1px solid #ba965767;padding:10px 0}
+.cityPanel article>div:first-child{text-align:center;font-size:14px}
+.cityPanel img{display:block;width:min(78px,100%);margin:0 auto 5px;border-radius:6px;box-shadow:0 3px 9px #0009}
+#sheet .cityPanel h3{margin:0;color:#ffdf98;font:600 19px/1.1 EBG,Georgia,serif}
+#sheet .cityPanel p{margin:4px 0;color:#dacdb4;font-size:15px}
+#sheet .cityPanel .lit,.cityPanel b{color:#f8cc77}
+.cityPanel small{color:#bdab87}
+.cityPanel button:not(.btn){min-height:44px;background:linear-gradient(#fbe3ab,#c19450);padding:5px 10px;border-radius:6px;color:#271c0b;font:600 16px EBG,Georgia,serif;margin:3px 0}
+.cityPanel button:disabled{opacity:.55}
+.cityPanel .row{justify-content:center;margin-top:8px}

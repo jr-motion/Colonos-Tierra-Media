@@ -137,7 +137,7 @@
       img.onerror = () => ko(new Error('Imagen no válida')); img.src = url;
     });
   }
-  function cardArt(t) { return custom.cards[t] || A.art[t]; }
+  function cardArt(t) { if(R.GOODS.includes(t))return 'assets/cards/'+t+'.webp'; return custom.cards[t] || A.art[t]; }
   function pushCustom() { S.setCustom({ models: custom.models, tiles: custom.tiles, colors: custom.colors }); }
 
   /* ---------- utilidades de UI ---------- */
@@ -531,24 +531,58 @@
     const {dlg,dismiss}=allyDialog('guideLayer','La Guerra del Anillo');
     dlg.innerHTML=`<section class="ventana">
       <h2>La Guerra del Anillo</h2>
-      <p class="guideIntro">Toca el escudo para dirigir a tus Guardianes.</p>
+      <p class="guideIntro">Toca el escudo para gestionar Guardianes y mejoras de ciudad.</p>
       <div class="guidePowers">
+      <p><b>Mercancías</b>En Lothlórien, La Comarca y Erebor, la segunda materia de cada ciudad se sustituye por pergamino, tela y monedas respectivamente. Se comercian, se roban y cuentan para el siete. El mithril y las cartas de desarrollo siguen dando materias básicas.</p>
+      <p><b>Mejoras del reino</b>Tras tirar, invierte 1, 2 y 3 mercancías del mismo tipo para alcanzar los niveles I, II y III. Si pierdes tu última ciudad conservas los niveles, pero sus beneficios esperan a que la reconstruyas.</p>
       <p><b>La marcha de Mordor</b>Con cada tirada, un dado extra de 1 a 3 hace avanzar al ejército. De 4 a 6 espera. En el séptimo paso ataca antes del reparto. Cada ciudad suma uno a su fuerza.</p>
       <p><b>Dos Guardianes por reino</b>Tras tirar, paga una lana y un mineral para reclutar o subir un nivel, hasta III. Cada Guardián entrena una vez por turno. Actívalo con un trigo. Su nivel cuenta como fuerza hasta el asalto.</p>
       <p><b>Defensor de la Tierra Media</b>Igualar el ataque basta. El mayor aporte gana 1 PV permanente. Si empatan los mejores o no hay ciudades, nadie puntúa.</p>
       <p><b>Si vence Mordor</b>Entre los reinos con ciudades, todos los que menos aporten pierden una ciudad, que vuelve a poblado. Puedes elegir cuál arriesgar. Tras cada asalto, la marcha vuelve a cero y todos descansan.</p>
       </div><button class="btn" autofocus>Entendido</button></section>`;
-    dlg.querySelector('button').onclick=()=>{ls.set('tm-war-guide',true);dismiss()};
+    dlg.querySelector('button').onclick=()=>{ls.set('tm-war-guide-2',true);dismiss()};
     dlg.showModal();
   }
   const stages=['Barad-dûr','La Puerta Negra','Paso de ceniza','Desfiladero','Valle de lava','Última curva','A las puertas','Asalto'];
+  function cityReady(st,p){
+    return p>=0 && (R.cityOptions(st,p).some(o=>o.enabled) || R.studyChoices(st,p).length>0);
+  }
+  function cityPanel(){
+    const st=A.st,p=mySeat(),res=st.players[p].res;
+    const benefits={
+      cloth:['Mercancías a 3:1','Tela a 2:1','Todas las mercancías a 2:1'],
+      coin:['Una moneda activa al Guardián I','Hasta nivel II','Hasta nivel III'],
+      paper:['Madera o arcilla','Añade lana y trigo','Añade mineral']
+    };
+    const source={paper:'Lothlórien',cloth:'La Comarca',coin:'Erebor'};
+    const choices=R.studyChoices(st,p);
+    const rows=R.cityOptions(st,p).map(({g,name,level,cost,enabled})=>
+      `<article><div><img src="${cardArt(g)}" alt=""><b>${R.RES_NAME[g]} ×${res[g]}</b></div>
+      <div><h3>${name}</h3><small>${source[g]} · Banco ${st.bank[g]}</small>
+      ${benefits[g].map((line,i)=>`<p class="${level>i?'lit':''}">${['I','II','III'][i]} · ${line}</p>`).join('')}
+      ${level<3?`<button data-a="upgrade-${g}" ${enabled?'':'disabled'}>Mejorar · ${cost} ${({coin:'moneda',cloth:'tela',paper:'pergamino'})[g]+(cost>1?'s':'')}</button>`:'<b>Nivel máximo</b>'}</div></article>`
+    ).join('');
+    pauseGame();A.modalKind='war';
+    modal(`<div class="cityPanel"><h2>Mejoras de ciudad</h2>
+      <p>${!R.defense(st).cities[p].length?'Necesitas una ciudad para invertir y usar mejoras.':'Tras tirar, paga con la mercancía de cada rama.'}</p>
+      ${rows}<p>Un pergamino por una materia, una vez por turno.</p>
+      ${choices.map(r=>`<button data-a="study-${r}">${R.RES_NAME[r]}</button>`).join(' ')}
+      <div class="row"><button class="btn alt" data-a="back">Guardianes</button><button class="btn" data-a="close">Tablero</button></div></div>`,a=>{
+        if(a==='back'){closeModal();return warPanel();}
+        closeModal();
+        if(a==='close')return;
+        const [t,k]=a.split('-');
+        dispatch(t==='upgrade'?{t,g:k}:{t,r:k});
+        if(st.phase==='main')cityPanel();
+      });
+  }
   function warHud(st,p){
     const button=$('#bWar'), w=st.war;
     button.hidden=!w;
     if(!w)return;
     const d=R.defense(st);
     button.classList.toggle('danger',w.step>=5 && d.attack>d.strength);
-    button.classList.toggle('ready',R.guardOptions(st,p).some(o=>o.enabled));
+    button.classList.toggle('ready',(R.guardOptions(st,p).some(o=>o.enabled)||cityReady(st,p)));
     textIfChanged(button.querySelector('b'),w.step+'/7');
     textIfChanged(button.querySelector('small'),w.die?'⚀⚁⚂⚃⚄⚅'[w.die-1]:'⚔');
     button.setAttribute('aria-label','Guardianes · '+stages[w.step]+' · '+w.step+' de 7 · Defensa '+d.strength+' contra '+d.attack);
@@ -565,7 +599,7 @@
     const units=[0,1].map(i=>{
       const u=realm.units[i];
       return `<div class="guardRow"><b>${u?'Guardián '+['','I','II','III'][u.level]+(u.active?' · Activo':' · En reposo'):'Puesto libre'}</b>
-      ${opts.map((o,k)=>o.i!==i?'':`<button data-a="order-${k}" ${o.enabled?'':'disabled'}>${o.op==='activate'?'Activar · 1 trigo':(o.op==='recruit'?'Reclutar':'Mejorar')+' · 1 lana + 1 mineral'}</button>`).join('')}</div>`;
+      ${opts.map((o,k)=>o.i!==i?'':`<button data-a="order-${k}" ${o.enabled?'':'disabled'}>${o.op==='fund'?'Activar · 1 moneda':o.op==='activate'?'Activar · 1 trigo':(o.op==='recruit'?'Reclutar':'Mejorar')+' · 1 lana + 1 mineral'}</button>`).join('')}</div>`;
     }).join('');
     const risk=st.phase==='main'&&st.cur===p&&!st.trade;
     const choice=risk && d.cities[p].length>1 ? 'Ciudad en riesgo '+d.cities[p].map(v=>{
@@ -574,6 +608,7 @@
     }).join(' '):'';
     pauseGame();A.modalKind='war';
     modal(`<div class="warPanel"><h2>Guardianes</h2>
+      <button class="btn alt" data-a="cities">Mejoras de ciudad · ${R.GOODS.reduce((n,g)=>n+st.players[p].res[g],0)} ${cityReady(st,p)?'✦':'›'}</button>
       <p class="omenGold">${stages[w.step]} · ${w.step}/7 ${w.die?' · Dado '+w.die:''}</p>
       <div class="warTrack">${stages.slice(1).map((_,i)=>'<i class="'+(i<w.step?'lit':'')+'"></i>').join('')}</div>
       <p>Defensa ${d.strength} · Mordor ${d.attack}</p>
@@ -583,6 +618,7 @@
       ${w.last?'<p class="mut">'+esc(w.last)+'</p>':''}
       <div class="row"><button class="btn alt" data-a="help">Reglas</button><button class="btn alt" data-a="view">Ver marcha</button></div>
       <button class="btn" data-a="close">Volver al tablero</button></div>`,a=>{
+        if(a==='cities')return cityPanel();
         if(a==='help')return warGuide();
         closeModal();
         if(a==='view'){
@@ -1131,7 +1167,7 @@
   }
   function canDoAnything(st, p, fleet) {
     const pl = st.players[p];
-    if(fleet.enabled || (st.war && R.guardOptions(st,p).some(o=>o.enabled)))return true;
+    if(fleet.enabled || (st.war && (R.guardOptions(st,p).some(o=>o.enabled)||cityReady(st,p))))return true;
     if(st.presagios&&O.feast(st,p).some(q=>q.enabled))return true;
     if(pl.ally && [0,1,2].some(k=>R.canAlly(st,p,k)))return true;
     return (canBuild(st,p,'road') && R.legalRoads(st, p).length) || (canBuild(st,p,'settlement') && R.legalSettlements(st, p).length) ||
@@ -1198,7 +1234,7 @@
 
   /* contador grande: + arriba, la carta (un toque también suma) y − abajo */
   function stepper(prefix, max, vals) {
-    return `<div class="stp">${RES.map(r => `<div class="sr ${vals[r] ? '' : 'z'}" id="${prefix}-sr-${r}">
+    return `<div class="stp">${R.handTypes(A.st).map(r => `<div class="sr ${vals[r] ? '' : 'z'}" id="${prefix}-sr-${r}">
       <button class="pm up" data-a="${prefix}+${r}+1" aria-label="Uno más de ${R.RES_NAME[r]}" ${max && !max[r] ? 'disabled' : ''}>+</button>
       <button class="cp" data-a="${prefix}+${r}+1" aria-label="${R.RES_NAME[r]}"><img src="${cardArt(r)}" alt=""><b id="${prefix}-${r}">${vals[r] || 0}</b></button>
       <small>${R.RES_NAME[r]}${max ? ' · ' + max[r] : ''}</small>
@@ -1218,13 +1254,13 @@
   function showDiscard() {
     A.modalKind = 'discard';
     const st = A.st, me = mySeat(), need = st.disc[me], pl = st.players[me], vals = A.discard||{};
-    if(st.presagios)A.discard=vals;
-    const sum = () => RES.reduce((s, r) => s + (vals[r] || 0), 0);
-    modal(`<h2>El Nazgûl acecha</h2><p class="mut">${need===1&&st.presagios?.active==='mordor'?'La sombra de Mordor · Tienes siete materias. Elige una para descartar.':'Tienes demasiadas cartas: descarta '+need+'.'}</p>${stepper('d', pl.res, vals)}
+    if(st.presagios||st.war)A.discard=vals;
+    const sum = () => R.handTypes(st).reduce((s, r) => s + (vals[r] || 0), 0);
+    modal(`<h2>El Nazgûl acecha</h2><p class="mut">${need===1&&st.presagios?.active==='mordor'?'La sombra de Mordor · Tienes siete cartas. Elige una para descartar.':'Tienes demasiadas cartas: descarta '+need+'.'}</p>${stepper('d', pl.res, vals)}
       <div class="row end"><span id="dsum" class="mut">${sum()} / ${need}</span><button class="btn" data-a="ok" ${sum()===need?"":"disabled"}>Descartar</button></div>`, a => {
       if (a.startsWith('d+') && sum() >= need) return; // no pasar del total
       if (stepHandler('d', vals, pl.res)(a)) {
-        if(st.presagios)Save.put(st);
+        if(st.presagios||st.war)Save.put(st);
         const n = sum(); $('#dsum').textContent = n + ' / ' + need;
         const b = document.querySelector('[data-a="ok"]'); if (b) b.disabled = n !== need; return;
       }
@@ -1251,7 +1287,7 @@
       closeModal(); dispatch({ t: 'steal', from: +a });
     });
   }
-  const resList = o => RES.filter(r => o[r]).map(r => `${o[r]} ${R.RES_NAME[r]}`).join(', ');
+  const resList = o => R.handTypes(A.st).filter(r => o[r]).map(r => `${o[r]} ${R.RES_NAME[r]}`).join(', ');
   function showIncoming() {
     A.modalKind = 'offer';
     const tr = A.st.trade;
@@ -1271,8 +1307,8 @@
     const draw = () => `<section class="ventana mercado"><h2>Comercio</h2>
       <div class="tabs"><button class="on" data-a="tab-bank">Banco y puertos</button><button data-a="tab-pl">Con jugadores</button></div>
       <div id="tb-bank">${feast.length?`<div class="allyList"><button data-a="feast" ${feast.some(q=>q.enabled)?'':'disabled'}><b>Fiesta de la Comarca</b><span>1 lana + 1 trigo por dos materias distintas</span></button></div>`:`<p class="mut">${note}</p>`}
-      <h3 class="cz">Entregas</h3><div class="pick">${RES.map(r => `<button data-a="bg-${r}" ${pl.res[r] >= R.rate(st, me, r) ? '' : 'disabled'} class="${bg === r ? 'on' : ''}"><img src="${cardArt(r)}" alt="${R.RES_NAME[r]}"><b>${R.rate(st, me, r)}:1</b></button>`).join('')}</div>
-      <h3 class="cz">Recibes</h3><div class="pick">${RES.map(r => `<button data-a="bw-${r}" ${st.bank[r] ? "" : "disabled"} class="${bw === r ? 'on' : ''}"><img src="${cardArt(r)}" alt="">${R.RES_NAME[r]}</button>`).join('')}</div>
+      <h3 class="cz">Entregas</h3><div class="pick">${R.handTypes(st).map(r => `<button data-a="bg-${r}" ${pl.res[r] >= R.rate(st, me, r) ? '' : 'disabled'} class="${bg === r ? 'on' : ''}"><img src="${cardArt(r)}" alt="${R.RES_NAME[r]}"><b>${R.rate(st, me, r)}:1</b></button>`).join('')}</div>
+      <h3 class="cz">Recibes</h3><div class="pick">${R.handTypes(st).map(r => `<button data-a="bw-${r}" ${st.bank[r] ? "" : "disabled"} class="${bw === r ? 'on' : ''}"><img src="${cardArt(r)}" alt="">${R.RES_NAME[r]}</button>`).join('')}</div>
       <div class="row end"><button data-a="close">Cerrar</button><button data-a="bank" aria-label="Cambiar" ${bg && bw && bg !== bw ? '' : 'disabled'}>Cambiar</button></div></div>
       <div id="tb-pl" hidden><p class="mut">La oferta llega a todos. El primero que acepte cierra el trato.</p>
       <h3 class="cz">Das</h3>${stepper('g', pl.res, give)}
@@ -1286,7 +1322,7 @@
         document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.a === a)); return;
       }
       if (stepHandler('g', give, pl.res)(a) || stepHandler('w', get, null)(a)) {
-        $('#tb-pl [data-a="offer"]').disabled = !RES.some(r => give[r]) || !RES.some(r => get[r]);
+        $('#tb-pl [data-a="offer"]').disabled = !R.handTypes(st).some(r => give[r]) || !R.handTypes(st).some(r => get[r]);
         return;
       }
       if (a.startsWith('bg-') || a.startsWith('bw-')) {
@@ -1646,7 +1682,7 @@
       <button type="button" class="dlcSwitch" aria-pressed="false" data-a="omens">Mazo de Presagios · Desactivado</button>
       <button type="button" class="guideLink" data-a="omenGuide">Cómo funciona el mazo</button>
       <button type="button" class="dlcSwitch" aria-pressed="false" data-a="war">La Guerra del Anillo · Desactivada</button>
-      <button type="button" class="guideLink" data-a="warGuide">Cómo defender las ciudades</button></p></header>
+      <button type="button" class="guideLink" data-a="warGuide">Defensa y mejoras de ciudad</button></p></header>
       <div class="options">
         <input id="iname" value="${esc(A.name)}" placeholder="Tu nombre" maxlength="16" aria-label="Tu nombre" enterkeyhint="done" autocomplete="off">
         ${factionGrid()}
@@ -1664,7 +1700,7 @@
         const enabled=button.getAttribute('aria-pressed')!=='true';
         button.setAttribute('aria-pressed',String(enabled));
         button.textContent='La Guerra del Anillo · '+(enabled?'Activada':'Desactivada');
-        if(enabled&&!ls.get('tm-war-guide'))warGuide();
+        if(enabled&&!ls.get('tm-war-guide-2'))warGuide();
         return;
       }
       if(a==='omenGuide')return omenGuide();
@@ -1744,6 +1780,7 @@
     if (A.intro) return;
     // Copia independiente: al continuar, el motor modifica el estado recibido.
     previousSave = A.mode === 'local' ? (A.saved ? { ...A.saved, st: JSON.stringify(A.saved.st) } : ls.get('tm-save')) : null;
+    R.restoreCities(st);
     A.discard=st.phase==='discard'&&session?.discard?{...session.discard}:null;
     A.omenId=st.presagios?.last;
     A.spent=st.presagios?.used.includes(st.players.findIndex(pl=>pl.owner===A.me));

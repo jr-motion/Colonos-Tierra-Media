@@ -7,8 +7,10 @@ let seed=7101;
 Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 function run(n){
   const stats=Object.fromEntries(names.map(k=>[k,[0,0,0]]));
+  const usage={};
   let battles=0,points=0,losses=0,turns=0,guards=0;
   for(let i=0;i<n;i++){
+    if(process.argv.includes("--paired"))seed=7101+i*7919;
     const seats=names.slice();
     for(let j=5;j;j--){const k=Math.floor(Math.random()*(j+1));[seats[j],seats[k]]=[seats[k],seats[j]];}
     const players=seats.slice(0,3+(i%2)).map(faction=>({faction,name:faction,ai:true}));
@@ -21,9 +23,11 @@ function run(n){
       const err=R.apply(st,p,a);
       assert(!err,[i,j,st.phase,JSON.stringify(a),err].join(' '));
       if(a.t==='guard')guards++;
+      const key=a.t==="upgrade"?a.g+st.war.realms[p].levels[a.g]:a.t==="study"?"study":a.op==="fund"?"fund":a.t==="bank"&&R.GOODS?.includes(a.give)?"goodsTrade":null;
+      if(key)usage[key]=(usage[key]||0)+1;
       if((st.war?.battles||0)!==prev)losses+=cities-R.defense(st).attack;
       if(j%53===0)st=JSON.parse(JSON.stringify(st));
-      for(const r of R.RES){
+      for(const r of (R.handTypes?.(st)||R.RES)){
         assert.equal(st.bank[r]+st.players.reduce((s,q)=>s+q.res[r],0),19);
         assert(st.bank[r]>=0 && st.players.every(q=>q.res[r]>=0));
       }
@@ -35,6 +39,6 @@ function run(n){
       points+=(st.war?.realms[p].points||0);
     });
   }
-  console.log({n,stats,battles,points,losses,guards,turns});
+  console.log({n,stats,battles,points,losses,guards,turns,usage});
 }
 run(+(process.argv[2]||300));

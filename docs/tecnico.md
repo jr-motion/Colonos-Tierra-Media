@@ -1,5 +1,26 @@
 # Técnico
 
+## Mercancías · 02-01-2027
+
+El motor distingue RES (materias) y handTypes(st) (mano negociable). restoreCities inicializa las partidas de guerra de la fase 1 al continuar. Cada reino guarda levels y el turno studied. Las transacciones pasan por apply. La IA reserva la victoria inmediata, atiende la guarnición y después invierte según su plan y facción. El escudo abre las mejoras para evitar otras tres cartas permanentes en el móvil.
+
+Ejecutar node tests/mercancias.cjs y node tests/asalto.cjs. Para comparar, ejecutar node tests/guerra.cjs 1500 --paired aquí y copiar ese mismo test a una copia de 6ae7420 para ejecutarlo allí. Misma semilla inicial por índice, asientos y mapas, tiradas posteriores divergentes. Tres y cuatro jugadores, base, Lindon y Umbar con combinaciones de Aliados y Presagios. Control de 19 cartas por tipo, recarga cada 53 acciones y límite de 6.000 acciones.
+
+| Métrica | #29 | Fase 2 |
+|---|---:|---:|
+| Turnos totales | 131288 | 141391 |
+| Asaltos | 8751 | 9500 |
+| Ciudades perdidas | 5369 | 5542 |
+| PV de Defensor | 3312 | 3724 |
+| Victorias de Gondor / 873 | 242 | 262 |
+| Rohan / 866 | 243 | 229 |
+| Mordor / 872 | 289 | 285 |
+| Elfos / 875 | 236 | 245 |
+| Enanos / 886 | 258 | 243 |
+| Isengard / 878 | 232 | 236 |
+
+Sin bloqueos. Comercio, Consejo y Saber alcanzaron nivel I en 3972, 3754 y 4026 ocasiones y III en 282, 478 y 348. Hubo 4503 activaciones con moneda y 8900 estudios. Los usos tienen costes y frecuencias distintas. La muestra mide turnos de IA, no minutos reales ni la ventaja causal de elegir una rama.
+
 ## Guerra del Anillo · 01-01-2027
 
 Activar en Jugar contra la máquina. El escudo bajo el menú muestra el dado y la marcha. Abre Guardianes, permite dar órdenes tras la tirada y ofrece Ver marcha. La vista vuelve al tablero con el botón homónimo. El dado se presenta en el escudo al aterrizar los dos dados físicos. El motor conserva en st.war la etapa, el último dado, las batallas, el resultado y las unidades, puntos y ciudad elegida de cada reino. Los guardados sin ese campo siguen en la variante anterior.
