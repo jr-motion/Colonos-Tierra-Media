@@ -1672,6 +1672,7 @@
       }
       if (!classic) for (const child of g.children) child.position.y += .06;
     }
+    g.userData.radius=r;
     if (!classic) support(g,fid,kind === 'r',r);
     if (kind !== 'r') {
       if (classic) {
@@ -1712,13 +1713,20 @@
     const fac = p => st.players[p].faction;
     for (const v in st.b) {
       const b = st.b[v], cur = pieces.v[v];
-      if (cur && cur.k === b.k && cur.p === b.p) continue;
+      if (cur && cur.k === b.k && cur.p === b.p){
+        if(cur.wall!==b.wall || cur.metro!==b.metro){
+          cur.decor?.removeFromParent();
+          decorateCity(cur,fac(b.p),b);
+        }
+        continue;
+      }
       if (cur) pieceG.remove(cur.o);
       const o = makePiece(fac(b.p), b.k), V = G.V[v];
       o.position.set(V.x, 0.25, V.z);
       o.rotation.y = Math.atan2(V.x, V.z) + Math.PI;
       o.userData.ry = o.rotation.y;
       pieceG.add(o); pieces.v[v] = { k: b.k, p: b.p, o };
+      if(b.wall || b.metro)decorateCity(pieces.v[v],fac(b.p),b);
       if (animate) { drop(o, 0.25, b.k); if (b.k === 'c') after(0.55, () => sparkle(V.x, V.z, '#ffd36a', 46)); }
     }
     for (const v in pieces.v) if (!st.b[v]) { pieceG.remove(pieces.v[v].o); delete pieces.v[v]; }
@@ -3143,6 +3151,25 @@
     scene.remove(robber); robber = makeRobber(); robber.visible = vis; robber.position.copy(pos); scene.add(robber);
     if (st0) build(st0, false);
   }
+  function decorateCity(cur,fid,b){
+    cur.wall=b.wall;
+    cur.metro=b.metro;
+    cur.decor=new T.Group();
+    cur.decor.userData.radius=cur.o.userData.radius;
+    Fortalezas(cur.decor,fid,b);
+    cur.o.add(cur.decor);
+  }
+  async function galleryCity(fid){
+    const key=fid+':c';
+    if(!defModels[key]){
+      const gl=await new T.GLTFLoader().loadAsync('assets/models/'+DEFAULT_MODELS[key]+'.glb');
+      defModels[key]=gl.scene;
+      const im=new Image();
+      im.onload=()=>{crestImg[fid]=im;redrawFlags(fid);};
+      im.src='assets/ui/crest-'+fid+'.webp';
+    }
+    return makePiece(fid,'c');
+  }
   function previewPiece(fid, kind) { return makePiece(fid, kind); }
   let lowFx = false;
   function setQuality(low) {
@@ -3155,5 +3182,5 @@
   function introOn() { return !!intro; }
   function skipIntro() { if (intro) finishIntro(false); }
 
-  root.Scene3D = { warFocus:()=>warScene?.focus(), warSync:w=>warScene?.sync(w), releaseClimate, warmMs: () => warm.ms, progs: () => renderer.info.programs.length, progList: () => renderer.info.programs.map(p => p.name + ' | ' + p.cacheKey), init, build, sync, startFinale, endFinale, playEvents, showSpots, aimEye, eyeHex: () => (aim ? aim.hex : -2), eyePos: () => eye && eye.pos.clone(), setCustom, recenter, resize, idle, pause, freeze, setQuality, busyUntil, introOn, skipIntro, hexScreen, project, onLand, rolling, diceTop, diceAt: () => dice.map(o => [o.position.x, o.position.y, o.position.z]), cam: () => [camera, controls], FACTIONS, TERRAIN, RES_COLOR, previewPiece, colorOf };
+  root.Scene3D = { warFocus:()=>warScene?.focus(), warSync:w=>warScene?.sync(w), releaseClimate, warmMs: () => warm.ms, progs: () => renderer.info.programs.length, progList: () => renderer.info.programs.map(p => p.name + ' | ' + p.cacheKey), init, build, sync, startFinale, endFinale, playEvents, showSpots, aimEye, eyeHex: () => (aim ? aim.hex : -2), eyePos: () => eye && eye.pos.clone(), setCustom, recenter, resize, idle, pause, freeze, setQuality, busyUntil, introOn, skipIntro, hexScreen, project, onLand, rolling, diceTop, diceAt: () => dice.map(o => [o.position.x, o.position.y, o.position.z]), cam: () => [camera, controls], FACTIONS, TERRAIN, RES_COLOR, galleryCity, previewPiece, colorOf };
 })(window);

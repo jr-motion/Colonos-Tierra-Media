@@ -16,20 +16,35 @@
     }
     for(const realm of st.war.realms)realm.levels??={cloth:0,coin:0,paper:0};
   }
+  // Los títulos viven en el vértice. Al trasladarlos cambian a la vez PV y protección.
+  const metropolis=(st,g)=>Object.keys(st.b).find(v=>st.b[v].metro===g);
+  const wallCount=(st,p)=>st.war?Object.values(st.b).filter(b=>b.p===p && b.k==='c' && b.wall).length:0;
+  const handLimit=(st,p)=>7+2*wallCount(st,p);
+  const canInvest=(st,p)=>st.war && st.cur===p && st.phase==='main' && !st.trade;
+  function wallSites(st,p){
+    if(!canInvest(st,p) || wallCount(st,p)>=3 || st.players[p].res.brick<2)return [];
+    return defense(st).cities[p].filter(v=>!st.b[v].wall);
+  }
   function cityOptions(st,p){
     if(!st.war)return [];
     const realm=st.war.realms[p], res=st.players[p].res;
-    const active=st.cur===p && st.phase==='main' && !st.trade && defense(st).cities[p].length>0;
+    const cities=defense(st).cities[p], sites=cities.filter(v=>!st.b[v].metro);
     return GOODS.map(g=>{
-      const level=realm.levels[g], cost=level+1;
-      return {g,name:branches[g],level,cost,enabled:active && level<3 && res[g]>=cost};
+      const level=realm.levels[g];
+      const seat=metropolis(st,g), owner=st.b[seat]?.p;
+      const rank=owner==null?0:st.war.realms[owner].levels[g];
+      const cost=level===4 && owner!==p && rank===4 ? 2 : [1,2,2,2,3][level];
+      const claim=level>=3 && level<5 && owner!==p && level+1>rank;
+      const enabled=!(level>=3 && rank===5 && owner!==p) && !!canInvest(st,p) && cities.length>0 && level<5 &&
+        res[g]>=cost && (!claim || sites.length>0);
+      return {g,name:branches[g],level,cost,enabled,owner,rank,claim,sites,seat};
     });
   }
   function studyChoices(st,p){
     if(!st.war || st.phase!=='main' || st.cur!==p || st.trade)return [];
     const realm=st.war.realms[p];
     if(realm.studied===st.turn || !st.players[p].res.paper || !defense(st).cities[p].length)return [];
-    return RES.slice(0,[0,2,4,5][realm.levels.paper]).filter(r=>st.bank[r]>0);
+    return RES.slice(0,[0,2,4,5,5,5][realm.levels.paper]).filter(r=>st.bank[r]>0);
   }
   const TRES = { forest: 'wood', hills: 'brick', pasture: 'sheep', fields: 'wheat', mountains: 'ore', desert: null };
   const COST = {
@@ -278,7 +293,7 @@
     if (st.lindon) v += colonies(st,p).size;
     if (st.lr.p === p) v += 2;
     if (st.la.p === p) v += 2;
-    if(st.war)v+=st.war.realms[p].points;
+    if(st.war)v+=st.war.realms[p].points+2*Object.values(st.b).filter(b=>b.p===p && b.metro).length;
     if (hidden) v += st.players[p].dev.filter(d => d.k === 'vp').length;
     return v;
   }
@@ -293,7 +308,7 @@
   }
   function portRate(st, p, r) { if(st.war && GOODS.includes(r) && defense(st).cities[p].length){
       const lvl=st.war.realms[p].levels.cloth;
-      if(lvl===3 || (lvl===2 && r==='cloth'))return 2;
+      if(lvl>=3 || (lvl===2 && r==='cloth'))return 2;
       if(lvl)return 3;
     }
     const s = portsOf(st, p); return s.has(r) ? 2 : s.has('any') ? 3 : 4; }
@@ -669,7 +684,7 @@
         if(st.war)march(st);
         if (s === 7) {
           st.disc = {};
-          const amounts=st.presagios?root.Augurios.seven(st):st.players.map(q=>cards(q)>7?Math.floor(cards(q)/2):0);
+          const amounts=st.presagios?root.Augurios.seven(st):st.players.map((q,i)=>cards(q)>handLimit(st,i)?Math.floor(cards(q)/2):0);
           amounts.forEach((n,i)=>{if(n)st.disc[i]=n;});
           st.after = 'main';
           log(st, '¡Un 7! El Nazgûl se pone en marcha.');
@@ -802,7 +817,8 @@
     log(st,'Mordor avanza · '+w.step+'/7');
     if(w.step<7)return;
     const {cities,forces,attack,strength}=defense(st);
-    const owners=cities.map((_,i)=>i).filter(i=>cities[i].length);
+    const vulnerable=cities.map(row=>row.filter(v=>!st.b[v].metro));
+    const owners=vulnerable.map((_,i)=>i).filter(i=>vulnerable[i].length);
     let result='Sin ciudades. Mordor se retira.';
     if(attack && strength>=attack){
       const best=forces.indexOf(Math.max(...forces));
@@ -815,11 +831,12 @@
       const lost=owners.filter(i=>forces[i]===least);
       for(const i of lost){
         // Una sola ciudad por reino. El índice de vértice desempata de forma estable.
-        const v=cities[i].includes(w.realms[i].risk)?w.realms[i].risk:cities[i][0];
+        const v=vulnerable[i].includes(w.realms[i].risk)?w.realms[i].risk:vulnerable[i][0];
+        delete st.b[v].wall;
         st.b[v].k='s';
         delete w.realms[i].risk;
       }
-      result='Pierden una ciudad · '+lost.map(i=>pname(st,i)).join(', ');
+      result=!lost.length?'Las metrópolis resisten':'Pierden una ciudad · '+lost.map(i=>pname(st,i)).join(', ');
     }
     w.last='Defensa '+strength+' contra '+attack+' · '+result;
     log(st,w.last);
@@ -832,12 +849,27 @@
   function mainAction(st, p, a) {
     const pl = st.players[p];
     switch (a.t) {
+      case 'wall': {
+        if(!wallSites(st,p).includes(a.v))return 'No puedes amurallar esa ciudad.';
+        pay(st,p,{brick:2});
+        st.b[a.v].wall=true;
+        log(st,pl.name+' construye una muralla · Límite '+handLimit(st,p));
+        return null;
+      }
       case 'upgrade': {
         const option=cityOptions(st,p).find(o=>o.g===a.g && o.enabled);
         if(!option)return 'Mejora no disponible.';
+        if(option.claim && !option.sites.includes(a.v))return 'Elige una ciudad sin metrópolis.';
         pay(st,p,{[a.g]:option.cost});
+        if(option.claim){
+          if(option.seat!=null)delete st.b[option.seat].metro;
+          st.b[a.v].metro=a.g;
+          if(st.war.realms[p].risk===a.v)delete st.war.realms[p].risk;
+          log(st,pl.name+' conquista '+option.name+' (+2 PV)'+
+            (option.owner==null?'':' · '+pname(st,option.owner)+' pierde 2 PV'));
+        }
         st.war.realms[p].levels[a.g]++;
-        log(st,pl.name+' mejora '+option.name+' a nivel '+option.cost+'.');
+        log(st,pl.name+' mejora '+option.name+' a nivel '+(option.level+1)+'.');
         return null;
       }
       case 'study': {
@@ -850,7 +882,7 @@
       }
       case 'guard': return guard(st,p,a);
       case 'risk': {
-        if(!st.war || st.trade || !defense(st).cities[p].includes(a.v))return 'Ciudad no disponible.';
+        if(!st.war || st.trade || !defense(st).cities[p].includes(a.v) || st.b[a.v].metro)return 'Ciudad no disponible.';
         st.war.realms[p].risk=a.v;
         return null;
       }
@@ -1049,7 +1081,7 @@
   }
 
   root.Rules = {
-    playableFaction, handTypes, GOODS, cityOptions, studyChoices, restoreCities, defense, guardOptions, produce, buildQuote, moves, victims, waters, target, graph, island, exploration, hidden, colonies, legalShips, canAlly, roadCost, RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
+    playableFaction, wallCount, wallSites, handLimit, handTypes, GOODS, cityOptions, studyChoices, restoreCities, defense, guardOptions, produce, buildQuote, moves, victims, waters, target, graph, island, exploration, hidden, colonies, legalShips, canAlly, roadCost, RES, TRES, COST, LIMIT, PIPS, RES_NAME, DEV_NAME, G, newGame, samePairs, apply, vp, cards, afford, rate, portsOf,
     relation, legalSettlements, legalRoads, legalCities, stealTargets, longest, waiting, count, roadsOf, freeVertex
   };
 })(typeof window !== 'undefined' ? window : globalThis);

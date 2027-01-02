@@ -38,7 +38,7 @@ for(const g of R.GOODS){
     assert.equal(act('upgrade',{g}),null);
     assert.equal(s.war.realms[0].levels[g],i);
   }
-  assert.equal(s.bank[g],18);
+  assert.equal(s.bank[g],17);
   assert(act('upgrade',{g}));
 }
 assert.equal(R.rate(s,0,'paper'),2);

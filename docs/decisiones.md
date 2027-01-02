@@ -1,5 +1,15 @@
 # Decisiones
 
+## La Guerra del Anillo · Fase 3 · 02-01-2027
+
+Solo con Guerra activa. Dos arcillas levantan una muralla en una ciudad propia, incluso metrópolis. Una por ciudad y tres por jugador. El límite al salir siete es 7, 9, 11 o 13 contando mercancías. Por encima se pierde la mitad redondeada hacia abajo. La sombra de Mordor quita una carta una vez por presagio justo al alcanzar el límite personal. El asalto se resuelve primero, así que una muralla perdida ya no protege en esa tirada.
+
+Cada rama cuesta 1, 2, 2, 2 y 3 mercancías. El primer IV elige ciudad libre y obtiene dos PV adicionales. Igualar IV no desplaza al titular. Quien ya empató puede pagar dos en vez de tres para alcanzar V y tomar el título en otra ciudad libre. El titular paga tres para consolidar. V cierra la disputa y los demás pueden desarrollar la rama hasta III para conservar sus beneficios. Una ciudad solo admite un título. Transferirlo conserva la ciudad, su muralla y las mejoras, pero traslada los dos PV y la inmunidad. No da renta adicional.
+
+Las metrópolis suman fuerza a Mordor. Solo los reinos con ciudades degradables participan en la selección de víctimas. Entre ellos pierden una los que menos aportaron. Si todas son metrópolis, no hay pérdidas. No hay cartas de progreso en esta fase.
+
+En las primeras 300 partidas con costes ascendentes de 1 a 5 solo hubo 34 con título y ninguna con V. Mantener el coste III en tres y bajar IV y V a dos y tres dio 130 con título y un traspaso. Con III a dos hubo 211 y seis traspasos. Cobrar dos al aspirante en V dio doce traspasos. Cobrar uno dio 21, pero permitía volcar cuatro puntos de diferencia por una sola carta después del empate. Se eligió el precio intermedio. En el ensayo sin descuento, dar un solo PV en vez de dos redujo las victorias de titulares de 175 a 169 sobre 300 y no cambió las 211 partidas con metrópolis. Se mantienen los dos PV para premiar la especialización. Estas pruebas exploratorias preceden al ajuste final de la IA ante Presagios.
+
 ## La Guerra del Anillo · Fase 2 · 02-01-2027
 
 Mordor es el atacante común. En nuevas partidas de La Guerra del Anillo se desactiva su placa y se excluye del sorteo de IA. Isengard sigue disponible. Quedan cinco reinos para tres o cuatro jugadores, sin duplicados. Si ya estaba elegido Mordor se pide otro reino en vez de asignarlo automáticamente. Los guardados anteriores se respetan y los demás modos conservan las seis facciones.

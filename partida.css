@@ -366,3 +366,8 @@ body.revealing :is(#hud,#toast,#banner,#logp){visibility:hidden}
 .local .kingdoms button:disabled{filter:grayscale(1) brightness(.46);cursor:default}
 .local #warSeats{color:#ffda8b;line-height:1.2}
 .local .actions button:disabled{opacity:.48;filter:grayscale(1)}
+.cityPanel .fort{border:1px solid #ba965767;border-radius:9px;padding:9px;background:#100e0977}
+.cityPanel .metroTrack{display:flex;gap:3px}
+.metroTrack span{flex:1;background:#0d0e0fab;border:1px solid #ba965767;text-align:center;padding:3px 0}
+.metroTrack .owned{color:#2e1d09;background:#e5c181}
+.cityPanel article button{display:block;margin-top:6px;width:100%}

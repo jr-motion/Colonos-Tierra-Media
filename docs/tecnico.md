@@ -1,5 +1,27 @@
 # Técnico
 
+## La Guerra del Anillo · Fase 3 · 02-01-2027
+
+Los campos opcionales wall y metro de st.b[v] viajan en la instantánea JSON. Su ausencia en partidas anteriores equivale a ciudad normal. No se duplica el propietario ni se acumulan PV en el guardado. cityOptions decide coste, titular, rango, destinos y permiso tanto para el panel como para la IA y apply. wallSites limita la compra y handLimit se consulta después de march. Al cambiar una insignia, sync reemplaza solo el grupo añadido. Se comparte geometría por radio, facción y complemento, con un material de colores por vértice, una llamada adicional por muralla y otra por título, sin luces ni bucles nuevos en el tablero.
+
+Ejecutar node tests/fortalezas.cjs y node tests/guerra.cjs 900 --paired. Para la referencia, copiar este último test a 06fd247 y ejecutarlo allí. Para la tercera columna cambiar solo 14 y 10 por 15 y 11 en target en una copia de la fase 3. Semillas 7101 + 7919 × índice, mismas configuraciones iniciales y secuencias divergentes tras las decisiones. Tres y cuatro jugadores, tablero base, Lindon y Umbar con combinaciones de Aliados y Presagios. Comprobación de 19 cartas por tipo tras cada acción y serialización cada 53. Ningún bloqueo. También 300 de control sin Guerra.
+
+| Medida en 900 partidas por columna | #30 | III 10/14 | III 11/15 |
+|---|---:|---:|---:|
+| Turnos totales | 83373 | 81177 | 85659 |
+| Media en turnos | 92,64 | 90,20 | 95,18 |
+| Asaltos | 5579 | 5437 | 5742 |
+| Ciudades perdidas | 3300 | 3259 | 3382 |
+| Murallas construidas | 0 | 4137 | 4620 |
+| Partidas con metrópolis | 0 | 616 | 687 |
+| Partidas con nivel V | 0 | 116 | 179 |
+| Traspasos | 0 | 43 | 67 |
+| Ganador con algún título al final | 0 | 510 | 580 |
+
+En #30 hubo 637 compras de III. Con los costes elegidos hubo 1916 de III, 974 de IV y 123 de V. De las de IV, 458 fueron de Comercio, 302 de Consejo y 214 de Saber. Victorias por participación en fase 3 con 10/14 PV, Gondor 176/629, Rohan 156/634, Elfos 197/630, Erebor 191/625 e Isengard 180/632. Ningún asiento para Mordor.
+
+Se mantienen 10/14. Con 11/15 hay más disputas pero también más cierres definitivos y victorias de titulares. En la variante elegida el ganador tiene un título en 510 de las 616 partidas donde aparece alguno. Puede conquistarlo en su acción ganadora. Esta asociación no mide causalidad. Vigilar el peso de Comercio y el menor rendimiento de Rohan. Son turnos de IA, no minutos ni mediciones de Safari.
+
 ## Mercancías · 02-01-2027
 
 En 300 partidas con el reparto actual, Mordor ocupó cero asientos y hubo 1.878 asaltos. Las 300 terminaron, con 93,36 turnos de media.
