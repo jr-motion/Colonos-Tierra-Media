@@ -2,6 +2,8 @@
 
 ## La Guerra del Anillo · Fase 3 · 02-01-2027
 
+Se mantienen los GLB. Los torreones bajos y altos se distinguen por el perfil de cada reino y los pendones indican la rama. El visor de detalle solo aparece en la galería privada.
+
 Las tres líneas concéntricas de Isengard representan una única muralla. Las diferencias arquitectónicas no cambian los costes ni el límite de mano.
 
 Solo con Guerra activa. Dos arcillas levantan una muralla en una ciudad propia, incluso metrópolis. Una por ciudad y tres por jugador. El límite al salir siete es 7, 9, 11 o 13 contando mercancías. Por encima se pierde la mitad redondeada hacia abajo. La sombra de Mordor quita una carta una vez por presagio justo al alcanzar el límite personal. El asalto se resuelve primero, así que una muralla perdida ya no protege en esa tirada.

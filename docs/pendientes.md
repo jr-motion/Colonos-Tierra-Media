@@ -3,7 +3,7 @@
 ## Ahora
 
 - [x] DLC VII · Fase 3 en revisión privada. Murallas, metrópolis, guía, IA, guardado y galería en galeria.html del Site privado.
-- [ ] Validar en iPhone real la lectura de las cinco murallas revisadas y las tres insignias en tablero, el zoom, el panel de Mejoras y la fluidez con los demás DLC activos. Revisar la frecuencia de traspasos, la especialización en Comercio y las victorias de titulares con jugadores humanos antes de cambiar objetivos.
+- [ ] Validar en iPhone real la lectura a distancia de las cinco murallas, los torreones y las tres insignias, el brillo del metal y la textura con gráficos ligeros en tablero, el zoom, el panel de Mejoras y la fluidez con los demás DLC activos. Revisar la frecuencia de traspasos, la especialización en Comercio y las victorias de titulares con jugadores humanos antes de cambiar objetivos.
 - [ ] Fase 4 · Cartas de progreso, tras aprobar y fusionar la fase 3.
 
 - [x] DLC VII · Fase 2 publicada en #30. Mercancías, tres ramas de mejoras, IA, guardado y simulaciones. Mordor queda reservado al ejército atacante.
